@@ -332,3 +332,20 @@ def test_the_stream_ending_mid_sentence_keeps_the_sentence() -> None:
     event = detector.flush()
     assert event is not None and event.clip is not None
     assert detector.flush() is None
+
+
+def test_web_and_news_offer_only_public_lookups() -> None:
+    from privia_api.voice_agent import LIVE_WEB_TOOLS
+
+    _declarations, names = live_declarations(build_registry().specs(), only=LIVE_WEB_TOOLS)
+    assert set(names.values()) == set(LIVE_WEB_TOOLS)
+    assert not any(
+        n.startswith(("files.", "email.", "calendar.", "notes.")) for n in names.values()
+    )
+
+
+def test_the_voice_prompt_asks_for_a_lookup_before_answering_about_the_present() -> None:
+    web = system_instruction(tools=False, web=True)
+    assert "news.headlines" in web and "browser.search" in web
+    assert "cannot read the user's files" in web
+    assert "news.headlines" not in system_instruction(tools=False)

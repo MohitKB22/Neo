@@ -22,9 +22,9 @@ pre-release.
 ```bash
 python scripts/version.py set 1.0.1
 # write docs/releases/v1.0.1.md (copy docs/releases/TEMPLATE.md)
-git commit -am "Release 1.0.1"
-git tag v1.0.1
-git push origin main v1.0.1
+git commit -am "Release 2.0.0"
+git tag v2.0.0
+git push origin main v2.0.0
 ```
 
 The **Release** workflow then:
@@ -32,7 +32,8 @@ The **Release** workflow then:
 1. checks the tag matches every version file,
 2. on macOS (Apple Silicon and Intel), Windows and Linux: freezes the backend
    with PyInstaller, smoke-tests the frozen binary (start-up, token, migrations,
-   Host check, clean exit), builds the Tauri installers, and names them
+   Host check, clean exit), builds the Electron app and its installers with
+   electron-builder (`apps/desktop/electron-builder.config.cjs`), and names them
    `PRIVIA-<version>-<platform>.<ext>`,
 3. creates a **draft** GitHub Release with all installers and `SHA256SUMS.txt`.
 
@@ -53,7 +54,7 @@ the app's signature (`codesign --verify --deep --strict`), so a packaging or
 signing problem fails the build instead of reaching users.
 
 **Without a terminal:** on GitHub, open **Releases → Draft a new release**, type
-the new tag (for example `v1.0.1`), target `main`, tick **Set as a pre-release**
+the new tag (for example `v2.0.0`), target `main`, tick **Set as a pre-release**
 and publish. Creating the tag starts the Release workflow, which attaches the
 installers to that release. When they are there, untick pre-release.
 
@@ -72,17 +73,19 @@ secrets and the workflow signs and notarizes automatically:
 | `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` | Apple ID, app-specific password, team id, for notarization |
 
 The app and its backend are signed with the hardened runtime, which
-notarization requires. `apps/desktop/src-tauri/entitlements.plist` grants the
-backend the single exception it needs: PyInstaller unpacks Python's libraries at
-start, and library validation would refuse them. Keep that file when you add
-signing secrets.
+notarization requires. `apps/desktop/packaging/entitlements.mac.plist` grants
+the exceptions that are needed: JIT for Electron's JavaScript engine, the
+microphone for voice, and disabled library validation for the backend
+(PyInstaller unpacks Python's libraries at start, and library validation would
+refuse them). Keep that file when you add signing secrets.
 
 Without them, macOS builds are ad-hoc signed (required for Apple Silicon to run
 them at all) and users approve the first launch in System Settings.
 
 **Windows**: an OV or EV code-signing certificate from a commercial authority.
-Tauri's `bundle.windows.certificateThumbprint` or a `signCommand` can use it;
-this is not wired up yet. Until then SmartScreen shows a warning.
+electron-builder signs with it when `CSC_LINK` and `CSC_KEY_PASSWORD` (or
+`win.signtoolOptions`) are set; this is not wired up yet. Until then SmartScreen
+shows a warning.
 
 Never commit certificates, passwords or API keys. The CI secret scan (gitleaks)
 and a tracked-file check fail the build if one appears.
@@ -101,8 +104,8 @@ WebP files of about 30–50 KB.
 
 **CI** runs on every push and pull request: ruff, black, mypy and the Python
 suite on 3.10 to 3.13 (Linux) and 3.12 (macOS, plus Windows as non-blocking),
-ESLint, tsc, Prettier, Vitest and a production build of the UI, rustfmt and
-clippy for the Tauri shell, bandit, pip-audit, npm audit and gitleaks, and a
+ESLint, tsc, Prettier, Vitest and a production build of the UI, a packaged
+build of the Electron shell, bandit, pip-audit, npm audit and gitleaks, and a
 clean-install test with no network.
 
 Locally, `make check` runs the Python and UI parts.
@@ -113,7 +116,7 @@ Locally, `make check` runs the Python and UI parts.
   plans to retire it in 2027; after that, ship Apple Silicon only or build a
   universal binary.
 - Linux builds run on Ubuntu 22.04 so the result runs on older distributions
-  (glibc 2.35+). Tauri 2 needs `libwebkit2gtk-4.1`.
+  (glibc 2.35+). The `.rpm` needs `rpmbuild` (`apt-get install rpm`).
 - If a runner label stops working, check GitHub's runner images list and update
   `.github/workflows/release.yml`.
 
@@ -121,6 +124,6 @@ Locally, `make check` runs the Python and UI parts.
 
 - Python: bump ranges in `pyproject.toml`, run `make check`.
 - UI: `npm outdated`, update, run `npm test && npm run build`.
-- Rust: `cargo update` in `apps/desktop/src-tauri`, then `cargo clippy`.
-- Keep the Tauri CLI (`@tauri-apps/cli`), the JS API and the Rust crates on the
-  same major version.
+- Electron: update `electron` and `electron-builder` together, then run
+  `npm run app` and a release dry run. Electron versions are supported for
+  about 8 months; stay on a supported major.

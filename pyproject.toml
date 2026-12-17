@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "privia"
-version = "1.0.1"
+version = "2.0.0"
 description = "PRIVIA - Private Personal AI. A local-first, permission-aware desktop assistant."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -39,6 +39,12 @@ dependencies = [
   # The standard-library audioop module was removed in Python 3.13 (PEP 594).
   # audioop-lts is the maintained drop-in replacement with the same API.
   "audioop-lts>=0.2.1; python_version >= '3.13'",
+  # News feeds are untrusted XML: defusedxml refuses entity expansion and
+  # external references. Pure Python, PSF licence.
+  "defusedxml>=0.7,<1.0",
+  # CPU, memory and storage readings for the Home screen's system status.
+  # BSD licence, wheels for every desktop platform.
+  "psutil>=5.9,<8.0",
 ]
 
 [project.optional-dependencies]
@@ -206,7 +212,7 @@ ignore_missing_imports = true
 exclude = "(apps/desktop|build|dist|\\.venv)"
 
 [[tool.mypy.overrides]]
-module = ["faster_whisper.*", "pyttsx3.*", "chromadb.*", "keyring.*"]
+module = ["faster_whisper.*", "pyttsx3.*", "chromadb.*", "keyring.*", "defusedxml.*", "psutil.*"]
 ignore_missing_imports = true
 
 [tool.bandit]

@@ -7,8 +7,9 @@ import type { Preferences } from './types';
 export const DEFAULT_PREFERENCES: Preferences = {
   onboarding_completed: false,
   start_screen: 'home',
-  sidebar_collapsed: false,
+  sidebar_collapsed: true,
   reduce_motion: false,
+  home_news: false,
 };
 
 export const preferencesStore = createStore<{ loaded: boolean; values: Preferences }>({
@@ -35,4 +36,11 @@ export async function savePreferences(patch: Partial<Preferences>): Promise<Pref
   const values = await api.setPreferences(patch);
   preferencesStore.setState({ values });
   return values;
+}
+
+/** Open or close the sidebar (the panel button or Cmd/Ctrl+B), and remember it. */
+export function toggleSidebar(): void {
+  const collapsed = !appStore.getState().sidebarCollapsed;
+  appStore.setState({ sidebarCollapsed: collapsed });
+  void savePreferences({ sidebar_collapsed: collapsed }).catch(() => undefined);
 }

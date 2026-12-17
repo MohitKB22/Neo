@@ -83,6 +83,12 @@ REJECTED_REPLY = "Understood, I have not done it."
 #: ``system.privacy`` changes PRIVIA's privacy posture; a cloud model must not
 #: be the one to do that.
 LIVE_EXCLUDED_TOOLS = frozenset({"system.privacy"})
+#: What Gemini Live may use when "Web & news" is on but personal tools are off:
+#: public web lookups and this computer's load. Nothing that reads the person's
+#: files, mail, calendar, notes or memory.
+LIVE_WEB_TOOLS = frozenset(
+    {"browser.search", "browser.open_url", "news.headlines", "system.performance"}
+)
 #: Said to the person when Gemini Live starts. Google's free tier terms.
 FREE_TIER_NOTICE = (
     "Gemini Live sends your voice to Google. On the free tier, Google may use what you "
@@ -94,6 +100,7 @@ PREF_MODE = "voice.mode"
 PREF_MODEL = "voice.live_model"
 PREF_VOICE = "voice.live_voice"
 PREF_TOOLS = "voice.live_tools"
+PREF_WEB = "voice.live_web"
 
 
 class VoiceState(StrEnum):
@@ -133,6 +140,8 @@ class VoicePreferences:
     live_model: str = DEFAULT_LIVE_MODEL
     live_voice: str | None = None
     live_tools: bool = False
+    #: Web search and news for Gemini Live, without the personal tools.
+    live_web: bool = True
 
     @classmethod
     def load(cls, container: Container) -> VoicePreferences:
@@ -145,6 +154,7 @@ class VoicePreferences:
             live_model=model if isinstance(model, str) and model else DEFAULT_LIVE_MODEL,
             live_voice=voice if voice in VOICES else None,
             live_tools=bool(store.get(PREF_TOOLS, False)),
+            live_web=bool(store.get(PREF_WEB, True)),
         )
 
     def save(self, container: Container) -> None:
@@ -156,6 +166,7 @@ class VoicePreferences:
         else:
             store.delete(PREF_VOICE)
         store.set(PREF_TOOLS, self.live_tools)
+        store.set(PREF_WEB, self.live_web)
 
     def public(self) -> dict[str, Any]:
         return {
@@ -163,6 +174,7 @@ class VoicePreferences:
             "live_model": self.live_model,
             "live_voice": self.live_voice,
             "live_tools": self.live_tools,
+            "live_web": self.live_web,
         }
 
 
@@ -258,12 +270,19 @@ def gemini_name(tool_name: str) -> str:
     return tool_name.replace(".", "__")
 
 
-def live_declarations(specs: Sequence[ToolSpec]) -> tuple[list[dict[str, Any]], dict[str, str]]:
-    """Function declarations for Gemini, and the map back to PRIVIA tool names."""
+def live_declarations(
+    specs: Sequence[ToolSpec], *, only: frozenset[str] | None = None
+) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    """Function declarations for Gemini, and the map back to PRIVIA tool names.
+
+    ``only`` limits the set, for example to :data:`LIVE_WEB_TOOLS`.
+    """
     declarations: list[dict[str, Any]] = []
     names: dict[str, str] = {}
     for spec in specs:
         if spec.name in LIVE_EXCLUDED_TOOLS:
+            continue
+        if only is not None and spec.name not in only:
             continue
         name = gemini_name(spec.name)
         names[name] = spec.name
@@ -278,16 +297,32 @@ def live_declarations(specs: Sequence[ToolSpec]) -> tuple[list[dict[str, Any]], 
     return declarations, names
 
 
-def system_instruction(*, tools: bool) -> str:
-    now = utcnow()
+def system_instruction(*, tools: bool, web: bool = False) -> str:
+    now = utcnow().astimezone()
+    zone = now.tzname() or "local time"
     lines = [
         "You are PRIVIA, a personal assistant that runs on the user's own computer. "
         "You are talking out loud: keep replies short and natural, one to three "
         "sentences unless the user asks for more. Do not read out lists of IDs, paths "
         "or raw data; summarise them.",
-        f"The current date and time is {now:%A %d %B %Y, %H:%M} UTC.",
+        f"The current date and time is {now:%A %d %B %Y, %H:%M} ({zone}).",
     ]
-    if tools:
+    if tools or web:
+        lines.append(
+            "Your own knowledge stops at a training date. For anything current, such as "
+            "news, prices, scores, weather, launches or anything that may have changed, "
+            "look it up first with news.headlines or browser.search, then answer and name "
+            "the source in a few words. Never present a guess as current fact."
+        )
+    if web and not tools:
+        lines.append(
+            "In this session you can look things up on the public web and read the news, "
+            "but you cannot read the user's files, email, calendar or notes, and you cannot "
+            "take actions on the computer. If asked, say that personal tools can be "
+            "switched on in PRIVIA's Voice screen. If a tool says a permission is missing, "
+            "tell the user they can grant it in PRIVIA's Permissions screen."
+        )
+    elif tools:
         lines.append(
             "You can act through PRIVIA's tools. Some actions need the user's approval: "
             "when a tool answers with status awaiting_confirmation, tell the user in one "
@@ -712,12 +747,20 @@ class GeminiVoiceSession(VoiceSession):
             raise VoiceStartError("CLOUD_NOT_ALLOWED", reason)
         await self.set_state(VoiceState.CONNECTING)
         functions: list[dict[str, Any]] = []
+        web_only = False
         if self.prefs.live_tools:
             functions, self._names = live_declarations(self.container.runtime.specs())
+        elif self.prefs.live_web:
+            functions, self._names = live_declarations(
+                self.container.runtime.specs(), only=LIVE_WEB_TOOLS
+            )
+            web_only = bool(functions)
         client = GeminiLiveClient(
             self.container.router.registry.backend_key("gemini"),
             self.prefs.live_model,
-            system_instruction=system_instruction(tools=bool(functions)),
+            system_instruction=system_instruction(
+                tools=bool(functions) and not web_only, web=web_only
+            ),
             functions=functions,
             voice=self.prefs.live_voice,
             connector=self._connector,
@@ -735,7 +778,8 @@ class GeminiVoiceSession(VoiceSession):
             detail={
                 "mode": self.mode,
                 "model": client.model,
-                "tools": bool(functions),
+                "tools": bool(functions) and not web_only,
+                "web": web_only,
                 "location": str(ProcessingLocation.CLOUD),
             },
         )
@@ -745,7 +789,8 @@ class GeminiVoiceSession(VoiceSession):
                 "mode": self.mode,
                 "session_id": self.session_id,
                 "model": client.model,
-                "tools": bool(functions),
+                "tools": bool(functions) and not web_only,
+                "web": web_only,
                 "processing": "Google Gemini (cloud)",
                 "speech_output": True,
                 "input_sample_rate": 16_000,

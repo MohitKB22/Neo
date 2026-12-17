@@ -4,7 +4,7 @@
 flowchart TB
     subgraph client["Desktop client"]
         UI["React + TypeScript<br/>12 screens"]
-        TAURI["Tauri shell<br/>window + folder picker only"]
+        SHELL["Electron shell<br/>sandboxed window · menu-bar icon<br/>folder picker · shortcut"]
     end
 
     subgraph api["API — loopback only"]
@@ -46,7 +46,7 @@ flowchart TB
     WEB["Public web"]
 
     UI --> MW --> R --> AGENT
-    TAURI -.hosts.-> UI
+    SHELL -.hosts.-> UI
     AGENT --> RUNTIME
     AGENT --> MEM
     AGENT --> ROUTER

@@ -27,6 +27,7 @@ const SCOPE_TEXT: Record<string, string> = {
   'memory:read': 'use what it remembers about you',
   'memory:write': 'remember new things you approve',
   'cloud:inference': 'send this request to a cloud AI provider',
+  'desktop:open': 'open installed apps, and documents in the folders you allow',
 };
 
 interface Props {

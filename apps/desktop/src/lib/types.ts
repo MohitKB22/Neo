@@ -331,6 +331,7 @@ export interface Preferences {
   start_screen: 'home' | 'workspace';
   sidebar_collapsed: boolean;
   reduce_motion: boolean;
+  home_news: boolean;
 }
 
 export interface Session {
@@ -487,6 +488,7 @@ export interface VoicePreferences {
   live_model: string;
   live_voice: string | null;
   live_tools: boolean;
+  live_web: boolean;
 }
 
 export interface VoiceAgentStatus {
@@ -522,6 +524,7 @@ export type VoiceEvent =
       speech_output: boolean;
       model?: string;
       tools?: boolean;
+      web?: boolean;
     }
   | { type: 'state'; state: VoiceServerState }
   | { type: 'audio_format'; sample_rate: number }
@@ -540,3 +543,33 @@ export type VoiceEvent =
   | { type: 'confirmation_result'; confirmation_id: string; approved: boolean }
   | { type: 'notice'; message: string }
   | { type: 'error'; code: string; message: string; recoverable: boolean };
+
+// -- Home: system status and news ----------------------------------------------
+
+export interface SystemPerformance {
+  cpu_percent: number;
+  cpu_count: number;
+  memory_percent: number;
+  memory_used_gb: number;
+  memory_total_gb: number;
+  storage: { percent: number | null; used_gb: number | null; total_gb: number | null };
+  network_connected: boolean;
+  battery: { percent: number; plugged_in: boolean | null } | null;
+  uptime_hours: number;
+}
+
+export interface Headline {
+  title: string;
+  url: string;
+  source: string;
+  topic: string;
+  published: string | null;
+  summary: string;
+}
+
+export interface HeadlinesResult {
+  topic: string;
+  count: number;
+  headlines: Headline[];
+  unavailable_sources: string[];
+}

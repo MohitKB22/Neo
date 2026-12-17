@@ -93,7 +93,7 @@ export function Onboarding() {
   return (
     <div className="flex h-screen bg-graphite-950">
       <aside className="hidden w-64 shrink-0 flex-col border-r border-graphite-800 bg-graphite-900 px-5 py-6 md:flex">
-        <div data-tauri-drag-region className="titlebar-inset flex items-center">
+        <div className="titlebar-inset drag-region flex items-center">
           <Wordmark />
         </div>
         <ol className="mt-10 space-y-1">

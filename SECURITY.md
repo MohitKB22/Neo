@@ -234,11 +234,17 @@ for its owner are not security, they are theatre.
 
 ### Desktop shell
 
-- The Tauri window has the `core:default` capability plus window dragging, and
-  nothing else: no shell, filesystem, dialog or opener access from JavaScript.
-- Privileged actions are Rust commands with validated input: `pick_folder`
-  (the chosen folder still has to be accepted by the backend), `open_external`
-  (http and https only), and backend lifecycle commands.
+- The Electron window runs sandboxed with context isolation and no Node.js. It
+  is served from its own `privia://app` origin (a custom protocol that refuses
+  any path outside the app bundle) and may not navigate anywhere else, open
+  windows or embed web views.
+- It reaches the operating system only through a fixed preload bridge. The
+  shell accepts a call only from PRIVIA's own top-level page and validates it:
+  `pick-folder` (the chosen folder still has to be accepted by the backend),
+  `open-external` (http and https only, in the default browser), window
+  actions, shell settings (a validated global shortcut) and backend lifecycle.
+- Permission requests are refused except the microphone (never the camera or
+  the screen), notifications and clipboard writes.
 - The backend exits when its stdin closes, so it never outlives the app.
 - Content Security Policy: scripts from the app bundle only (the microphone's
   audio worklet included); network access, HTTP and WebSocket, to loopback only;

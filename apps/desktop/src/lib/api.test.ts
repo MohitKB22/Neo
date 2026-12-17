@@ -99,16 +99,18 @@ describe('connection and streaming', () => {
   it('sends the per-launch token from the desktop shell on every request', async () => {
     const { resetConnection } = await import('./connection');
     resetConnection();
-    vi.doMock('@tauri-apps/api/core', () => ({
-      invoke: vi.fn().mockResolvedValue({
-        version: '1.0.0',
+    // The Electron preload script exposes this bridge; nothing else reaches the OS.
+    const shell = {
+      platform: 'darwin',
+      appInfo: vi.fn().mockResolvedValue({
+        version: '2.0.0',
         api_base: 'http://127.0.0.1:51234/',
         token: 'launch-token',
-        platform: 'macos',
+        platform: 'darwin',
         managed_backend: true,
       }),
-    }));
-    Object.defineProperty(window, '__TAURI_INTERNALS__', { value: {}, configurable: true });
+    };
+    Object.defineProperty(window, 'privia', { value: shell, configurable: true });
     const fetchMock = vi
       .fn()
       .mockImplementation(() =>
@@ -123,8 +125,7 @@ describe('connection and streaming', () => {
       // A GET has no body, so it must not claim one.
       expect(new Headers(init.headers).get('content-type')).toBeNull();
     } finally {
-      delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
-      vi.doUnmock('@tauri-apps/api/core');
+      delete (window as unknown as Record<string, unknown>).privia;
       resetConnection();
     }
   });

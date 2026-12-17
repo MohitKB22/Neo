@@ -1,10 +1,10 @@
 /**
  * Where the backend is, and how to prove we are PRIVIA's own client.
  *
- * In the desktop app the Rust shell starts the backend on a free loopback port
- * with a per-launch token, and hands both over through `app_info`. In a browser
- * during development, requests go to the Vite dev server, which proxies `/api`
- * and `/health` to `make dev-api`.
+ * In the desktop app the Electron shell starts the backend on a free loopback
+ * port with a per-launch token, and hands both over through the preload bridge
+ * (`window.privia`). In a browser during development, requests go to the Vite
+ * dev server, which proxies `/api` and `/health` to `make dev-api`.
  *
  * Nothing here is baked in at build time, so one build works on every machine.
  */
@@ -37,13 +37,42 @@ interface AppInfo {
   managed_backend: boolean;
 }
 
-export function isDesktop(): boolean {
-  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+export interface ShellSettings {
+  startHidden: boolean;
+  keepRunning: boolean;
+  shortcut: string;
 }
 
-async function invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
-  const core = await import('@tauri-apps/api/core');
-  return core.invoke<T>(command, args);
+export type WindowAction = 'hide' | 'minimize';
+
+/** What the Electron preload script exposes. Nothing else reaches the OS. */
+export interface PriviaBridge {
+  platform: string;
+  appInfo(): Promise<AppInfo>;
+  backendStatus(): Promise<BackendProcessStatus>;
+  restartBackend(): Promise<void>;
+  pickFolder(): Promise<string | null>;
+  openExternal(url: string): Promise<void>;
+  windowAction(action: WindowAction): Promise<void>;
+  getShellSettings(): Promise<ShellSettings>;
+  setShellSettings(patch: Partial<ShellSettings>): Promise<ShellSettings>;
+  onTalk(listener: () => void): () => void;
+  onMute(listener: () => void): () => void;
+  onNavigate(listener: (screen: string) => void): () => void;
+}
+
+declare global {
+  interface Window {
+    privia?: PriviaBridge;
+  }
+}
+
+export function bridge(): PriviaBridge | null {
+  return typeof window !== 'undefined' && window.privia ? window.privia : null;
+}
+
+export function isDesktop(): boolean {
+  return bridge() !== null;
 }
 
 let pending: Promise<Connection> | null = null;
@@ -52,8 +81,9 @@ let pending: Promise<Connection> | null = null;
 export function getConnection(): Promise<Connection> {
   if (!pending) {
     pending = (async () => {
-      if (isDesktop()) {
-        const info = await invoke<AppInfo>('app_info');
+      const desktop = bridge();
+      if (desktop) {
+        const info = await desktop.appInfo();
         return {
           base: info.api_base.replace(/\/$/, ''),
           token: info.token,
@@ -85,28 +115,43 @@ export function resetConnection() {
 }
 
 export async function backendProcessStatus(): Promise<BackendProcessStatus | null> {
-  if (!isDesktop()) return null;
-  return invoke<BackendProcessStatus>('backend_status');
+  return bridge()?.backendStatus() ?? null;
 }
 
 export async function restartBackend(): Promise<void> {
-  if (isDesktop()) await invoke('restart_backend');
+  await bridge()?.restartBackend();
 }
 
 /** Native folder picker. Returns null in a browser or when cancelled. */
 export async function pickFolder(): Promise<string | null> {
-  if (!isDesktop()) return null;
-  return invoke<string | null>('pick_folder');
+  return bridge()?.pickFolder() ?? null;
 }
 
 /** Open an http(s) link in the user's browser, never inside the app window. */
 export async function openExternal(url: string): Promise<void> {
   if (!/^https?:\/\//i.test(url)) return;
-  if (isDesktop()) {
-    await invoke('open_external', { url });
+  const desktop = bridge();
+  if (desktop) {
+    await desktop.openExternal(url);
   } else {
     window.open(url, '_blank', 'noopener,noreferrer');
   }
+}
+
+/** The operating system, as the shell reports it ('darwin', 'win32', 'linux'). */
+export function shellPlatform(): string | null {
+  return bridge()?.platform ?? null;
+}
+
+/** Shell preferences (shortcut, background behaviour). Null in a browser. */
+export async function shellSettings(): Promise<ShellSettings | null> {
+  return bridge()?.getShellSettings() ?? null;
+}
+
+export async function updateShellSettings(patch: Partial<ShellSettings>): Promise<ShellSettings> {
+  const desktop = bridge();
+  if (!desktop) throw new Error('Only the desktop app has these settings.');
+  return desktop.setShellSettings(patch);
 }
 
 /**

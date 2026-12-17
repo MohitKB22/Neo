@@ -1,40 +1,37 @@
 #!/usr/bin/env bash
 # Build PRIVIA's installers for this computer's platform.
 #
-# Steps: freeze the backend into a sidecar, smoke-test it, draw the icons,
-# build the Tauri app, and copy the installers into ./release with stable names.
-# Run from a virtualenv with the project installed (make install-dev).
+# Steps: freeze the backend, smoke-test it, draw the icons, build the Electron
+# app with electron-builder, and copy the installers into ./release with stable
+# names. Run from a virtualenv with the project installed (make install-dev).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 PY="${PY:-python}"
 command -v node >/dev/null || { echo "Node.js 20+ is required: https://nodejs.org"; exit 1; }
-if ! command -v cargo >/dev/null; then
-  echo "Rust is required to build the desktop app: https://rustup.rs"
-  echo "You can still run the UI in a browser with: make dev"
-  exit 1
-fi
 
-target="${TARGET:-$(rustc -vV | sed -n 's/^host: //p')}"
-case "$target" in
-  *apple-darwin)  label="macos-$([[ $target == aarch64* ]] && echo arm64 || echo x64)"; bundles="app,dmg" ;;
-  *windows*)      label="windows-x64"; bundles="msi,nsis" ;;
-  *)              label="linux-x64"; bundles="deb,rpm,appimage" ;;
+case "$(uname -s)-$(uname -m)" in
+  Darwin-arm64)  label="macos-arm64"; targets="--mac dmg --arm64" ;;
+  Darwin-*)      label="macos-x64";   targets="--mac dmg --x64" ;;
+  MINGW*|MSYS*|CYGWIN*) label="windows-x64"; targets="--win nsis msi --x64" ;;
+  *)             label="linux-x64";   targets="--linux deb rpm AppImage --x64" ;;
 esac
-suffix=""; [[ "$target" == *windows* ]] && suffix=".exe"
+suffix=""; [[ "$label" == windows* ]] && suffix=".exe"
 
-echo "==> Backend sidecar for $target"
+echo "==> Backend"
 "$PY" -m pip install --quiet "pyinstaller>=6.10" pillow
-"$PY" packaging/backend/build_sidecar.py --target "$target"
-"$PY" packaging/backend/smoke_test.py "apps/desktop/src-tauri/binaries/privia-backend-${target}${suffix}"
+"$PY" packaging/backend/build_sidecar.py
+"$PY" packaging/backend/smoke_test.py "apps/desktop/resources/backend/privia-backend${suffix}"
 
-echo "==> Desktop UI"
+echo "==> Desktop UI and shell"
 (cd apps/desktop && (npm ci --no-audit --no-fund || npm install --no-audit --no-fund))
 "$PY" scripts/make_icons.py
+(cd apps/desktop && npm run build && npm run build:electron)
 
-echo "==> Installers ($bundles)"
-(cd apps/desktop && npx tauri build --target "$target" --bundles "$bundles")
-"$PY" packaging/collect_artifacts.py --label "$label" --target "$target"
+echo "==> Installers ($targets)"
+# shellcheck disable=SC2086
+(cd apps/desktop && npx electron-builder --config electron-builder.config.cjs --publish never $targets)
+"$PY" packaging/collect_artifacts.py --label "$label"
 
 echo ""
 echo "Installers are in ./release"

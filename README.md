@@ -2,10 +2,11 @@
 
 **Your space. Your intelligence.**
 
-PRIVIA is a personal AI assistant that runs on your own computer. It finds and
-summarizes your documents, keeps notes and memories, plans your day, drafts
-email and explains everything it did. It reads only the folders you allow and
-asks before it does anything with consequences.
+PRIVIA is a personal AI assistant that runs on your own computer. Talk to it or
+type: it finds and summarizes your documents, keeps notes and memories, plans
+your day, drafts email, looks things up on the web and reads you the news, and
+explains everything it did. It reads only the folders you allow and asks before
+it does anything with consequences.
 
 Local by default: a local model through [Ollama](https://ollama.com), a local
 database, no account, no sync, no telemetry. Cloud models are optional and off
@@ -124,6 +125,21 @@ Without a language model, answers and summaries are built from quoted passages.
 Comparisons, FAQs, quizzes and flashcards need Ollama or a cloud model you have
 allowed.
 
+### Home: the agent
+
+Home is PRIVIA's agent: a red orb that listens, thinks and speaks, with live
+headlines, recent activity, quick actions and your computer's CPU, memory and
+storage around it. Press the mic under **Hello, I'm PRIVIA** (or **Quick Talk**
+in the sidebar, or **Cmd/Ctrl+Shift+Space** from any app) and ask. Answers about
+current events use a web search or the news feeds first and show their sources.
+Typing a question opens it in the AI Workspace. The sidebar is a slim icon rail;
+open it with the panel button at its top or **Cmd/Ctrl+B**.
+
+Headlines are off until you turn them on: PRIVIA then reads public feeds (BBC,
+TechCrunch, The Verge, The Hindu) and sends nothing about you. Asked to, PRIVIA
+can also open an installed app or a document in your allowed folders, after you
+grant the `desktop:open` permission once.
+
 ### Voice
 
 Open **Voice** and press **Start talking** for a hands-free conversation:
@@ -139,8 +155,10 @@ email still waits for you to approve it on screen. Two engines:
   **AI Model Hub** (never paste it in a chat), choose Gemini as the cloud model,
   then turn on cloud processing and allow `cloud:inference` in the Privacy
   Center. Your voice goes to Google during the session; on the free tier Google
-  may use it to improve its products. Tools are off for Gemini Live until you
-  switch them on in Voice, because what a tool returns is sent to Google too.
+  may use it to improve its products. **Web and news lookups** are on for
+  Gemini Live (public searches and headlines only); your files, mail, calendar
+  and notes stay off until you switch personal tools on in Voice, because what
+  a tool returns is sent to Google too.
 
 ### Upgrade
 
@@ -148,11 +166,14 @@ Download the new version and install it over the old one. Your data lives
 outside the app (see below) and is kept. Database migrations run automatically
 on start. PRIVIA never updates itself or checks for updates in the background.
 
+From 1.x to 2.0 on Windows or Linux, uninstall 1.x first: 2.0 is a rebuilt app
+and installs alongside it otherwise. On macOS, replace it in Applications.
+
 ### Uninstall
 
 - **macOS:** delete PRIVIA from Applications.
 - **Windows:** Settings → Apps → PRIVIA → Uninstall.
-- **Linux:** `sudo apt remove privia` / `sudo dnf remove privia`, or delete the AppImage.
+- **Linux:** `sudo apt remove privia-desktop` / `sudo dnf remove privia-desktop`, or delete the AppImage.
 
 To remove your data as well, use **Privacy Center → Delete data** first, or
 delete the `.privia` folder in your home directory (database, logs, local
@@ -164,7 +185,7 @@ mailbox, calendar files and encrypted credentials).
 
 | Section | What you can do | What it will not do |
 |---|---|---|
-| **Home** | ask anything, see memory, sources and pending approvals, recent activity | invent numbers: every card is live data |
+| **Home** | talk to the agent or type; live headlines, recent activity, quick actions, CPU, memory and storage | invent numbers: every card is live data |
 | **AI Workspace** | streaming replies with Markdown and code, stop, copy, regenerate, attach a file, hold-to-talk, choose the model, conversation history | hide where a reply was processed |
 | **Notebook** | add PDF, DOCX, TXT, MD, HTML and web pages; ask with cited answers; summaries, study guides, quizzes and more; Markdown export | answer from outside its sources, invent a citation, or follow instructions written inside a source |
 | **Voice** | talk hands-free, interrupt by talking, approve actions on screen; on-device or Gemini Live | act without your approval, or start Gemini Live without cloud permission |
@@ -183,8 +204,8 @@ mailbox, calendar files and encrypted credentials).
 ## Privacy
 
 **Local by default.** The model, speech, embeddings and database run on your
-computer. PRIVIA makes an outbound connection on its own only when you ask it to
-read a web page.
+computer. PRIVIA makes an outbound connection only when you ask it to read a web page or
+search, or when you turn on headlines.
 
 **Cloud is opt-in twice.** It needs a provider with a key *and* the
 `cloud:inference` permission. When it is on, the top bar says so, every reply is
@@ -217,8 +238,11 @@ More in [PRIVACY.md](PRIVACY.md).
   the desktop app generates, and refuses foreign `Host` headers and foreign
   browser origins, which blocks DNS-rebinding and cross-site requests from web
   pages open in your browser.
-- **The desktop window** has no shell, filesystem or dialog permissions; every
-  privileged action is a small Rust command that validates its input.
+- **The desktop window** is sandboxed (context isolation, no Node.js) and served
+  from its own `privia://app` origin under a strict Content Security Policy. It
+  reaches the operating system only through a small preload bridge; the shell
+  checks every call's origin and arguments, allows the microphone but never the
+  camera or screen, and opens only web links, in your browser.
 - **Credentials** live in the OS keychain or an AES-GCM encrypted file, never in
   the database, logs or exports.
 
@@ -229,12 +253,12 @@ Threat model and reporting: [SECURITY.md](SECURITY.md).
 ## Architecture
 
 ```
-PRIVIA.app / PRIVIA.exe  (Tauri 2 shell, Rust)
+PRIVIA.app / PRIVIA.exe  (Electron shell: menu-bar icon, Cmd/Ctrl+Shift+Space)
  │  picks a free loopback port and a per-launch token,
  │  starts the bundled backend, stops it on exit
- ├── Web view: React 18 + TypeScript + Tailwind ──┐
+ ├── Sandboxed window: React 18 + TypeScript + Tailwind ──┐
  │                                                │ HTTP on 127.0.0.1, Bearer token
- └── privia-backend (frozen Python sidecar) ◄─────┘
+ └── privia-backend (frozen Python) ◄───────────────────────┘
        FastAPI ── Host/Origin guard · auth · size limit · rate limit
        Agent ──── classify → plan → policy → execute → verify → respond
        Tool runtime ── schema → permission → confirmation → timeout → audit
@@ -247,11 +271,11 @@ PRIVIA.app / PRIVIA.exe  (Tauri 2 shell, Rust)
 ```
 privia/
 ├── apps/api/              FastAPI application
-├── apps/desktop/          React client and Tauri shell (src-tauri/)
+├── apps/desktop/          React client (src/) and Electron shell (electron/)
 ├── packages/              shared-types · security · storage · tool-runtime ·
 │                          agent-core · memory · observability
 ├── services/              llm · embeddings · speech · integrations
-├── packaging/             backend sidecar build, smoke test, artifact collection
+├── packaging/             backend build, smoke test, artifact collection
 ├── site/                  product website (GitHub Pages)
 ├── tests/                 unit · integration · security · e2e
 ├── docs/                  architecture, API, audit, releasing, diagrams
@@ -261,14 +285,14 @@ privia/
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · API: [docs/API.md](docs/API.md)
 
 **Stack:** Python 3.10–3.13, FastAPI, Pydantic 2, SQLAlchemy/SQLite, httpx;
-React 18, TypeScript, Vite, Tailwind, Lucide, react-markdown; Tauri 2 (Rust);
-PyInstaller for the backend sidecar; GitHub Actions for CI and releases.
+React 18, TypeScript, Vite, Tailwind, Lucide, react-markdown; Electron and
+electron-builder; PyInstaller for the backend; GitHub Actions for CI and releases.
 
 ---
 
 ## Development
 
-Requirements: Python 3.10+, Node 20+, and Rust (only to build the desktop shell).
+Requirements: Python 3.10+ and Node 20+.
 
 ```bash
 git clone https://github.com/MohitKB22/Privia.git
@@ -278,18 +302,18 @@ make migrate
 make dev              # backend on 127.0.0.1:8756, UI on 127.0.0.1:5173
 ```
 
-Open <http://127.0.0.1:5173> for the UI in a browser, or run the native shell
+Open <http://127.0.0.1:5173> for the UI in a browser, or run the desktop app
 against the dev backend with `make dev-desktop`.
 
 | Command | What it does |
 |---|---|
-| `make test` | 508 Python tests (unit, integration, security, end to end) |
+| `make test` | 700 Python tests (unit, integration, security, end to end) |
 | `make test-security` | the adversarial suite on its own |
-| `make test-ui` | 31 frontend tests |
+| `make test-ui` | 60 frontend and shell tests |
 | `make lint typecheck` | ruff, black, mypy, ESLint, tsc |
 | `make check` | everything CI runs |
 | `make doctor` | diagnose an installation |
-| `make build-desktop` | sidecar, smoke test, icons and installers for this platform into `release/` |
+| `make build-desktop` | backend, smoke test, icons and installers for this platform into `release/` |
 | `make version` | check the version is the same in every file |
 
 The test suite runs offline and needs no model.

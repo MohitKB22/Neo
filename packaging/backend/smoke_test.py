@@ -141,7 +141,7 @@ def voice_check(port: int, token: str) -> str | None:
     with connect(
         url,
         subprotocols=["privia.v1", f"privia-token.{token}"],
-        origin="tauri://localhost",
+        origin="privia://app",
         proxy=None,
         open_timeout=10,
     ) as ws:

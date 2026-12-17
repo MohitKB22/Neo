@@ -21,9 +21,10 @@ That is why the codebase looks the way it does: the interesting code is in
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│ Desktop shell             Tauri 2 (Rust)                     │
-│                           starts the backend sidecar on a    │
-│                           free port with a per-launch token  │
+│ Desktop shell             Electron (sandboxed window)        │
+│                           starts the bundled backend on a    │
+│                           free port with a per-launch token; │
+│                           menu-bar icon, Cmd/Ctrl+Shift+Space│
 ├──────────────────────────────────────────────────────────────┤
 │ Desktop client            React + TypeScript + Tailwind      │
 │                           13 screens, global search          │

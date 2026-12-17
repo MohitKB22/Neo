@@ -31,6 +31,7 @@ from privia_shared.domain import (
     SearchResult,
 )
 from privia_shared.enums import IntegrationStatus
+from privia_shared.errors import IntegrationUnavailableError
 from privia_shared.ids import utcnow
 
 
@@ -193,6 +194,12 @@ class BrowserProvider(Provider):
 
     @abc.abstractmethod
     async def search(self, query: str, *, limit: int = 8) -> list[SearchResult]: ...
+
+    async def fetch_feed(self, url: str) -> str:
+        """Fetch an RSS or Atom document as text. Providers without a network refuse."""
+        raise IntegrationUnavailableError(
+            "This web reader cannot fetch news feeds.", details={"url": url}
+        )
 
 
 class TerminalProvider(Provider):

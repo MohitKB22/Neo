@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""Render the PRIVIA app icon and generate every platform size from it.
+"""Render the PRIVIA app icon and the menu-bar icons.
 
 The repository ships no binary assets, so icons are drawn from code at build
 time. The mark is a "P" built from a stem and a ring, with a small red core:
 your space, with the intelligence inside it.
 
 Usage:
-    python scripts/make_icons.py            # writes the 1024px source and runs `tauri icon`
-    python scripts/make_icons.py --png-only # writes only the source PNG
+    python scripts/make_icons.py
 
-Requires Pillow (``pip install pillow``) and, without ``--png-only``, the
-desktop app's npm dependencies.
+Writes ``apps/desktop/assets/``: ``icon.png`` (1024 px, which electron-builder
+turns into .icns and .ico), ``trayTemplate.png`` and ``trayTemplate@2x.png``
+(the macOS menu bar, drawn in black so macOS can tint it), and ``tray.png``
+(Windows and Linux). Requires Pillow (``pip install pillow``).
 """
 
 from __future__ import annotations
 
 import argparse
-import subprocess
 import sys
 from pathlib import Path
 
@@ -24,7 +24,8 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 DESKTOP = ROOT / "apps" / "desktop"
-SOURCE = DESKTOP / "src-tauri" / "icons" / "source.png"
+ASSETS = DESKTOP / "assets"
+SOURCE = ASSETS / "icon.png"
 
 SIZE = 1024
 SCALE = 4  # draw large, then downsample for clean anti-aliased edges
@@ -62,19 +63,37 @@ def render() -> Image.Image:
     return canvas.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
 
 
+def tray(size: int, ink: tuple[int, int, int, int], core: bool) -> Image.Image:
+    """The mark alone, no tile, for the menu bar and the system tray."""
+    s = SCALE
+    canvas = Image.new("RGBA", (size * s, size * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(canvas)
+    unit = size * s / 1024
+    cx, cy, outer, stroke = 560 * unit, 390 * unit, 300 * unit, 110 * unit
+    draw.ellipse((cx - outer, cy - outer, cx + outer, cy + outer), outline=ink, width=int(stroke))
+    left = cx - outer
+    draw.rounded_rectangle(
+        (left, cy - outer + stroke / 2, left + stroke, 980 * unit),
+        radius=int(stroke / 2),
+        fill=ink,
+    )
+    dot = 95 * unit
+    draw.ellipse((cx - dot, cy - dot, cx + dot, cy + dot), fill=RED if core else ink)
+    return canvas.resize((size, size), Image.Resampling.LANCZOS)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--png-only", action="store_true")
-    args = parser.parse_args(argv)
+    parser.parse_args(argv)
 
-    SOURCE.parent.mkdir(parents=True, exist_ok=True)
+    ASSETS.mkdir(parents=True, exist_ok=True)
     render().save(SOURCE)
-    print(f"wrote {SOURCE.relative_to(ROOT)}")
-    if args.png_only:
-        return 0
-
-    npx = "npx.cmd" if sys.platform == "win32" else "npx"
-    subprocess.run([npx, "tauri", "icon", str(SOURCE)], cwd=DESKTOP, check=True)
+    black = (0, 0, 0, 255)
+    tray(16, black, core=False).save(ASSETS / "trayTemplate.png")
+    tray(32, black, core=False).save(ASSETS / "trayTemplate@2x.png")
+    tray(32, INK, core=True).save(ASSETS / "tray.png")
+    for name in ("icon.png", "trayTemplate.png", "trayTemplate@2x.png", "tray.png"):
+        print(f"wrote {(ASSETS / name).relative_to(ROOT)}")
     return 0
 
 

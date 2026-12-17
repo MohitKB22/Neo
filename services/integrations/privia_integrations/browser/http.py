@@ -32,6 +32,15 @@ READABLE_TYPES = (
     "application/json",
     "text/markdown",
 )
+#: Content types a news feed may arrive as.
+FEED_TYPES = (
+    "application/rss+xml",
+    "application/atom+xml",
+    "application/rdf+xml",
+    "application/xml",
+    "text/xml",
+    "text/plain",
+)
 
 
 class HttpBrowserProvider(BrowserProvider):
@@ -149,6 +158,39 @@ class HttpBrowserProvider(BrowserProvider):
             if owns_client:
                 await client.aclose()
 
+    async def fetch_feed(self, url: str) -> str:
+        """Fetch an RSS or Atom document with the same guards as :meth:`open_url`."""
+        validated = self.guard.validate(url)
+        client = self._make_client()
+        owns_client = self._client is None
+        try:
+            _final_url, response = await self._get_following_redirects(client, validated)
+            content_type = response.headers.get("content-type", "").split(";")[0].strip().lower()
+            if content_type and not content_type.startswith(FEED_TYPES):
+                raise ToolError(
+                    f"'{content_type}' is not a news feed.",
+                    details={"url": validated, "content_type": content_type},
+                )
+            body = response.content[: self.max_bytes]
+            encoding = response.encoding or "utf-8"
+            try:
+                return body.decode(encoding, errors="replace")
+            except LookupError:
+                return body.decode("utf-8", errors="replace")
+        except httpx.TimeoutException as exc:
+            raise IntegrationUnavailableError(
+                f"The feed took longer than {self.timeout_seconds:.0f}s to respond.",
+                details={"url": validated},
+            ) from exc
+        except httpx.HTTPError as exc:
+            raise IntegrationUnavailableError(
+                f"The feed could not be fetched: {type(exc).__name__}",
+                details={"url": validated},
+            ) from exc
+        finally:
+            if owns_client:
+                await client.aclose()
+
     async def _get_following_redirects(
         self, client: httpx.AsyncClient, url: str
     ) -> tuple[str, httpx.Response]:
@@ -235,8 +277,11 @@ class MockBrowserProvider(BrowserProvider):
     name = "mock"
     display_name = "Offline web reader (mock)"
 
-    def __init__(self, pages: dict[str, str] | None = None) -> None:
+    def __init__(
+        self, pages: dict[str, str] | None = None, feeds: dict[str, str] | None = None
+    ) -> None:
         self.pages = pages or {}
+        self.feeds = feeds or {}
 
     def capabilities(self) -> tuple[str, ...]:
         return ("search", "open_url", "extract_text")
@@ -269,3 +314,11 @@ class MockBrowserProvider(BrowserProvider):
             SearchResult(title=f"Offline result for {query}", url=url, snippet="cached page")
             for url in list(self.pages)[:limit]
         ]
+
+    async def fetch_feed(self, url: str) -> str:
+        document = self.feeds.get(url)
+        if document is None:
+            raise IntegrationUnavailableError(
+                "Offline mode: that feed is not in the local cache.", details={"url": url}
+            )
+        return document

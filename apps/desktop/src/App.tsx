@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode, useEffect, useMemo } from 'react';
-import { appStore, navigate, type Screen } from '@/lib/store';
-import { loadPreferences, preferencesStore } from '@/lib/preferences';
+import { appStore, navigate, requestTalk, SCREEN_TITLES, type Screen } from '@/lib/store';
+import { loadPreferences, preferencesStore, toggleSidebar } from '@/lib/preferences';
+import { bridge } from '@/lib/connection';
 import { useStatusPolling } from '@/lib/status';
 import { useHotkeys } from '@/hooks/useHotkeys';
 import { BackendGate } from '@/components/BackendGate';
@@ -95,8 +96,7 @@ function Shell() {
         'mod+k': () => appStore.setState((state) => ({ paletteOpen: !state.paletteOpen })),
         'mod+/': () => appStore.setState({ paletteOpen: true }),
         'mod+n': () => appStore.setState({ sessionId: null, screen: 'workspace' }),
-        'mod+b': () =>
-          appStore.setState((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
+        'mod+b': toggleSidebar,
         'mod+1': () => navigate('home'),
         'mod+2': () => navigate('workspace'),
         'mod+3': () => navigate('files'),
@@ -110,14 +110,30 @@ function Shell() {
     ),
   );
 
+  // The menu-bar icon and the global shortcut talk to the window through the shell.
+  useEffect(() => {
+    const shell = bridge();
+    if (!shell) return;
+    const off = [
+      shell.onTalk(() => requestTalk()),
+      shell.onMute(() => appStore.setState((state) => ({ muteRequest: state.muteRequest + 1 }))),
+      shell.onNavigate((next) => {
+        if (next in SCREEN_TITLES) navigate(next as Screen);
+      }),
+    ];
+    return () => off.forEach((unsubscribe) => unsubscribe());
+  }, []);
+
   const Screen = SCREENS[screen] ?? Home;
 
   return (
     <div className="relative flex h-screen overflow-hidden bg-graphite-950 text-graphite-100">
-      <Beams className="absolute left-0 top-0 z-0 h-[620px] w-[920px] opacity-90" />
+      {screen === 'home' ? null : (
+        <Beams className="absolute left-0 top-0 z-0 h-[620px] w-[920px] opacity-90" />
+      )}
       <Sidebar />
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <Header />
+        {screen === 'home' ? null : <Header />}
         {!online ? (
           <div
             role="alert"

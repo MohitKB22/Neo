@@ -103,6 +103,7 @@ function status(
       live_model: 'gemini-3.1-flash-live-preview',
       live_voice: null,
       live_tools: false,
+      live_web: true,
     },
     local: { available: true, detail: null, speech_output: true, speech_output_detail: null },
     gemini: {

@@ -33,7 +33,7 @@ pytestmark = pytest.mark.e2e
 
 KEY = "testkey-gemini-testkey-gemini"
 URL = "ws://127.0.0.1:8756/api/v1/voice/live"
-ORIGIN = {"origin": "tauri://localhost"}
+ORIGIN = {"origin": "privia://app"}
 
 
 def grant(client: Any, scope: str, resources: list[str] | None = None) -> None:
@@ -150,8 +150,19 @@ def test_a_gemini_conversation_relays_audio_and_keeps_the_key_backend_side(
         ("user", "What time is it?"),
         ("assistant", "It is noon."),
     ]
-    # Tools are off by default: Gemini is told so, and is offered none.
-    assert "tools" not in fake_live.setup()
+    # Personal tools are off by default; Web & news is on, so Gemini is offered
+    # public lookups only.
+    offered = {
+        d["name"]
+        for group in fake_live.setup().get("tools", [])
+        for d in group.get("functionDeclarations", [])
+    }
+    assert offered == {
+        "browser__search",
+        "browser__open_url",
+        "news__headlines",
+        "system__performance",
+    }
     assert fake_live.setup()["model"] == "models/gemini-3.1-flash-live-preview"
     assert KEY in fake_live.urls[0]
     assert all(KEY not in json.dumps(e) for e in events)
@@ -438,6 +449,7 @@ def test_voice_settings_validate_and_never_expose_the_key(api_client) -> None:
         "live_model": "gemini-3.1-flash-live-preview",
         "live_voice": None,
         "live_tools": False,
+        "live_web": True,
     }
     assert status["gemini"]["key_configured"] is False
     assert status["gemini"]["never_offered_tools"] == ["system.privacy"]

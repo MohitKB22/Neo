@@ -110,6 +110,10 @@ export interface AppState {
   pendingPrompt: PendingPrompt | null;
   /** Bumped whenever a conversation changes, so lists can refresh. */
   sessionsVersion: number;
+  /** Bumped by Quick Talk and the global shortcut: Home starts listening. */
+  talkRequest: number;
+  /** Bumped by "Mute microphone" in the menu-bar icon. */
+  muteRequest: number;
 }
 
 export const appStore = createStore<AppState>({
@@ -118,13 +122,24 @@ export const appStore = createStore<AppState>({
   paletteOpen: false,
   toasts: [],
   backendOnline: true,
-  sidebarCollapsed: false,
+  sidebarCollapsed: true,
   micActive: false,
   pendingPrompt: null,
   sessionsVersion: 0,
+  talkRequest: 0,
+  muteRequest: 0,
 });
 
 export const navigate = (screen: Screen) => appStore.setState({ screen, paletteOpen: false });
+
+/** Go to Home and start listening (Quick Talk, the shortcut, "Talk now"). */
+export function requestTalk() {
+  appStore.setState((state) => ({
+    screen: 'home',
+    paletteOpen: false,
+    talkRequest: state.talkRequest + 1,
+  }));
+}
 
 /** Open the AI Workspace with `text` in the composer, optionally sending it. */
 export function askPrivia(

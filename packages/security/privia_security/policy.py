@@ -252,4 +252,5 @@ _SCOPE_TEXT: dict[Scope, str] = {
     Scope.MEMORY_READ: "use what it remembers about you",
     Scope.MEMORY_WRITE: "remember new facts you approve",
     Scope.CLOUD_INFERENCE: "send this request to a cloud AI provider",
+    Scope.DESKTOP_OPEN: "open installed apps, and documents in the folders you allow",
 }

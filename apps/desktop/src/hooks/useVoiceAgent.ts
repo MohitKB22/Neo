@@ -16,6 +16,8 @@ export interface ToolLine {
   id: number;
   name: string;
   status: string;
+  /** Web pages a lookup returned (search results, headlines). */
+  resources: string[];
 }
 
 export interface VoiceError {
@@ -29,6 +31,7 @@ export interface VoiceSessionInfo {
   processing: string;
   model?: string;
   tools?: boolean;
+  web?: boolean;
   speechOutput: boolean;
 }
 
@@ -119,6 +122,7 @@ export function useVoiceAgent() {
             processing: event.processing,
             model: event.model,
             tools: event.tools,
+            web: event.web,
             speechOutput: event.speech_output,
           });
           setPhase('live');
@@ -164,10 +168,16 @@ export function useVoiceAgent() {
             const open = [...lines]
               .reverse()
               .find((l) => l.name === event.name && l.status === 'running');
+            const resources = event.accessed_resources ?? [];
             if (open && event.status !== 'running') {
-              return lines.map((l) => (l.id === open.id ? { ...l, status: event.status } : l));
+              return lines.map((l) =>
+                l.id === open.id ? { ...l, status: event.status, resources } : l,
+              );
             }
-            return [...lines.slice(-7), { id: nextId(), name: event.name, status: event.status }];
+            return [
+              ...lines.slice(-7),
+              { id: nextId(), name: event.name, status: event.status, resources },
+            ];
           });
           break;
         case 'activity':
