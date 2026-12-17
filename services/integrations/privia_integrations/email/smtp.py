@@ -13,7 +13,6 @@ from __future__ import annotations
 import asyncio
 import imaplib
 import smtplib
-import ssl
 from collections.abc import Sequence
 from email import message_from_bytes
 from email.header import decode_header, make_header
@@ -21,6 +20,7 @@ from email.header import decode_header, make_header
 from privia_shared.domain import EmailAddress, EmailDraft, EmailMessage, IntegrationInfo
 from privia_shared.errors import IntegrationUnavailableError, NotFoundError, ToolError
 from privia_shared.ids import utcnow
+from privia_shared.tls import client_context
 from privia_storage.repositories import EmailDraftRepository
 
 from .local import LocalEmailProvider, build_message
@@ -88,7 +88,7 @@ class SmtpEmailProvider(LocalEmailProvider):
             server.noop()
 
     def _smtp_connection(self) -> smtplib.SMTP:
-        context = ssl.create_default_context()
+        context = client_context()
         if self.smtp_port == 465:
             server: smtplib.SMTP = smtplib.SMTP_SSL(
                 self.smtp_host, self.smtp_port, timeout=self.timeout_seconds, context=context
@@ -155,7 +155,10 @@ class SmtpEmailProvider(LocalEmailProvider):
     def _imap_search(self, query: str, limit: int, folder: str) -> list[EmailMessage]:
         try:
             with imaplib.IMAP4_SSL(
-                self.imap_host, self.imap_port, timeout=self.timeout_seconds
+                self.imap_host,
+                self.imap_port,
+                ssl_context=client_context(),
+                timeout=self.timeout_seconds,
             ) as client:
                 client.login(self.imap_username, self.imap_password)
                 client.select(_imap_folder(folder), readonly=True)
@@ -193,7 +196,10 @@ class SmtpEmailProvider(LocalEmailProvider):
     def _imap_fetch_one(self, message_id: str, folder: str) -> EmailMessage | None:
         try:
             with imaplib.IMAP4_SSL(
-                self.imap_host, self.imap_port, timeout=self.timeout_seconds
+                self.imap_host,
+                self.imap_port,
+                ssl_context=client_context(),
+                timeout=self.timeout_seconds,
             ) as client:
                 client.login(self.imap_username, self.imap_password)
                 client.select(_imap_folder(folder), readonly=True)

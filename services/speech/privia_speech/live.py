@@ -34,6 +34,8 @@ from urllib.parse import urlencode
 
 import httpx
 
+from privia_shared.tls import client_context
+
 LIVE_URL = (
     "wss://generativelanguage.googleapis.com/ws/"
     "google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
@@ -81,8 +83,13 @@ async def default_connector(url: str) -> LiveConnection:
     try:
         # proxy=None: PRIVIA's own HTTP clients ignore environment proxies too, so
         # nothing silently interposes itself on a connection the user opted into.
+        # The packaged macOS app has no usable system certificate store, so wss://
+        # gets a context that carries its own (privia_shared.tls). websockets
+        # refuses an ssl argument for plain ws://, which only the tests use.
+        tls = client_context() if url.startswith("wss://") else None
         connection = await connect(
             url,
+            ssl=tls,
             proxy=None,
             open_timeout=SETUP_TIMEOUT_SECONDS,
             max_size=MAX_MESSAGE_BYTES,

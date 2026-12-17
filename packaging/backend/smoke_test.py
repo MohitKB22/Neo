@@ -13,7 +13,10 @@ Checks, in a throwaway data directory:
    notebook package were bundled),
 6. the voice agent's WebSocket opens with the token and refuses without it
    (uvicorn's WebSocket support and the voice packages were bundled),
-7. it exits on its own once its stdin closes, as it does when the shell quits.
+7. it exits on its own once its stdin closes, as it does when the shell quits,
+8. its outgoing TLS connections trust CA certificates even on a machine whose
+   system store it cannot read (``--check-tls`` with the store hidden), which
+   is how the packaged macOS app runs.
 
 Exit code 0 means every check passed.
 """
@@ -159,10 +162,37 @@ def voice_check(port: int, token: str) -> str | None:
     return "voice session never answered"
 
 
+def tls_check(binary: str) -> str | None:
+    """2.0.0's Mac app could not verify any certificate (Gemini Live, mail)."""
+    with tempfile.TemporaryDirectory() as empty:
+        env = dict(
+            os.environ,
+            PRIVIA_DATA_DIR=empty,
+            # Hide the system store, as on a user's Mac.
+            SSL_CERT_FILE=os.path.join(empty, "none.pem"),
+            SSL_CERT_DIR=os.path.join(empty, "none"),
+        )
+        result = subprocess.run(
+            [binary, "--check-tls"],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=START_TIMEOUT,
+            check=False,
+        )
+    if result.returncode != 0:
+        return f"TLS check failed: {(result.stdout + result.stderr).strip()[-300:]}"
+    print(f"ok   {result.stdout.strip()} with the system store hidden")
+    return None
+
+
 def main(binary: str) -> int:
     token = secrets.token_hex(32)
     port = free_port()
     failures: list[str] = []
+    problem = tls_check(binary)
+    if problem is not None:
+        failures.append(problem)
 
     with tempfile.TemporaryDirectory() as data_dir:
         env = dict(

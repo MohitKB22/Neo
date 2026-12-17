@@ -21,7 +21,15 @@ def main(argv: list[str] | None = None) -> int:
         "--offline", action="store_true", help="Disable outbound network integrations"
     )
     parser.add_argument("--log-level", default=None)
+    parser.add_argument(
+        "--check-tls",
+        action="store_true",
+        help="Report the CA certificates outgoing TLS connections trust, then exit",
+    )
     args = parser.parse_args(argv)
+
+    if args.check_tls:
+        return check_tls()
 
     settings = get_settings()
     try:
@@ -63,6 +71,20 @@ def main(argv: list[str] | None = None) -> int:
             watch_parent(server)
         server.run()
     return 0
+
+
+def check_tls() -> int:
+    """Used by the release smoke test on the frozen backend.
+
+    Exit 0 only when PRIVIA's TLS context trusts some CA certificates, so a
+    packaged app can never again ship unable to verify Gemini Live or a mail
+    server (2.0.0 on macOS). Prints a count, never certificate contents.
+    """
+    from privia_shared.tls import client_context
+
+    count = client_context().cert_store_stats().get("x509_ca", 0)
+    print(f"tls: {count} CA certificates trusted")
+    return 0 if count > 0 else 1
 
 
 def watch_parent(server: Any) -> threading.Thread:
