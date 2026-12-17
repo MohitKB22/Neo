@@ -339,8 +339,8 @@ Versions, tags, the release workflow, signing and the website are covered in
 [docs/RELEASING.md](docs/RELEASING.md). In short:
 
 ```bash
-python scripts/version.py set 1.0.1 && git commit -am "Release 1.0.1"
-git tag v1.0.1 && git push origin main v1.0.1
+python scripts/version.py set 2.0.0 && git commit -am "Release 2.0.0"
+git tag v2.0.0 && git push origin main v2.0.0
 ```
 
 GitHub Actions builds every installer, smoke-tests the backend on each
