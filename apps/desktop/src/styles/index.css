@@ -84,8 +84,20 @@
   }
 
   /* On macOS the window's traffic lights sit over the sidebar. */
-  html[data-platform='macos'] .titlebar-inset {
-    padding-top: 22px;
+  html[data-platform='darwin'] .titlebar-inset {
+    padding-top: 26px;
+  }
+
+  /* Areas that move the window when dragged (the desktop app has no title bar
+     on macOS). Buttons inside them must opt out with .no-drag. */
+  .drag-region {
+    -webkit-app-region: drag;
+  }
+  .no-drag,
+  .drag-region button,
+  .drag-region input,
+  .drag-region a {
+    -webkit-app-region: no-drag;
   }
 
   /* Surfaces */

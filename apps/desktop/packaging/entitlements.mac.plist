@@ -3,14 +3,19 @@
 <plist version="1.0">
 <dict>
 	<!--
+	Electron's JavaScript engine compiles code at run time. Under the hardened
+	runtime it needs these two exceptions, as every Electron app does.
+	-->
+	<key>com.apple.security.cs.allow-jit</key>
+	<true/>
+	<key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+	<true/>
+	<!--
 	The bundled backend (privia-backend) is a PyInstaller executable. When it
 	starts it unpacks Python and its extension modules into a temporary folder
-	and loads them. The hardened runtime's library validation refuses libraries
-	that are not signed by the same team, which an ad-hoc signature never is,
-	so without this entitlement the backend dies with
-	"Failed to load Python shared library". Tauri applies this file to every
-	executable it signs, the backend included. No other hardened-runtime
-	exception is granted.
+	and loads them. Library validation refuses libraries that are not signed by
+	the same team, which an ad-hoc signature never is, so without this the
+	backend dies with "Failed to load Python shared library".
 	-->
 	<key>com.apple.security.cs.disable-library-validation</key>
 	<true/>

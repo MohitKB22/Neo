@@ -47,6 +47,8 @@ const TOOL_TEXT: Record<string, string> = {
   'calendar.cancel_event': 'Cancelled an event',
   'calendar.list_events': 'Checked your calendar',
   'terminal.run': 'Ran a command',
+  'news.headlines': 'Read the news headlines',
+  'apps.list': 'Looked up your apps',
 };
 
 const ACTION_TEXT: Record<string, string> = {
@@ -66,6 +68,8 @@ const ACTION_TEXT: Record<string, string> = {
   'voice.session.started': 'Started a voice conversation',
   'voice.session.ended': 'Ended a voice conversation',
   'voice.settings.updated': 'Changed voice settings',
+  'desktop.app_opened': 'Opened an app',
+  'desktop.document_opened': 'Opened a document',
 };
 
 const KIND_BY_FAMILY: Record<string, ActivityKind> = {
@@ -76,7 +80,10 @@ const KIND_BY_FAMILY: Record<string, ActivityKind> = {
   email: 'email',
   calendar: 'calendar',
   browser: 'web',
+  news: 'web',
   url: 'web',
+  apps: 'file',
+  desktop: 'file',
   terminal: 'terminal',
   command: 'terminal',
   permission: 'shield',
@@ -134,6 +141,10 @@ function sentence(event: AuditEvent): string | null {
       return `Blocked ${toolLabel(tool)}: no permission`;
     case 'file.accessed':
       return target ? `Opened ${target}` : 'Opened a file';
+    case 'desktop.app_opened':
+      return event.target ? `Opened ${event.target}` : 'Opened an app';
+    case 'desktop.document_opened':
+      return target ? `Opened ${target}` : 'Opened a document';
     case 'tool.failed':
       return `${toolLabel(tool)} did not work`;
     case 'tool.succeeded':

@@ -18,15 +18,12 @@ export function Header() {
       : { label: 'Local mode active', dot: 'bg-ok', icon: 'lock' as const };
 
   return (
-    <header
-      data-tauri-drag-region
-      className="relative z-10 flex h-14 shrink-0 items-center gap-4 border-b border-white/[0.06] px-6"
-    >
-      <h1 data-tauri-drag-region className="min-w-0 truncate text-sm font-medium text-graphite-200">
+    <header className="drag-region relative z-10 flex h-14 shrink-0 items-center gap-4 border-b border-white/[0.06] px-6">
+      <h1 className="min-w-0 truncate text-sm font-medium text-graphite-200">
         {screen === 'home' ? '' : SCREEN_TITLES[screen]}
       </h1>
 
-      <div data-tauri-drag-region className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex items-center gap-1">
         {micActive ? (
           <span className="mr-2 flex items-center gap-1.5 rounded-full border border-brand-line bg-brand-soft px-2.5 py-1 text-2xs font-medium text-graphite-100">
             <span className="h-1.5 w-1.5 animate-pulse-soft rounded-full bg-brand" />

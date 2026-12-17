@@ -159,6 +159,7 @@ class VoiceAgentSettings(BaseModel):
     live_model: str | None = Field(default=None, max_length=128)
     live_voice: str | None = Field(default=None, max_length=32)
     live_tools: bool | None = None
+    live_web: bool | None = None
 
 
 @router.get("/agent", summary="Voice agent settings and availability")
@@ -206,10 +207,17 @@ async def update_agent(
         prefs.live_voice = body.live_voice or None
     if body.live_tools is not None:
         prefs.live_tools = body.live_tools
+    if body.live_web is not None:
+        prefs.live_web = body.live_web
     prefs.save(container)
     container.audit.record(
         "voice.settings.updated",
-        detail={"mode": prefs.mode, "model": prefs.live_model, "tools": prefs.live_tools},
+        detail={
+            "mode": prefs.mode,
+            "model": prefs.live_model,
+            "tools": prefs.live_tools,
+            "web": prefs.live_web,
+        },
     )
     return await agent_status(container, request)
 

@@ -5,11 +5,10 @@
     python scripts/version.py check [--tag v1.2.3]   # exit 1 on any mismatch
     python scripts/version.py set 1.2.3              # rewrite every file
 
-The version lives in five files: the Python package, the shared-types module,
-the desktop package.json, tauri.conf.json and Cargo.toml. A release tag must
-match all of them, or the installers would report the wrong version.
-``set`` also updates the two lock files that repeat it: package-lock.json and
-Cargo.lock (CI builds the shell with ``--locked``).
+The version lives in three files: the Python package, the shared-types module
+and the desktop package.json (which electron-builder stamps on the installers).
+A release tag must match all of them, or the installers would report the wrong
+version. ``set`` also updates package-lock.json, which repeats it.
 """
 
 from __future__ import annotations
@@ -28,8 +27,6 @@ LOCATIONS: dict[str, str] = {
     "pyproject.toml": r'(?m)^version = "([^"]+)"',
     "packages/shared-types/privia_shared/__init__.py": r'(?m)^__version__ = "([^"]+)"',
     "apps/desktop/package.json": r'(?m)^  "version": "([^"]+)"',
-    "apps/desktop/src-tauri/tauri.conf.json": r'(?m)^  "version": "([^"]+)"',
-    "apps/desktop/src-tauri/Cargo.toml": r'(?m)^version = "([^"]+)"',
 }
 
 
@@ -59,16 +56,7 @@ def set_all(version: str) -> None:
     data["version"] = version
     data.get("packages", {}).get("", {})["version"] = version
     lock.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-    # Cargo.lock records the shell crate's own version.
-    cargo_lock = ROOT / "apps/desktop/src-tauri/Cargo.lock"
-    text = cargo_lock.read_text(encoding="utf-8")
-    text, count = re.subn(
-        r'(\[\[package\]\]\nname = "privia"\nversion = ")[^"]+(")', rf"\g<1>{version}\g<2>", text
-    )
-    if count != 1:
-        raise SystemExit("could not find the privia package in Cargo.lock")
-    cargo_lock.write_text(text, encoding="utf-8")
-    print(f"set version {version} in {len(LOCATIONS) + 2} files")
+    print(f"set version {version} in {len(LOCATIONS) + 1} files")
 
 
 def main(argv: list[str] | None = None) -> int:

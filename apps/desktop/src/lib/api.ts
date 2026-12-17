@@ -28,6 +28,7 @@ import type {
   PendingApproval,
   Note,
   Preferences,
+  SystemPerformance,
   VoiceAgentStatus,
   VoicePreferences,
   PrivacyState,
@@ -418,6 +419,7 @@ export const api = {
 
   voiceStatus: () => get<Record<string, unknown>>('/api/v1/voice/status'),
   voiceAgent: () => get<VoiceAgentStatus>('/api/v1/voice/agent'),
+  systemPerformance: () => get<SystemPerformance>('/api/v1/system/performance'),
   updateVoiceAgent: (patch: Partial<VoicePreferences>) =>
     put<VoiceAgentStatus>('/api/v1/voice/agent', patch),
   voiceAgentModels: () =>

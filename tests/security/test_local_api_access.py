@@ -93,9 +93,7 @@ def test_simple_request_without_content_type_is_refused(api_client) -> None:
 @pytest.mark.parametrize(
     "origin",
     [
-        "tauri://localhost",
-        "http://tauri.localhost",
-        "https://tauri.localhost",
+        "privia://app",
         "http://127.0.0.1:5173",
     ],
 )

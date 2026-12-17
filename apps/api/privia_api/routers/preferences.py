@@ -24,8 +24,12 @@ class Preferences(BaseModel):
 
     onboarding_completed: bool = False
     start_screen: Literal["home", "workspace"] = "home"
-    sidebar_collapsed: bool = False
+    #: The sidebar starts as a slim icon rail; the person opens it when needed.
+    sidebar_collapsed: bool = True
     reduce_motion: bool = False
+    #: Live headlines on Home. Off until the person turns them on, because
+    #: reading the feeds contacts the news sites.
+    home_news: bool = False
 
 
 class PreferencesPatch(BaseModel):
@@ -35,6 +39,7 @@ class PreferencesPatch(BaseModel):
     start_screen: Literal["home", "workspace"] | None = None
     sidebar_collapsed: bool | None = None
     reduce_motion: bool | None = None
+    home_news: bool | None = None
 
 
 def _load(container: ContainerDep) -> Preferences:

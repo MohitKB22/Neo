@@ -615,3 +615,16 @@ def test_pending_approvals_are_listed_until_answered(api_client) -> None:
         },
     )
     assert api_client.get("/api/v1/approvals").json()["count"] == 0
+
+
+def test_system_performance_and_home_preferences(api_client) -> None:
+    response = api_client.get("/api/v1/system/performance")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert {"cpu_percent", "memory_percent", "storage", "network_connected"} <= set(body)
+
+    prefs = api_client.get("/api/v1/preferences").json()
+    assert prefs["sidebar_collapsed"] is True
+    assert prefs["home_news"] is False
+    updated = api_client.put("/api/v1/preferences", json={"home_news": True}).json()
+    assert updated["home_news"] is True

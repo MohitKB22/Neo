@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""Build the backend as a single executable for the Tauri sidecar.
+"""Build the backend as a single executable for the desktop app.
 
-Tauri looks for ``src-tauri/binaries/privia-backend-<target-triple>[.exe]``.
-This script freezes the backend with PyInstaller and copies the result there.
+The Electron shell starts ``apps/desktop/resources/backend/privia-backend[.exe]``
+(packaged into the app's resources by electron-builder). This script freezes the
+backend with PyInstaller for the machine it runs on and copies the result there.
 
 Usage (from the repository root, inside the project's virtualenv):
 
     pip install -e ".[keychain]" pyinstaller
-    python packaging/backend/build_sidecar.py [--target <rust-target-triple>]
-
-The target defaults to the host triple reported by ``rustc -vV``.
+    python packaging/backend/build_sidecar.py
 """
 
 from __future__ import annotations
@@ -22,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ENTRY = Path(__file__).with_name("privia_backend.py")
-BINARIES = ROOT / "apps" / "desktop" / "src-tauri" / "binaries"
+BINARIES = ROOT / "apps" / "desktop" / "resources" / "backend"
 WORK = ROOT / "build" / "sidecar"
 
 # Source roots of the monorepo packages (mirrors [tool.pytest.ini_options]
@@ -59,26 +58,18 @@ COLLECT_SUBMODULES = [
     # uvicorn picks its WebSocket implementation at run time, and the voice
     # agent's Gemini Live client imports websockets.asyncio lazily.
     "websockets",
+    # Feed parsing (news headlines).
+    "defusedxml",
 ]
 COLLECT_DATA = ["privia_storage"]  # the SQL migrations
 # Heavy optional extras that the desktop build does not ship.
 EXCLUDE = ["faster_whisper", "ctranslate2", "torch", "chromadb", "tkinter", "pytest"]
 
 
-def host_triple() -> str:
-    output = subprocess.run(["rustc", "-vV"], check=True, capture_output=True, text=True).stdout
-    for line in output.splitlines():
-        if line.startswith("host:"):
-            return line.split(":", 1)[1].strip()
-    raise SystemExit("Could not read the host target from `rustc -vV`.")
-
-
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Build the PRIVIA backend sidecar")
-    parser.add_argument("--target", help="Rust target triple (default: host)")
-    args = parser.parse_args(argv)
-    target = args.target or host_triple()
-    suffix = ".exe" if "windows" in target else ""
+    parser = argparse.ArgumentParser(description="Build the PRIVIA backend executable")
+    parser.parse_args(argv)
+    suffix = ".exe" if sys.platform == "win32" else ""
 
     command = [
         sys.executable,
@@ -106,14 +97,14 @@ def main(argv: list[str] | None = None) -> int:
         command += ["--exclude-module", module]
     command.append(str(ENTRY))
 
-    print("building", target)
+    print("building the backend for", sys.platform)
     subprocess.run(command, check=True, cwd=ROOT)
 
     built = WORK / "dist" / f"privia-backend{suffix}"
     BINARIES.mkdir(parents=True, exist_ok=True)
-    destination = BINARIES / f"privia-backend-{target}{suffix}"
+    destination = BINARIES / f"privia-backend{suffix}"
     shutil.copy2(built, destination)
-    print(f"sidecar ready: {destination.relative_to(ROOT)} ({destination.stat().st_size:,} bytes)")
+    print(f"backend ready: {destination.relative_to(ROOT)} ({destination.stat().st_size:,} bytes)")
     return 0
 
 

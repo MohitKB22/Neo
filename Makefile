@@ -126,17 +126,18 @@ check: lint typecheck test security ## Everything CI runs
 build-ui: ## Build the web assets
 	cd $(UI) && npm run build
 
-icons: ## Draw the app icons (needs Pillow and the UI dependencies)
+icons: ## Draw the app and menu-bar icons (needs Pillow)
 	$(BIN)/python scripts/make_icons.py
 
-sidecar: ## Freeze the backend into the desktop sidecar binary
+sidecar: ## Freeze the backend into the executable the desktop app starts
 	$(BIN)/pip install --quiet "pyinstaller>=6.10"
 	$(BIN)/python packaging/backend/build_sidecar.py
 
-dev-desktop: ## Run the desktop shell against `make dev-api` (needs Rust)
-	cd $(UI) && PRIVIA_API_URL=http://127.0.0.1:8756 npx tauri dev
+dev-desktop: ## Run the desktop app (Electron) against `make dev-api`
+	$(BIN)/python scripts/make_icons.py
+	cd $(UI) && PRIVIA_API_URL=http://127.0.0.1:8756 PRIVIA_RENDERER=dist npm run app
 
-build-desktop: ## Build installers for this platform into ./release (needs Rust)
+build-desktop: ## Build installers for this platform into ./release
 	PY=$(BIN)/python scripts/package_desktop.sh
 
 version: ## Show the version declared in every file

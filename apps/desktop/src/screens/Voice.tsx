@@ -573,6 +573,13 @@ function GeminiSettings({
 
         <div className="mt-3 border-t border-graphite-800">
           <Toggle
+            checked={prefs.live_web || prefs.live_tools}
+            disabled={disabled || prefs.live_tools}
+            onChange={(next) => void onSave({ live_web: next })}
+            label="Web and news lookups"
+            description="Gemini can search the web and read the latest headlines through PRIVIA, so it answers about current events with sources. It cannot see your files, mail or calendar this way."
+          />
+          <Toggle
             checked={prefs.live_tools}
             disabled={disabled}
             onChange={(next) => void onSave({ live_tools: next })}

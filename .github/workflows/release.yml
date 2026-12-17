@@ -4,8 +4,11 @@ name: Release
 # is pushed, and attaches them to a *draft* GitHub Release with SHA-256 sums.
 # The draft is the approval step: download, test, then press "Publish release".
 #
-#   python scripts/version.py set 1.0.1 && git commit -am "Release 1.0.1"
-#   git tag v1.0.1 && git push origin main v1.0.1
+#   python scripts/version.py set 2.0.0 && git commit -am "Release 2.0.0"
+#   git tag v2.0.0 && git push origin main v2.0.0
+#
+# Or create the release on GitHub's web page (which creates the tag) and run
+# this workflow for that tag: the installers are attached to it.
 
 on:
   push:
@@ -53,21 +56,17 @@ jobs:
         include:
           - os: macos-latest
             label: macos-arm64
-            target: aarch64-apple-darwin
-            bundles: app,dmg
+            builder: --mac dmg --arm64
           - os: macos-15-intel
             label: macos-x64
-            target: x86_64-apple-darwin
-            bundles: app,dmg
+            builder: --mac dmg --x64
           - os: windows-latest
             label: windows-x64
-            target: x86_64-pc-windows-msvc
-            bundles: msi,nsis
+            builder: --win nsis msi --x64
           # 22.04 rather than 24.04: an older glibc runs on more distributions.
           - os: ubuntu-22.04
             label: linux-x64
-            target: x86_64-unknown-linux-gnu
-            bundles: deb,rpm,appimage
+            builder: --linux deb rpm AppImage --x64
     steps:
       - uses: actions/checkout@v7
         with:
@@ -77,34 +76,25 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Build the backend sidecar
+      - name: Build the backend
         shell: bash
         run: |
           python -m pip install --upgrade pip
           pip install ".[keychain]" "pyinstaller>=6.10" pillow
-          python packaging/backend/build_sidecar.py --target ${{ matrix.target }}
+          python packaging/backend/build_sidecar.py
 
-      - name: Smoke-test the sidecar
+      - name: Smoke-test the backend
         shell: bash
         run: |
-          suffix=""; [[ "${{ matrix.target }}" == *windows* ]] && suffix=".exe"
-          python packaging/backend/smoke_test.py "apps/desktop/src-tauri/binaries/privia-backend-${{ matrix.target }}${suffix}"
+          suffix=""; [[ "$RUNNER_OS" == "Windows" ]] && suffix=".exe"
+          python packaging/backend/smoke_test.py "apps/desktop/resources/backend/privia-backend${suffix}"
 
       - name: Linux build dependencies
         if: startsWith(matrix.os, 'ubuntu')
+        # rpmbuild for the .rpm; electron-builder fetches its other tools itself.
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev \
-            libayatana-appindicator3-dev librsvg2-dev patchelf file
-
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
-
-      - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: apps/desktop/src-tauri
-          key: ${{ matrix.target }}
+          sudo apt-get install -y rpm
 
       - uses: actions/setup-node@v7
         with:
@@ -119,7 +109,8 @@ jobs:
           python scripts/make_icons.py
 
       - name: Optional code signing
-        # Without these secrets the installers are unsigned. See docs/RELEASING.md.
+        # Without these secrets the macOS app is signed ad hoc and the Windows
+        # installers are unsigned. See docs/RELEASING.md.
         shell: bash
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
@@ -130,41 +121,47 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           if [[ "$RUNNER_OS" == "macOS" && -n "$APPLE_CERTIFICATE" ]]; then
-            for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            for pair in CSC_LINK=APPLE_CERTIFICATE CSC_KEY_PASSWORD=APPLE_CERTIFICATE_PASSWORD \
+                        APPLE_SIGNING_IDENTITY=APPLE_SIGNING_IDENTITY APPLE_ID=APPLE_ID \
+                        APPLE_APP_SPECIFIC_PASSWORD=APPLE_PASSWORD APPLE_TEAM_ID=APPLE_TEAM_ID; do
               {
-                echo "$name<<__EOF__"
-                printenv "$name"
+                echo "${pair%%=*}<<__EOF__"
+                printenv "${pair#*=}"
                 echo "__EOF__"
               } >> "$GITHUB_ENV"
             done
             echo "Signing and notarizing with the configured Apple identity."
           else
-            echo "No signing secrets: building unsigned installers."
+            echo "CSC_IDENTITY_AUTO_DISCOVERY=false" >> "$GITHUB_ENV"
+            echo "No signing secrets: ad-hoc signature on macOS, unsigned on Windows."
           fi
 
       - name: Build installers
         working-directory: apps/desktop
         shell: bash
-        run: npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+        run: |
+          npm run build
+          npm run build:electron
+          npx electron-builder --config electron-builder.config.cjs --publish never ${{ matrix.builder }}
 
-      - name: Smoke-test the backend inside the finished app (macOS)
-        # Tauri re-signs the backend when it bundles it (hardened runtime plus
-        # entitlements.plist). Test the copy users actually get, not the one
-        # tested above: 1.0.0 passed the earlier check and still failed here.
+      - name: Check the finished app (macOS)
+        # Test the copy users actually get: signing can break the bundled
+        # backend (1.0.0 passed the earlier check and still failed here).
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          app="apps/desktop/src-tauri/target/${{ matrix.target }}/release/bundle/macos/PRIVIA.app"
+          app="$(ls -d apps/desktop/release-build/mac*/PRIVIA.app | head -n 1)"
           codesign --verify --deep --strict --verbose=2 "$app"
-          codesign --display --verbose=2 --entitlements - "$app/Contents/MacOS/privia-backend"
+          backend="$app/Contents/Resources/backend/privia-backend"
+          codesign --display --verbose=2 --entitlements - "$backend"
           # Without both of these macOS refuses the microphone (voice agent).
           plutil -extract NSMicrophoneUsageDescription raw "$app/Contents/Info.plist"
           codesign --display --entitlements - "$app" | grep -q audio-input
-          python packaging/backend/smoke_test.py "$app/Contents/MacOS/privia-backend"
+          python packaging/backend/smoke_test.py "$backend"
 
       - name: Collect installers
         shell: bash
-        run: python packaging/collect_artifacts.py --label ${{ matrix.label }} --target ${{ matrix.target }}
+        run: python packaging/collect_artifacts.py --label ${{ matrix.label }}
 
       - uses: actions/upload-artifact@v7
         with:

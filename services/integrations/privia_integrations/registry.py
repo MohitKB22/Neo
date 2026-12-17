@@ -26,6 +26,7 @@ from .base import (
 )
 from .browser.http import HttpBrowserProvider, MockBrowserProvider
 from .calendar.ics import IcsCalendarProvider, MockCalendarProvider
+from .desktop import DesktopLauncher, RecordingLauncher
 from .email.local import LocalEmailProvider, MockEmailProvider
 from .email.smtp import SmtpEmailProvider
 from .files.local import LocalFilesystemProvider
@@ -47,6 +48,8 @@ class ProviderSet:
     command_guard: CommandGuard
     url_guard: UrlGuard
     secrets: SecretStore
+    #: Opens installed apps and documents. Not an integration: it has no account.
+    desktop: DesktopLauncher
 
     def all(self) -> tuple[Provider, ...]:
         return (self.files, self.notes, self.terminal, self.browser, self.calendar, self.email)
@@ -139,6 +142,8 @@ def build_providers(
             from_address=settings.email_from or "me@localhost",
         )
 
+    desktop: DesktopLauncher = RecordingLauncher() if offline else DesktopLauncher()
+
     return ProviderSet(
         files=files,
         notes=notes,
@@ -150,4 +155,5 @@ def build_providers(
         command_guard=command_guard,
         url_guard=url_guard,
         secrets=secrets,
+        desktop=desktop,
     )

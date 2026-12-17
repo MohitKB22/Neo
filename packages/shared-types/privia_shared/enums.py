@@ -84,6 +84,7 @@ class Scope(StrEnum):
     MEMORY_READ = "memory:read"
     MEMORY_WRITE = "memory:write"
     CLOUD_INFERENCE = "cloud:inference"
+    DESKTOP_OPEN = "desktop:open"
 
     @property
     def family(self) -> str:
@@ -201,6 +202,8 @@ class AuditAction(StrEnum):
     CALENDAR_EVENT_CANCELLED = "calendar.event_cancelled"
     COMMAND_EXECUTED = "command.executed"
     URL_FETCHED = "url.fetched"
+    APP_OPENED = "desktop.app_opened"
+    DOCUMENT_OPENED = "desktop.document_opened"
     MEMORY_WRITTEN = "memory.written"
     MEMORY_DELETED = "memory.deleted"
     SETTINGS_CHANGED = "settings.changed"

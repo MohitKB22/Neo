@@ -124,23 +124,13 @@ jobs:
           retention-days: 7
 
   shell:
-    name: Desktop shell (Rust)
-    runs-on: ubuntu-24.04
+    name: Desktop shell (Electron)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/desktop
     steps:
       - uses: actions/checkout@v7
-
-      - name: Linux build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev librsvg2-dev
-
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy, rustfmt
-
-      - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: apps/desktop/src-tauri
 
       - uses: actions/setup-python@v7
         with:
@@ -152,23 +142,22 @@ jobs:
           cache: npm
           cache-dependency-path: apps/desktop/package-lock.json
 
-      - name: Icons and a placeholder sidecar
-        # tauri-build checks that icons and the sidecar exist. The real sidecar
-        # is built and tested in the release workflow.
+      - name: Install, icons and a placeholder backend
+        # The real backend is built and tested in the release workflow.
         run: |
           pip install pillow
-          (cd apps/desktop && npm ci --no-audit --no-fund)
-          python scripts/make_icons.py
-          mkdir -p apps/desktop/dist apps/desktop/src-tauri/binaries
-          touch "apps/desktop/src-tauri/binaries/privia-backend-$(rustc -vV | sed -n 's/^host: //p')"
+          npm ci --no-audit --no-fund
+          python ../../scripts/make_icons.py
+          mkdir -p resources/backend
+          touch resources/backend/privia-backend
 
-      - name: Format
-        working-directory: apps/desktop/src-tauri
-        run: cargo fmt --check
+      - name: Build the renderer and the shell
+        run: |
+          npm run build
+          npm run build:electron
 
-      - name: Clippy
-        working-directory: apps/desktop/src-tauri
-        run: cargo clippy --locked -- -D warnings
+      - name: Package (unpacked app, no installers)
+        run: npx electron-builder --config electron-builder.config.cjs --linux dir --publish never
 
   security:
     name: Security analysis

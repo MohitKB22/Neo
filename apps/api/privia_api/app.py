@@ -28,6 +28,7 @@ from .routers import (
     preferences,
     privacy,
     sessions,
+    system,
     tools,
     voice,
 )
@@ -100,4 +101,5 @@ def create_app(
     app.include_router(privacy.router)
     app.include_router(integrations.router)
     app.include_router(voice.router)
+    app.include_router(system.router)
     return app

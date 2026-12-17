@@ -22,9 +22,9 @@ apps/desktop/dist-ssr/
 apps/desktop/.vite/
 *.tsbuildinfo
 
-# Tauri
-apps/desktop/src-tauri/target/
-apps/desktop/src-tauri/gen/
+# Electron
+apps/desktop/dist-electron/
+apps/desktop/release-build/
 
 # Local runtime data - NEVER commit
 .env
@@ -55,9 +55,8 @@ vite.config.ts.timestamp-*
 .coverage.*
 
 # Generated at build time (see scripts/make_icons.py and packaging/backend)
-apps/desktop/src-tauri/icons/*
-!apps/desktop/src-tauri/icons/README.md
-apps/desktop/src-tauri/binaries/
+apps/desktop/assets/
+apps/desktop/resources/backend/
 
 # Installers collected by scripts/package_desktop.sh
 /release/

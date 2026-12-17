@@ -1,0 +1,408 @@
+/**
+ * PRIVIA desktop shell (Electron).
+ *
+ * One window: Home is the agent (the orb, news, activity and system status)
+ * and every other section (Notebook, Files, Model Hub, Privacy Center...) is a
+ * click away in the sidebar. A menu-bar icon and a global shortcut
+ * (Cmd/Ctrl+Shift+Space) bring PRIVIA forward and start listening from any app.
+ *
+ * The shell owns what a web page cannot do safely: the backend's lifecycle,
+ * the menu-bar icon, the global shortcut, a native folder picker, and opening
+ * web links in the user's browser. The renderer is sandboxed (context
+ * isolation, no Node.js) and reaches the shell only through preload.ts.
+ */
+
+import {
+  BrowserWindow,
+  Menu,
+  Tray,
+  app,
+  dialog,
+  globalShortcut,
+  ipcMain,
+  nativeImage,
+  net,
+  protocol,
+  session,
+  shell,
+  systemPreferences,
+  type IpcMainInvokeEvent,
+  type MenuItemConstructorOptions,
+} from 'electron';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+import { Backend, backendBinary } from './backend';
+import {
+  APP_ORIGIN,
+  CSP,
+  DEV_ORIGIN,
+  SCHEME,
+  bundlePath,
+  isAppUrl,
+  isExternalWebUrl,
+  permissionAllowed,
+} from './security';
+import {
+  DEFAULT_SETTINGS,
+  loadSettings,
+  sanitise,
+  saveSettings,
+  validShortcut,
+  type ShellSettings,
+} from './settings';
+
+const DEV = !app.isPackaged && process.env.PRIVIA_RENDERER !== 'dist';
+const APP_ROOT = join(__dirname, '..');
+const RENDERER_DIR = join(APP_ROOT, 'dist');
+const SCREENS = new Set(['home', 'privacy', 'voice', 'models', 'settings', 'activity']);
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: SCHEME,
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+      stream: true,
+    },
+  },
+]);
+
+let backend: Backend;
+let settings: ShellSettings = { ...DEFAULT_SETTINGS };
+let main: BrowserWindow | null = null;
+let tray: Tray | null = null;
+let quitting = false;
+
+const settingsFile = () => join(app.getPath('userData'), 'shell-settings.json');
+
+function rendererUrl(query: Record<string, string> = {}): string {
+  const search = new URLSearchParams(query).toString();
+  const base = DEV ? `${DEV_ORIGIN}/` : `${APP_ORIGIN}/index.html`;
+  return search ? `${base}?${search}` : base;
+}
+
+function iconPath(name: string): string {
+  return app.isPackaged
+    ? join(process.resourcesPath, 'icons', name)
+    : join(APP_ROOT, 'assets', name);
+}
+
+// -- windows -----------------------------------------------------------------
+
+const webPreferences = {
+  preload: join(__dirname, 'preload.js'),
+  contextIsolation: true,
+  sandbox: true,
+  nodeIntegration: false,
+  webSecurity: true,
+  spellcheck: false,
+  backgroundThrottling: true,
+};
+
+function createWindow(show: boolean): BrowserWindow {
+  const window = new BrowserWindow({
+    width: 1360,
+    height: 860,
+    minWidth: 1024,
+    minHeight: 680,
+    show: false,
+    title: 'PRIVIA',
+    backgroundColor: '#08060A',
+    icon: iconPath('icon.png'),
+    autoHideMenuBar: true,
+    ...(process.platform === 'darwin'
+      ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 18, y: 18 } }
+      : {}),
+    webPreferences,
+  });
+  window.loadURL(rendererUrl());
+  window.once('ready-to-show', () => {
+    if (show) window.show();
+  });
+  // Closing the window keeps PRIVIA in the menu bar, ready for the shortcut.
+  window.on('close', (event) => {
+    if (!quitting && tray && settings.keepRunning) {
+      event.preventDefault();
+      window.hide();
+    }
+  });
+  window.on('closed', () => {
+    main = null;
+  });
+  return window;
+}
+
+function showWindow(screen?: string): BrowserWindow {
+  if (!main || main.isDestroyed()) main = createWindow(true);
+  else {
+    if (main.isMinimized()) main.restore();
+    main.show();
+    main.focus();
+  }
+  const window = main;
+  if (screen && SCREENS.has(screen))
+    whenLoaded(window, () => window.webContents.send('privia:navigate', screen));
+  return window;
+}
+
+function whenLoaded(window: BrowserWindow, run: () => void): void {
+  if (window.webContents.isLoading()) window.webContents.once('did-finish-load', run);
+  else run();
+}
+
+/** The shortcut and "Talk now": bring PRIVIA forward on Home and start listening. */
+function talk(): void {
+  const window = showWindow();
+  whenLoaded(window, () => window.webContents.send('privia:talk'));
+}
+
+// -- menu-bar icon and shortcut ------------------------------------------------
+
+function trayMenu(): Menu {
+  const accelerator = settings.shortcut;
+  return Menu.buildFromTemplate([
+    { label: 'Show PRIVIA', click: () => showWindow() },
+    { label: 'Talk now', accelerator, click: () => talk() },
+    { label: 'Mute microphone', click: () => main?.webContents.send('privia:mute') },
+    { type: 'separator' },
+    { label: 'Privacy & permissions', click: () => showWindow('privacy') },
+    { type: 'separator' },
+    { label: 'Quit PRIVIA', role: 'quit' },
+  ]);
+}
+
+function createTray(): void {
+  const file = process.platform === 'darwin' ? iconPath('trayTemplate.png') : iconPath('tray.png');
+  const image = nativeImage.createFromPath(file);
+  if (process.platform === 'darwin') image.setTemplateImage(true);
+  try {
+    tray = new Tray(image);
+  } catch {
+    tray = null; // some Linux desktops have no tray; the windows still work
+    return;
+  }
+  tray.setToolTip('PRIVIA');
+  tray.setContextMenu(trayMenu());
+  tray.on('click', () => (main?.isVisible() && main.isFocused() ? main.hide() : showWindow()));
+}
+
+function registerShortcut(accelerator: string): boolean {
+  globalShortcut.unregisterAll();
+  try {
+    return globalShortcut.register(accelerator, talk);
+  } catch {
+    return false;
+  }
+}
+
+function applicationMenu(): void {
+  const template: MenuItemConstructorOptions[] = [
+    ...(process.platform === 'darwin'
+      ? [
+          {
+            label: 'PRIVIA',
+            submenu: [
+              { role: 'about' as const },
+              { type: 'separator' as const },
+              { role: 'hide' as const },
+              { role: 'hideOthers' as const },
+              { role: 'unhide' as const },
+              { type: 'separator' as const },
+              { role: 'quit' as const },
+            ],
+          },
+        ]
+      : []),
+    { role: 'editMenu' },
+    {
+      label: 'View',
+      submenu: DEV
+        ? [{ role: 'reload' }, { role: 'toggleDevTools' }]
+        : [{ role: 'togglefullscreen' }],
+    },
+    { role: 'windowMenu' },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+// -- security ------------------------------------------------------------------
+
+function lockDown(): void {
+  const ses = session.defaultSession;
+
+  ses.webRequest.onHeadersReceived((details, callback) => {
+    const headers = { ...details.responseHeaders };
+    if (details.resourceType === 'mainFrame' && isAppUrl(details.url, DEV)) {
+      headers['Content-Security-Policy'] = [CSP];
+    }
+    callback({ responseHeaders: headers });
+  });
+
+  ses.setPermissionRequestHandler((contents, permission, callback, details) => {
+    const origin = details.requestingUrl || contents.getURL();
+    const media = 'mediaTypes' in details ? (details.mediaTypes ?? []) : [];
+    if (!permissionAllowed(permission, origin, DEV, media)) {
+      callback(false);
+      return;
+    }
+    if (permission === 'media' && process.platform === 'darwin') {
+      // macOS asks the person once; after that the system remembers.
+      systemPreferences
+        .askForMediaAccess('microphone')
+        .then(callback)
+        .catch(() => callback(false));
+      return;
+    }
+    callback(true);
+  });
+  ses.setPermissionCheckHandler((_contents, permission, origin, details) => {
+    const media = details.mediaType ? [details.mediaType] : [];
+    return permissionAllowed(permission, origin, DEV, media);
+  });
+
+  app.on('web-contents-created', (_event, contents) => {
+    contents.on('will-navigate', (event, url) => {
+      if (!isAppUrl(url, DEV)) {
+        event.preventDefault();
+        if (isExternalWebUrl(url)) void shell.openExternal(url);
+      }
+    });
+    contents.on('will-redirect', (event, url) => {
+      if (!isAppUrl(url, DEV)) event.preventDefault();
+    });
+    contents.setWindowOpenHandler(({ url }) => {
+      if (isExternalWebUrl(url)) void shell.openExternal(url);
+      return { action: 'deny' };
+    });
+    contents.on('will-attach-webview', (event) => event.preventDefault());
+  });
+}
+
+function serveBundle(): void {
+  protocol.handle(SCHEME, async (request) => {
+    const file = bundlePath(RENDERER_DIR, request.url);
+    if (!file) return new Response('Not found', { status: 404 });
+    const response = await net.fetch(pathToFileURL(file).toString());
+    if (!response.ok) return new Response('Not found', { status: 404 });
+    const headers = new Headers(response.headers);
+    if (file.endsWith('.html')) headers.set('Content-Security-Policy', CSP);
+    headers.set('X-Content-Type-Options', 'nosniff');
+    return new Response(response.body, { status: 200, headers });
+  });
+}
+
+// -- IPC -----------------------------------------------------------------------
+
+/** Every call must come from PRIVIA's own page in one of its own windows. */
+function trusted(event: IpcMainInvokeEvent): boolean {
+  const frame = event.senderFrame;
+  return Boolean(frame && frame.parent === null && isAppUrl(frame.url, DEV));
+}
+
+function handle(channel: string, fn: (event: IpcMainInvokeEvent, ...args: unknown[]) => unknown) {
+  ipcMain.handle(channel, (event, ...args) => {
+    if (!trusted(event)) throw new Error('Refused: not PRIVIA’s own window.');
+    return fn(event, ...args);
+  });
+}
+
+function registerIpc(): void {
+  handle('privia:app-info', () => ({
+    version: app.getVersion(),
+    api_base: backend.apiBase,
+    token: backend.token,
+    platform: process.platform,
+    managed_backend: backend.managed,
+  }));
+  handle('privia:backend-status', () => backend.status());
+  handle('privia:backend-restart', () => backend.restart());
+  handle('privia:pick-folder', async (event) => {
+    const owner = BrowserWindow.fromWebContents(event.sender) ?? undefined;
+    const options = {
+      title: 'Choose a folder PRIVIA may read',
+      properties: ['openDirectory' as const],
+    };
+    const result = owner
+      ? await dialog.showOpenDialog(owner, options)
+      : await dialog.showOpenDialog(options);
+    return result.canceled ? null : (result.filePaths[0] ?? null);
+  });
+  handle('privia:open-external', async (_event, url) => {
+    if (!isExternalWebUrl(url)) throw new Error('Only web links can be opened.');
+    await shell.openExternal(url.trim());
+  });
+  handle('privia:window', (event, action) => {
+    const own = BrowserWindow.fromWebContents(event.sender);
+    switch (action) {
+      case 'hide':
+        own?.hide();
+        return;
+      case 'minimize':
+        own?.minimize();
+        return;
+      default:
+        throw new Error('Unknown window action.');
+    }
+  });
+  handle('privia:shell-settings:get', () => ({ ...settings }));
+  handle('privia:shell-settings:set', (_event, patch) => {
+    if (!patch || typeof patch !== 'object') throw new Error('Settings must be an object.');
+    const raw = patch as Record<string, unknown>;
+    if ('shortcut' in raw && !validShortcut(raw.shortcut)) {
+      throw new Error('That shortcut is not valid. Use a modifier and one key.');
+    }
+    const next = sanitise({ ...settings, ...raw }, settings);
+    if (next.shortcut !== settings.shortcut && !registerShortcut(next.shortcut)) {
+      registerShortcut(settings.shortcut);
+      throw new Error('Another app is using that shortcut. Choose a different one.');
+    }
+    settings = next;
+    saveSettings(settingsFile(), settings);
+    tray?.setContextMenu(trayMenu());
+    return { ...settings };
+  });
+}
+
+// -- lifecycle -----------------------------------------------------------------
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => showWindow());
+
+  app.whenReady().then(async () => {
+    settings = loadSettings(settingsFile());
+    backend = await Backend.create({
+      binary: backendBinary(process.resourcesPath, app.isPackaged, APP_ROOT),
+      externalUrl: app.isPackaged ? undefined : process.env.PRIVIA_API_URL,
+      externalToken: process.env.PRIVIA_API_TOKEN,
+    });
+    backend.start();
+
+    lockDown();
+    serveBundle();
+    registerIpc();
+    applicationMenu();
+    createTray();
+    registerShortcut(settings.shortcut);
+
+    main = createWindow(!settings.startHidden || !tray);
+
+    app.on('activate', () => showWindow());
+  });
+
+  app.on('before-quit', () => {
+    quitting = true;
+  });
+  // With a menu-bar icon PRIVIA keeps running when its window closes.
+  app.on('window-all-closed', () => {
+    if (!tray || !settings.keepRunning) app.quit();
+  });
+  app.on('will-quit', () => {
+    globalShortcut.unregisterAll();
+    backend?.stop();
+  });
+}
