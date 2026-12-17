@@ -208,7 +208,7 @@ export function Home() {
             onSay={voice.say}
           />
 
-          <div className="z-10 mt-12 flex h-[7.5rem] w-full max-w-[560px] flex-col items-center gap-2 overflow-hidden text-center">
+          <div className="z-10 mt-12 flex h-[9.5rem] w-full max-w-[560px] flex-col items-center gap-2 overflow-hidden text-center">
             {voice.error ? (
               <p className="text-sm text-danger" role="alert">
                 {errorText(voice.error.code, voice.error.message)}{' '}
