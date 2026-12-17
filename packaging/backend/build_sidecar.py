@@ -61,7 +61,8 @@ COLLECT_SUBMODULES = [
     # Feed parsing (news headlines).
     "defusedxml",
 ]
-COLLECT_DATA = ["privia_storage"]  # the SQL migrations
+# The SQL migrations, and certifi's CA bundle (privia_shared.tls).
+COLLECT_DATA = ["privia_storage", "certifi"]
 # Heavy optional extras that the desktop build does not ship.
 EXCLUDE = ["faster_whisper", "ctranslate2", "torch", "chromadb", "tkinter", "pytest"]
 

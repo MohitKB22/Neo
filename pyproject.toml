@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "privia"
-version = "2.0.0"
+version = "2.0.1"
 description = "PRIVIA - Private Personal AI. A local-first, permission-aware desktop assistant."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -28,6 +28,10 @@ dependencies = [
   "pydantic-settings>=2.3,<3.0",
   "sqlalchemy>=2.0,<3.0",
   "httpx>=0.27,<1.0",
+  # Mozilla's CA bundle for TLS connections made outside httpx (Gemini Live,
+  # IMAP, SMTP); the packaged macOS app has no usable system store. httpx
+  # already depends on it. MPL-2.0 data, used unmodified.
+  "certifi>=2024.2.2",
   "python-multipart>=0.0.9,<1.0",
   "typing-extensions>=4.10",
   "cryptography>=42.0",
