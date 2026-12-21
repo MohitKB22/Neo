@@ -191,7 +191,9 @@ TOOL_INTENTS = frozenset(
 
 _EMAIL_RE = re.compile(r"[\w.!#$%&'*+/=?^`{|}~-]+@[\w-]+(?:\.[\w-]+)+")
 _URL_RE = re.compile(r"https?://[^\s<>\"']+|(?<![\w.])www\.[^\s<>\"']+")
-_PATH_RE = re.compile(r"(?:~|/)[\w.~/-]{2,}")
+# A path on macOS (/Users/me/notes.txt, ~/notes.txt) or Windows (C:\\Users\\me\\notes.txt,
+# including C:/Users/me/notes.txt and mixed separators).
+_PATH_RE = re.compile(r"(?:~|/|(?<![A-Za-z])[A-Za-z]:[\\/])[\w.~/\\-]{2,}")
 # Typographic quotes are intentional: people paste text from documents.
 _QUOTED_RE = re.compile(r"[\"'“‘]([^\"'”’]{2,120})[\"'”’]")  # noqa: RUF001
 _BACKTICK_RE = re.compile(r"`([^`]{1,200})`")

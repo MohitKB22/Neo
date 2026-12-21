@@ -179,3 +179,25 @@ def test_spoken_replies_leave_out_sources_links_and_citations() -> None:
 def test_the_time_is_answered_on_the_device() -> None:
     answer = compose_response("what time is it", {"tool_results": []})
     assert answer.startswith("It is ")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/Users/me/Documents/notes.txt",
+        "~/Documents/notes.txt",
+        r"C:\Users\me\Documents\notes.txt",
+        "C:/Users/me/Documents/notes.txt",
+        r"C:\Users\RUNNER~1\Temp\Documents/notes.txt",
+    ],
+)
+def test_file_paths_are_read_on_macos_and_windows(path: str) -> None:
+    classification = classify(f"Delete the file {path}")
+    assert classification.intent is Intent.FILE_DELETE
+    assert [e.value for e in classification.entities if e.type == "path"] == [path]
+    assert plan_for(f"Delete the file {path}").steps[0].arguments["path"] == path
+
+
+def test_a_web_address_is_not_read_as_a_windows_drive() -> None:
+    entities = classify("Read https://example.com/page").entities
+    assert not any(e.type == "path" and e.value.startswith("s:") for e in entities)

@@ -69,7 +69,7 @@ async def test_permission_failure_is_reported_not_hidden(
 async def test_confirmation_pauses_the_run(
     agent: Agent, context: ToolContext, grant_all, workspace: Path
 ) -> None:
-    run = await ask(agent, context, f"Delete the file {workspace}/notes.txt")
+    run = await ask(agent, context, f"Delete the file {workspace / 'notes.txt'}")
     assert run.status is RunStatus.AWAITING_CONFIRMATION
     assert run.phase is AgentPhase.AWAITING_CONFIRMATION
     assert run.pending_confirmation is not None
@@ -80,7 +80,7 @@ async def test_confirmation_pauses_the_run(
 async def test_approval_in_the_next_turn_completes_the_action(
     agent: Agent, context: ToolContext, grant_all, workspace: Path
 ) -> None:
-    text = f"Delete the file {workspace}/notes.txt"
+    text = f"Delete the file {workspace / 'notes.txt'}"
     paused = await ask(agent, context, text)
     resumed = await ask(agent, context, text, {paused.pending_confirmation.id})
     assert resumed.status is RunStatus.COMPLETED

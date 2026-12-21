@@ -141,7 +141,7 @@ def _pause_a_delete(api_client, workspace: Path) -> tuple[str, str, dict]:
     grant(api_client, "files:read", [str(workspace)])
     grant(api_client, "files:delete", [str(workspace)])
     session_id = api_client.post("/api/v1/sessions", json={"title": "t"}).json()["session_id"]
-    message = f"Delete the file {workspace}/notes.txt"
+    message = f"Delete the file {workspace / 'notes.txt'}"
     paused = api_client.post(
         "/api/v1/chat", json={"message": message, "session_id": session_id}
     ).json()
@@ -153,7 +153,7 @@ def test_deleting_a_file_requires_approval_and_cannot_be_replayed(
     api_client, workspace: Path
 ) -> None:
     session_id, message, confirmation = _pause_a_delete(api_client, workspace)
-    assert confirmation["details"]["Path"] == f"{workspace}/notes.txt"
+    assert confirmation["details"]["Path"] == str(workspace / "notes.txt")
 
     rejected = api_client.post(
         "/api/v1/chat",

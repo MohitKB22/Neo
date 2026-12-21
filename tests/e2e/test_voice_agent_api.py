@@ -419,10 +419,10 @@ def test_on_device_voice_keeps_typed_chats_confirmation_rules(api_client, worksp
     grant(api_client, "files:delete", [str(workspace)])
     with api_client.websocket_connect(URL, headers=ORIGIN) as ws:
         start(ws, "local")
-        ws.send_json({"type": "text", "text": f"Delete the file {workspace}/notes.txt"})
+        ws.send_json({"type": "text", "text": f"Delete the file {workspace / 'notes.txt'}"})
         next_event(ws, "transcript")  # what the person said
         pending = next_event(ws, "confirmation", timeout=10)["confirmation"]
-        assert pending["details"]["Path"] == f"{workspace}/notes.txt"
+        assert pending["details"]["Path"] == str(workspace / "notes.txt")
         assert (workspace / "notes.txt").exists()
         ws.send_json({"type": "confirm", "confirmation_id": pending["id"], "approve": True})
         assert next_event(ws, "confirmation_result")["approved"] is True
