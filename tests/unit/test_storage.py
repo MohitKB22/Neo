@@ -68,6 +68,64 @@ def test_editing_an_applied_migration_is_detected(tmp_path: Path) -> None:
     db.dispose()
 
 
+# Every migration that has shipped, with the checksum installed databases have
+# recorded for it. Editing a shipped file, even a comment, stops every existing
+# installation from starting (Neo 2.1.0 did this). Add new migrations instead,
+# and add each one here once it ships.
+SHIPPED_MIGRATIONS = {
+    1: "ae47ab75235319d36575c2d4d18e19b1783d69366d1569e56951affc0de75f16",
+    2: "9e4a51f0227c8cfee8bfb05333c6e7bbf6ab173838252479eb2c996e0dabe1f5",
+    3: "94a12fbb9b47f2881bdaa0b0b9e3d561b439a5b77d41b5d885ffc90d9fcdc685",
+    4: "7e9ee11c22001636bebb948bc4224a773510a530c9d1922cced151f1f065242f",
+}
+NEO_2_1_0_INITIAL = "79d79e4c0de21c8234d9bc7928bf366a33f3b60617a0cf51090aadcbe510bede"
+
+
+def test_shipped_migrations_are_unchanged() -> None:
+    current = {m.version: m.checksum for m in discover()}
+    for version, checksum in SHIPPED_MIGRATIONS.items():
+        assert current.get(version) == checksum, (
+            f"Migration {version:04d} differs from the file that shipped. Restore it and "
+            "put the change in a new migration."
+        )
+
+
+def _record_checksum(db: Database, version: int, checksum: str) -> None:
+    db.execute(
+        "UPDATE schema_migrations SET checksum = :c WHERE version = :v",
+        {"c": checksum, "v": version},
+    )
+
+
+def test_database_from_earlier_releases_still_opens(tmp_path: Path) -> None:
+    """A database set up by PRIVIA 2.0.1 (the shipped checksums) migrates cleanly."""
+    db = Database(f"sqlite:///{tmp_path}/old.db")
+    migrate(db)
+    for version, checksum in SHIPPED_MIGRATIONS.items():
+        _record_checksum(db, version, checksum)
+    assert migrate(db) == []
+    db.dispose()
+
+
+def test_database_set_up_by_neo_2_1_0_is_accepted_and_repaired(tmp_path: Path) -> None:
+    db = Database(f"sqlite:///{tmp_path}/neo210.db")
+    migrate(db)
+    _record_checksum(db, 1, NEO_2_1_0_INITIAL)
+    assert migrate(db) == []
+    recorded = db.scalar("SELECT checksum FROM schema_migrations WHERE version = 1")
+    assert recorded == SHIPPED_MIGRATIONS[1]
+    db.dispose()
+
+
+def test_equivalent_checksum_is_only_accepted_for_its_own_migration(tmp_path: Path) -> None:
+    db = Database(f"sqlite:///{tmp_path}/other.db")
+    migrate(db)
+    _record_checksum(db, 2, NEO_2_1_0_INITIAL)
+    with pytest.raises(ConfigurationError, match="0002_notes_fts_triggers was modified"):
+        migrate(db)
+    db.dispose()
+
+
 def test_bad_migration_filename_is_rejected(tmp_path: Path) -> None:
     migrations_dir = tmp_path / "migrations"
     migrations_dir.mkdir()
