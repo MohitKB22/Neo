@@ -33,12 +33,9 @@ SOURCE_ROOTS = [
     "packages/security",
     "packages/storage",
     "packages/observability",
-    "packages/memory",
     "packages/tool-runtime",
     "packages/agent-core",
-    "packages/notebook",
     "services/llm",
-    "services/embeddings",
     "services/speech",
     "services/integrations",
     "apps/api",
@@ -51,9 +48,7 @@ COLLECT_SUBMODULES = [
     "privia_tools",
     "privia_integrations",
     "privia_llm",
-    "privia_notebook",
     "privia_speech",
-    "privia_embeddings",
     "keyring",
     # uvicorn picks its WebSocket implementation at run time, and the voice
     # agent's Gemini Live client imports websockets.asyncio lazily.

@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
 
 import pytest
 
 from privia_agent.orchestrator import Agent
-from privia_embeddings.local import LocalHashEmbedder
 from privia_llm.providers.heuristic import HeuristicProvider
 from privia_llm.router import LLMRouter
-from privia_memory.service import MemoryService
 from privia_security.policy import PermissionEngine
 from privia_shared.enums import AgentPhase, Intent, ProcessingLocation, RunStatus, Scope
 from privia_tools.context import ToolContext
@@ -19,10 +18,7 @@ from privia_tools.context import ToolContext
 @pytest.fixture
 def agent(runtime, repositories, settings, permissions) -> Agent:
     router = LLMRouter(settings, permissions, local=HeuristicProvider(), cloud=None)
-    memory = MemoryService(
-        repositories.memories, repositories.messages, LocalHashEmbedder(), settings
-    )
-    return Agent(router, runtime, repositories, memory)
+    return Agent(router, runtime, repositories)
 
 
 async def ask(agent: Agent, context: ToolContext, text: str, approved: set[str] | None = None):
@@ -70,48 +66,51 @@ async def test_permission_failure_is_reported_not_hidden(
     assert "permission" in run.response_text.lower()
 
 
-async def test_confirmation_pauses_the_run(agent: Agent, context: ToolContext, grant_all) -> None:
-    await ask(agent, context, "Draft an email to rahul@example.com saying hello")
-    run = await ask(agent, context, "Send the email.")
+async def test_confirmation_pauses_the_run(
+    agent: Agent, context: ToolContext, grant_all, workspace: Path
+) -> None:
+    run = await ask(agent, context, f"Delete the file {workspace}/notes.txt")
     assert run.status is RunStatus.AWAITING_CONFIRMATION
     assert run.phase is AgentPhase.AWAITING_CONFIRMATION
     assert run.pending_confirmation is not None
-    assert run.pending_confirmation.tool_name == "email.send"
+    assert run.pending_confirmation.tool_name == "files.delete"
+    assert (workspace / "notes.txt").exists()
 
 
 async def test_approval_in_the_next_turn_completes_the_action(
-    agent: Agent, context: ToolContext, grant_all
+    agent: Agent, context: ToolContext, grant_all, workspace: Path
 ) -> None:
-    await ask(agent, context, "Draft an email to rahul@example.com saying hello")
-    paused = await ask(agent, context, "Send the email.")
-    resumed = await ask(agent, context, "Send the email.", {paused.pending_confirmation.id})
+    text = f"Delete the file {workspace}/notes.txt"
+    paused = await ask(agent, context, text)
+    resumed = await ask(agent, context, text, {paused.pending_confirmation.id})
     assert resumed.status is RunStatus.COMPLETED
     assert resumed.verification.passed
-    assert any(r.tool_name == "email.send" and r.success for r in resumed.tool_results)
+    assert any(r.tool_name == "files.delete" and r.success for r in resumed.tool_results)
 
 
-async def test_calendar_creation_round_trip(agent: Agent, context: ToolContext, grant_all) -> None:
-    paused = await ask(agent, context, "Schedule a meeting with Rahul at 3 PM tomorrow")
-    assert paused.pending_confirmation is not None
-    details = paused.pending_confirmation.details
-    assert "Time" in details and "Date" in details
-
-    created = await ask(
-        agent,
-        context,
+async def test_removed_features_are_not_planned(
+    agent: Agent, context: ToolContext, grant_all
+) -> None:
+    """Memory, email and calendar were removed (2.1): no request reaches for them."""
+    for text in (
+        "Remember that I prefer concise answers.",
+        "Draft an email to rahul@example.com saying hello",
         "Schedule a meeting with Rahul at 3 PM tomorrow",
-        {paused.pending_confirmation.id},
-    )
-    assert created.status is RunStatus.COMPLETED
+    ):
+        run = await ask(agent, context, text)
+        assert run.status is RunStatus.COMPLETED
+        names = [call.tool_name for call in run.tool_calls]
+        assert not any(n.split(".")[0] in {"memory", "email", "calendar"} for n in names)
 
-    listed = await ask(agent, context, "Show my meetings tomorrow")
-    assert "Meeting" in listed.response_text or "event" in listed.response_text.lower()
 
-
-async def test_memory_round_trip(agent: Agent, context: ToolContext, grant_all) -> None:
-    await ask(agent, context, "Remember that I prefer concise answers.")
-    recalled = await ask(agent, context, "What do you remember about me?")
-    assert "concise" in recalled.response_text.lower()
+async def test_conversation_history_is_carried_between_turns(
+    agent: Agent, context: ToolContext, repositories
+) -> None:
+    await ask(agent, context, "hi")
+    await ask(agent, context, "thanks")
+    context_now = await agent._context(context.session_id)
+    said = [entry["content"] for entry in context_now["history"] if entry["role"] == "user"]
+    assert said[-2:] == ["hi", "thanks"]
 
 
 async def test_activity_review_lists_what_was_touched(
@@ -217,10 +216,7 @@ async def test_closing_the_stream_stops_the_run_and_records_it(
     runtime, repositories, settings, permissions, context: ToolContext
 ) -> None:
     router = LLMRouter(settings, permissions, local=_SlowReplyProvider(), cloud=None)
-    memory = MemoryService(
-        repositories.memories, repositories.messages, LocalHashEmbedder(), settings
-    )
-    slow = Agent(router, runtime, repositories, memory)
+    slow = Agent(router, runtime, repositories)
 
     stream = slow.stream_response("hi", context, request_id="req_stop")
     async for event in stream:

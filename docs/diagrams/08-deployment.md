@@ -7,7 +7,7 @@ flowchart TB
             SHELL["Electron window"]
             VITE["Web assets — bundled"]
             API["FastAPI on 127.0.0.1:8756"]
-            DATA[("~/.privia<br/>privia.db · logs<br/>calendar · mail<br/>secrets.enc")]
+            DATA[("~/.privia<br/>privia.db · logs<br/>secrets.enc")]
         end
         OLLAMA["Ollama on 127.0.0.1:11434<br/>optional"]
         KEY["OS keychain"]

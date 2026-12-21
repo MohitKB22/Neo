@@ -205,53 +205,6 @@ def _describe(tool: str, data: Any) -> str:
     if tool == "notes.summarize":
         return data.get("summary", "Nothing to summarise.")
 
-    if tool in ("calendar.list_events", "calendar.search_events"):
-        events = data.get("events", [])
-        if not events:
-            return "Your calendar is clear for that window."
-        listing = "\n".join(
-            f"  - {e['title']} — {str(e['start'])[:16].replace('T', ' ')}"
-            + (f" ({e['location']})" if e.get("location") else "")
-            for e in events[:10]
-        )
-        return f"{len(events)} event(s):\n{listing}"
-    if tool == "calendar.create_event":
-        return (
-            f"Created \"{data.get('title')}\" on "
-            f"{str(data.get('start', ''))[:16].replace('T', ' ')}."
-        )
-    if tool == "calendar.update_event":
-        return f"Updated \"{data.get('title')}\"."
-    if tool == "calendar.cancel_event":
-        return f"Cancelled \"{data.get('title')}\"."
-
-    if tool == "email.search":
-        messages = data.get("messages", [])
-        if not messages:
-            return "No messages matched that search."
-        listing = "\n".join(f"  - {m.get('subject') or '(no subject)'}" for m in messages[:8])
-        return f"Found {len(messages)} message(s):\n{listing}"
-    if tool == "email.read":
-        return f"Subject: {data.get('subject')}\n\n{(data.get('body') or '')[:800]}"
-    if tool in ("email.draft", "email.reply", "email.update_draft"):
-        recipients = ", ".join(a.get("address", "") for a in data.get("to", []))
-        return (
-            f"Draft ready for {recipients}.\n"
-            f"Subject: {data.get('subject') or '(no subject)'}\n\n"
-            f"{data.get('body', '')}\n\n"
-            'Nothing has been sent. Say "send it" and I will show you the message to confirm.'
-        )
-    if tool == "email.send":
-        return f"Sent to {', '.join(data.get('to', []))}."
-    if tool == "email.list_drafts":
-        drafts = data.get("drafts", [])
-        if not drafts:
-            return "There are no unsent drafts."
-        listing = "\n".join(
-            f"  - {d.get('subject') or '(no subject)'} ({d['id']})" for d in drafts[:8]
-        )
-        return f"{len(drafts)} draft(s):\n{listing}"
-
     if tool == "browser.search":
         results = data.get("results", [])
         if not results:
@@ -290,17 +243,6 @@ def _describe(tool: str, data: Any) -> str:
         programs = ", ".join(a["program"] for a in data.get("allowed", [])[:20])
         return f"I can run these commands in your workspace: {programs}."
 
-    if tool == "memory.recall":
-        memories = data.get("memories", [])
-        if not memories:
-            return "I do not have anything remembered about that."
-        listing = "\n".join(f"  - {m['content']}" for m in memories[:10])
-        return f"Here is what I remember:\n{listing}"
-    if tool == "memory.remember":
-        return f"Noted: {data.get('content')}"
-    if tool == "memory.forget":
-        return f"Forgotten. {data.get('deleted', 0)} memory record(s) removed."
-
     if tool == "system.activity":
         events = data.get("events", [])
         if not events:
@@ -313,10 +255,9 @@ def _describe(tool: str, data: Any) -> str:
         return f"Recent activity:\n{listing}"
     if tool == "system.privacy":
         cloud = "on" if data.get("cloud_processing_enabled") else "off"
-        memory = "on" if data.get("memory_enabled") else "off"
         folders = data.get("allowed_directories") or []
         return (
-            f"Cloud processing is {cloud}. Memory is {memory}. "
+            f"Cloud processing is {cloud}. "
             f"Local model: {data.get('local_llm')}. "
             f"Allowed folders: {', '.join(folders) if folders else 'none yet'}."
         )
@@ -331,8 +272,8 @@ def _conversational(user_text: str, intent: str, context: dict[str, Any]) -> str
     ):
         return (
             "Hello. I run entirely on this machine. I can search and read your files, take "
-            "notes, check your calendar, draft email, run allowlisted commands and read web "
-            "pages — each one only after you grant permission."
+            "notes, run allowlisted commands, open apps and read web pages and the news — "
+            "each one only after you grant permission."
         )
     if lowered.startswith(("thanks", "thank you", "cheers")):
         return "Any time."
@@ -341,11 +282,9 @@ def _conversational(user_text: str, intent: str, context: dict[str, Any]) -> str
             "I can:\n"
             "  - find, read and summarise files in folders you allow\n"
             "  - create and search notes\n"
-            "  - show your calendar and create events (with confirmation)\n"
-            "  - draft email (sending always needs your explicit approval)\n"
-            "  - read public web pages\n"
+            "  - read public web pages and today's headlines\n"
             "  - run allowlisted commands in your project folders\n"
-            "  - remember things you ask me to, and forget them on request\n\n"
+            "  - open installed apps and documents in folders you allow\n\n"
             "Everything runs locally by default. Nothing leaves this machine unless you "
             "switch cloud processing on."
         )
@@ -356,8 +295,8 @@ def _conversational(user_text: str, intent: str, context: dict[str, Any]) -> str
             "replies:  ollama pull llama3.1:8b"
         )
     return (
-        "I did not find a tool that fits that request. Try asking me to find a file, check "
-        "your calendar, draft an email, take a note, or run a command."
+        "I did not find a tool that fits that request. Try asking me to find a file, take a "
+        "note, read a web page, check the news, or run a command."
     )
 
 

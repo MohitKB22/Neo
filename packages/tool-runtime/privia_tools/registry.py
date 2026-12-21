@@ -98,8 +98,8 @@ class Tool(abc.ABC, Generic[ArgsT]):
           re-planned call hashes to the same id. Scoping to the *session* rather
           than the run is what makes that possible - a new turn is a new run.
         * Changing **any** argument yields a different id, so an approval can
-          never be replayed against different content. A model that drafts an
-          email, gets it approved, then swaps the recipient is stopped cold.
+          never be replayed against different content. A model that gets a file
+          deletion approved, then swaps the path, is stopped cold.
         * The id leaks nothing: it is a hash, and it is meaningless in another
           session.
 

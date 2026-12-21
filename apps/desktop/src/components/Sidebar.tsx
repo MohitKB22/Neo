@@ -3,36 +3,21 @@ import { appStore, navigate, requestTalk, SCREEN_TITLES, type Screen } from '@/l
 import { toggleSidebar } from '@/lib/preferences';
 import { statusStore } from '@/lib/status';
 import { Wordmark } from './Decor';
+import { isSettingsScreen } from '@/lib/settings';
 import { Icon, Kbd, type IconName } from './primitives';
 
 const GROUPS: { screen: Screen; icon: IconName }[][] = [
   [
     { screen: 'home', icon: 'home' },
     { screen: 'workspace', icon: 'chat' },
-    { screen: 'notebook', icon: 'notebook' },
     { screen: 'voice', icon: 'mic' },
   ],
   [
     { screen: 'files', icon: 'files' },
-    { screen: 'memory', icon: 'brain' },
     { screen: 'notes', icon: 'note' },
-    { screen: 'planner', icon: 'calendar' },
-    { screen: 'email', icon: 'mail' },
   ],
-  [
-    { screen: 'models', icon: 'cpu' },
-    { screen: 'integrations', icon: 'plug' },
-    { screen: 'activity', icon: 'activity' },
-    { screen: 'privacy', icon: 'shield' },
-    { screen: 'settings', icon: 'settings' },
-  ],
+  [{ screen: 'settings', icon: 'settings' }],
 ];
-
-/** Sub-screens that belong to a sidebar item. */
-const PARENT: Partial<Record<Screen, Screen>> = {
-  browser: 'integrations',
-  terminal: 'integrations',
-};
 
 /**
  * The sidebar works like a toggle: a slim icon rail by default, opened to full
@@ -41,7 +26,8 @@ const PARENT: Partial<Record<Screen, Screen>> = {
 export function Sidebar() {
   const current = appStore.useStore((state) => state.screen);
   const collapsed = appStore.useStore((state) => state.sidebarCollapsed);
-  const active = PARENT[current] ?? current;
+  // AI Model Hub, Integrations, Activity and Privacy Center live inside Settings.
+  const active: Screen = isSettingsScreen(current) ? 'settings' : current;
   const toggleLabel = collapsed ? 'Open sidebar' : 'Close sidebar';
 
   return (

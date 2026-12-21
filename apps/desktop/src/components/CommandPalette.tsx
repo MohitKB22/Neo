@@ -1,6 +1,6 @@
 /**
  * Global search and command palette. Screens, actions, and content: your
- * conversations, notes and memories. Everything reachable from the keyboard.
+ * conversations and notes. Everything reachable from the keyboard.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -24,11 +24,6 @@ const SCREENS: { screen: Screen; icon: IconName; keywords: string }[] = [
   { screen: 'home', icon: 'home', keywords: 'start overview dashboard' },
   { screen: 'workspace', icon: 'workspace', keywords: 'chat conversation talk ask assistant' },
   {
-    screen: 'notebook',
-    icon: 'notebook',
-    keywords: 'notebook sources pdf docx research cite citations study guide quiz flashcards',
-  },
-  {
     screen: 'voice',
     icon: 'mic',
     keywords: 'voice talk speak jarvis conversation microphone gemini live assistant hands free',
@@ -39,14 +34,15 @@ const SCREENS: { screen: Screen; icon: IconName; keywords: string }[] = [
     keywords: 'model hub gemini groq openrouter openai anthropic ollama api key cloud routing',
   },
   { screen: 'files', icon: 'files', keywords: 'documents folders browse' },
-  { screen: 'memory', icon: 'brain', keywords: 'remember facts recall' },
   { screen: 'notes', icon: 'note', keywords: 'notes write jot' },
-  { screen: 'planner', icon: 'calendar', keywords: 'calendar events meetings schedule day week' },
-  { screen: 'email', icon: 'mail', keywords: 'mail drafts inbox send' },
   { screen: 'integrations', icon: 'plug', keywords: 'connections credentials keys accounts' },
   { screen: 'activity', icon: 'activity', keywords: 'audit history log runs approvals' },
   { screen: 'privacy', icon: 'shield', keywords: 'privacy permissions cloud data delete export' },
-  { screen: 'settings', icon: 'settings', keywords: 'configuration model ollama preferences' },
+  {
+    screen: 'settings',
+    icon: 'settings',
+    keywords: 'settings general configuration preferences appearance startup',
+  },
   { screen: 'browser', icon: 'globe', keywords: 'web page url search reader' },
   { screen: 'terminal', icon: 'terminal', keywords: 'shell command run' },
 ];
@@ -58,7 +54,7 @@ function score(query: string, command: Command): number {
   if (haystack.startsWith(needle)) return 100;
   if (command.label.toLowerCase().includes(needle)) return 80;
   if (haystack.includes(needle)) return 60;
-  // Subsequence match, so "cal" finds "Calendar" and "pc" finds "Privacy Center".
+  // Subsequence match, so "pc" finds "Privacy Center".
   let index = 0;
   for (const character of needle) {
     index = haystack.indexOf(character, index);
@@ -175,7 +171,7 @@ export function CommandPalette() {
                 matches[cursor]?.run();
               }
             }}
-            placeholder="Search conversations, notes, memories, or jump to…"
+            placeholder="Search conversations, notes, or jump to…"
             aria-label="Search commands"
             className="w-full bg-transparent text-sm text-graphite-100 placeholder:text-graphite-600 focus:outline-none"
           />
@@ -235,56 +231,42 @@ function useContentSearch(query: string): Command[] {
     }
     let cancelled = false;
     const needle = debounced.toLowerCase();
-    void Promise.allSettled([api.sessions(), api.notes(debounced), api.memories(debounced)]).then(
-      ([sessions, notes, memories]) => {
-        if (cancelled) return;
-        const found: Command[] = [];
-        if (sessions.status === 'fulfilled') {
-          for (const session of (sessions.value.sessions as unknown as Session[])
-            .filter((item) => item.title.toLowerCase().includes(needle))
-            .slice(0, 3)) {
-            found.push({
-              id: `session:${session.id}`,
-              label: session.title,
-              hint: 'Conversation',
-              icon: 'chat',
-              keywords: '',
-              run: () =>
-                appStore.setState({
-                  sessionId: session.id,
-                  screen: 'workspace',
-                  paletteOpen: false,
-                }),
-            });
-          }
+    void Promise.allSettled([api.sessions(), api.notes(debounced)]).then(([sessions, notes]) => {
+      if (cancelled) return;
+      const found: Command[] = [];
+      if (sessions.status === 'fulfilled') {
+        for (const session of (sessions.value.sessions as unknown as Session[])
+          .filter((item) => item.title.toLowerCase().includes(needle))
+          .slice(0, 3)) {
+          found.push({
+            id: `session:${session.id}`,
+            label: session.title,
+            hint: 'Conversation',
+            icon: 'chat',
+            keywords: '',
+            run: () =>
+              appStore.setState({
+                sessionId: session.id,
+                screen: 'workspace',
+                paletteOpen: false,
+              }),
+          });
         }
-        if (notes.status === 'fulfilled') {
-          for (const note of notes.value.notes.slice(0, 3)) {
-            found.push({
-              id: `note:${note.id}`,
-              label: note.title,
-              hint: 'Note',
-              icon: 'note',
-              keywords: '',
-              run: () => navigate('notes'),
-            });
-          }
+      }
+      if (notes.status === 'fulfilled') {
+        for (const note of notes.value.notes.slice(0, 3)) {
+          found.push({
+            id: `note:${note.id}`,
+            label: note.title,
+            hint: 'Note',
+            icon: 'note',
+            keywords: '',
+            run: () => navigate('notes'),
+          });
         }
-        if (memories.status === 'fulfilled') {
-          for (const memory of memories.value.memories.slice(0, 2)) {
-            found.push({
-              id: `memory:${memory.id}`,
-              label: memory.content,
-              hint: 'Memory',
-              icon: 'brain',
-              keywords: '',
-              run: () => navigate('memory'),
-            });
-          }
-        }
-        setResults(found);
-      },
-    );
+      }
+      setResults(found);
+    });
     return () => {
       cancelled = true;
     };

@@ -2,7 +2,7 @@
  * PRIVIA desktop shell (Electron).
  *
  * One window: Home is the agent (the orb, news, activity and system status)
- * and every other section (Notebook, Files, Model Hub, Privacy Center...) is a
+ * and every other section (Workspace, Files, Notes, Settings...) is a
  * click away in the sidebar. A menu-bar icon and a global shortcut
  * (Cmd/Ctrl+Shift+Space) bring PRIVIA forward and start listening from any app.
  *

@@ -7,8 +7,8 @@ is a scope plus an optional resource narrowing (paths for file scopes, domains
 for browser scopes, program names for terminal scopes). The engine answers
 ALLOW / PROMPT / DENY and never guesses in the permissive direction.
 
-Confirmation is separate from permission. Holding ``email:send`` means the user
-is willing to consider sending mail; it never means "send this specific message".
+Confirmation is separate from permission. Holding ``files:delete`` means the user
+is willing to consider deleting files; it never means "delete this specific file".
 """
 
 from __future__ import annotations
@@ -31,9 +31,7 @@ from privia_shared.permissions import PermissionGrant, PolicyRequest, PolicyResu
 #: can never be granted implicitly by configuration.
 ALWAYS_PROMPT_SCOPES = frozenset(
     {
-        Scope.EMAIL_SEND,
         Scope.FILES_DELETE,
-        Scope.CALENDAR_DELETE,
         Scope.TERMINAL_EXEC,
         Scope.CLOUD_INFERENCE,
     }
@@ -241,16 +239,8 @@ _SCOPE_TEXT: dict[Scope, str] = {
     Scope.FILES_DELETE: "delete files (always asks first, one file at a time)",
     Scope.NOTES_READ: "read your notes",
     Scope.NOTES_WRITE: "create and edit your notes",
-    Scope.CALENDAR_READ: "see your calendar events",
-    Scope.CALENDAR_WRITE: "create and update calendar events",
-    Scope.CALENDAR_DELETE: "cancel calendar events (always asks first)",
-    Scope.EMAIL_READ: "read your email",
-    Scope.EMAIL_DRAFT: "write email drafts (never sends them)",
-    Scope.EMAIL_SEND: "send email (always asks first, every time)",
     Scope.BROWSER_READ: "fetch and read public web pages",
     Scope.TERMINAL_EXEC: "run allowlisted commands in your project folders",
-    Scope.MEMORY_READ: "use what it remembers about you",
-    Scope.MEMORY_WRITE: "remember new facts you approve",
     Scope.CLOUD_INFERENCE: "send this request to a cloud AI provider",
     Scope.DESKTOP_OPEN: "open installed apps, and documents in the folders you allow",
 }

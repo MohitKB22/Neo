@@ -39,7 +39,7 @@ export function Settings() {
   return (
     <Page
       width="max-w-3xl"
-      intro="How PRIVIA looks, which model it uses, and what to do when something is wrong. Privacy controls live in the Privacy Center."
+      intro="How PRIVIA looks, listens and starts, and what to do when something is wrong. Models, integrations, activity and privacy have their own pages in this menu."
     >
       <Section title="Appearance">
         <div className="divide-y divide-graphite-800">
@@ -342,8 +342,8 @@ export function OllamaGuide() {
         </li>
       </ol>
       <p className="mt-3 text-xs text-graphite-500">
-        Until then, PRIVIA uses its offline planner: files, notes, calendar and memory still work,
-        with simpler answers.
+        Until then, PRIVIA uses its offline planner: files, notes, web pages and commands still
+        work, with simpler answers.
       </p>
     </div>
   );

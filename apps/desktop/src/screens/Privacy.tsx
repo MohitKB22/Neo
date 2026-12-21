@@ -89,7 +89,7 @@ export function Privacy() {
             <p className="mt-0.5 text-sm text-graphite-400">
               {data.data_leaving_device
                 ? `Requests may be sent to ${data.cloud_provider}. Your files themselves are never uploaded; the text you ask about is.`
-                : 'Local model, local speech, local embeddings, local database. No telemetry, no sync.'}
+                : 'Local model, local speech, local database. No telemetry, no sync.'}
             </p>
           </div>
         </div>
@@ -168,16 +168,6 @@ export function Privacy() {
                 </div>
               </div>
             ) : null}
-
-            <Toggle
-              checked={data.memory_enabled}
-              disabled={busy}
-              label="Memory"
-              description="Let PRIVIA remember things you explicitly ask it to. Never stores credentials."
-              onChange={(next) =>
-                void update({ memory_enabled: next }, next ? 'Memory on' : 'Memory off')
-              }
-            />
 
             <div className="flex items-center justify-between py-3">
               <div>
@@ -381,14 +371,41 @@ export function Privacy() {
               options={{ conversations: true }}
               onDone={reload}
             />
-            <PurgeButton label="Delete memories" options={{ memories: true }} onDone={reload} />
-            <PurgeButton label="Delete notebooks" options={{ notebooks: true }} onDone={reload} />
             <PurgeButton label="Delete audit log" options={{ audit_log: true }} onDone={reload} />
           </div>
+          <RetiredData counts={data.retired_data ?? {}} onDone={reload} />
           <p className="mt-3 text-2xs text-graphite-600">
             Database: <span className="font-mono">{data.database_path}</span>
           </p>
         </Section>
+      </div>
+    </div>
+  );
+}
+
+const RETIRED_LABELS: Record<string, [string, string]> = {
+  memories: ['memory', 'memories'],
+  email_drafts: ['email draft', 'email drafts'],
+  notebooks: ['notebook', 'notebooks'],
+};
+
+/** Data that Memory, Email and Notebook left behind before they were removed. */
+function RetiredData({ counts, onDone }: { counts: Record<string, number>; onDone: () => void }) {
+  const entries = Object.entries(counts).filter(([, count]) => count > 0);
+  if (!entries.length) return null;
+  const listed = entries.map(([kind, count]) => {
+    const [one, many] = RETIRED_LABELS[kind] ?? [kind, kind];
+    return `${count} ${count === 1 ? one : many}`;
+  });
+  return (
+    <div className="mt-4 rounded-lg border border-graphite-800 px-4 py-3">
+      <p className="text-sm text-graphite-200">From features PRIVIA no longer has</p>
+      <p className="mt-0.5 text-sm text-graphite-500">
+        {listed.join(', ')}. PRIVIA no longer uses them. They are included in Export everything, and
+        stay on this computer until you erase them.
+      </p>
+      <div className="mt-2.5">
+        <PurgeButton label="Erase them" options={{ retired: true }} onDone={onDone} />
       </div>
     </div>
   );

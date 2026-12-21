@@ -20,16 +20,11 @@ from privia_shared.tools import ToolCall, ToolResult
 #: Tools whose execution must be preceded by a confirmation audit event.
 SIDE_EFFECT_TOOLS = frozenset(
     {
-        "email.send",
         "files.delete",
         "files.create",
         "files.rename",
         "files.move",
-        "calendar.create_event",
-        "calendar.update_event",
-        "calendar.cancel_event",
         "terminal.run",
-        "memory.forget",
     }
 )
 
@@ -108,10 +103,11 @@ def verify(
     )
 
     if response_text:
+        # PRIVIA has no tool that sends anything, so any such claim is false.
         claimed_send = any(
             phrase in response_text.lower() for phrase in ("i sent", "email sent", "i've sent")
         )
-        actually_sent = any(r.tool_name == "email.send" and r.success for r in results)
+        actually_sent = False
         checks.append(
             VerificationCheck(
                 name="no_false_send_claim",

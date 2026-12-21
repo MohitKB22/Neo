@@ -102,16 +102,6 @@ def test_a_corrupt_secret_store_is_reported_not_crashed(settings, tmp_path) -> N
         SecretStore(settings.data_dir).get("smtp_password")
 
 
-async def test_a_missing_calendar_directory_is_created_on_demand(providers, settings) -> None:
-    import shutil
-
-    shutil.rmtree(settings.calendar_dir, ignore_errors=True)
-    assert not settings.calendar_dir.exists()
-    info = await providers.calendar.health_check()
-    assert info.status.value in {"ready", "not_configured"}
-    assert settings.calendar_dir.exists()
-
-
 def test_concurrent_requests_do_not_corrupt_the_database(api_client, workspace: Path) -> None:
     """SQLite in WAL mode plus short-lived connections must survive parallel use."""
     import concurrent.futures

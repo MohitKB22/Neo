@@ -45,8 +45,8 @@ INTENT_RULES: tuple[IntentRule, ...] = (
     # Privacy / system - checked first because they are unambiguous commands.
     _r(
         Intent.PRIVACY_CONTROL,
-        r"\b(turn|switch)\s+(off|on)\b.{0,20}\b(cloud|local|memory|telemetry)\b|"
-        r"\b(disable|enable)\b.{0,20}\b(cloud|memory|telemetry)\b|"
+        r"\b(turn|switch)\s+(off|on)\b.{0,20}\b(cloud|local|telemetry)\b|"
+        r"\b(disable|enable)\b.{0,20}\b(cloud|telemetry)\b|"
         r"\bprivacy\s+(center|settings|status)\b|\bam i (private|offline)\b",
         0.95,
         "privacy toggle",
@@ -58,70 +58,6 @@ INTENT_RULES: tuple[IntentRule, ...] = (
         r"\bwhich files?\b.{0,20}\b(did|have)\b",
         0.9,
         "activity review",
-    ),
-    _r(
-        Intent.MEMORY_FORGET,
-        r"\b(forget|delete|erase|wipe|clear)\b.{0,30}\b(everything|all)?\b.{0,20}"
-        r"\b(you (remember|know)|memor(y|ies)|about me)\b",
-        0.95,
-        "forget memory",
-    ),
-    _r(
-        Intent.MEMORY_SAVE,
-        r"\b(remember|note that|keep in mind|don'?t forget)\b(?!.{0,20}\bwhat\b)",
-        0.8,
-        "save memory",
-    ),
-    _r(
-        Intent.MEMORY_RECALL,
-        r"\bwhat do you (remember|know) about\b|\b(recall|what did i tell you)\b",
-        0.85,
-        "recall memory",
-    ),
-    # Email
-    _r(
-        Intent.EMAIL_SEND,
-        r"^\s*(yes,?\s*)?(please\s+)?send (it|the (email|message|draft)|that)\b|"
-        r"\bgo ahead and send\b|\bsend the (email|draft|message)\b",
-        0.95,
-        "send email",
-    ),
-    _r(
-        Intent.EMAIL_DRAFT,
-        r"\b(draft|write|compose|prepare)\b.{0,25}\b(email|e-mail|message|reply|note)\b|"
-        r"\breply to\b.{0,30}\b(email|message)\b",
-        0.9,
-        "draft email",
-    ),
-    _r(
-        Intent.EMAIL_SEARCH,
-        r"\b(find|search|look for|show|check|any)\b.{0,25}\b(emails?|inbox|messages? from)\b",
-        0.85,
-        "search email",
-    ),
-    # Calendar
-    _r(
-        Intent.CALENDAR_CANCEL,
-        r"\b(cancel|delete|remove|call off)\b.{0,25}\b(meeting|event|appointment|call)\b",
-        0.9,
-        "cancel event",
-    ),
-    _r(
-        Intent.CALENDAR_CREATE,
-        # The negative lookahead keeps "create a note called interview prep" and
-        # "create a file about the meeting" out of the calendar branch.
-        r"\b(schedule|book|set up|create|add|put)\b(?!.{0,25}\b(note|file|document|reminder note)\b)"
-        r".{0,30}\b(meeting|event|appointment|call|sync|lunch|interview|standup|1:1)\b",
-        0.9,
-        "create event",
-    ),
-    _r(
-        Intent.CALENDAR_VIEW,
-        r"\b(what'?s|show|list|do i have|any)\b.{0,30}"
-        r"\b(on my calendar|meetings?|events?|schedule|agenda|appointments?)\b|"
-        r"\bam i (free|busy)\b",
-        0.85,
-        "view calendar",
     ),
     # Notes
     _r(
@@ -233,18 +169,9 @@ TOOL_INTENTS = frozenset(
         Intent.NOTE_CREATE,
         Intent.NOTE_SEARCH,
         Intent.NOTE_UPDATE,
-        Intent.CALENDAR_VIEW,
-        Intent.CALENDAR_CREATE,
-        Intent.CALENDAR_CANCEL,
-        Intent.EMAIL_SEARCH,
-        Intent.EMAIL_DRAFT,
-        Intent.EMAIL_SEND,
         Intent.WEB_SEARCH,
         Intent.WEB_READ,
         Intent.TERMINAL_RUN,
-        Intent.MEMORY_RECALL,
-        Intent.MEMORY_SAVE,
-        Intent.MEMORY_FORGET,
         Intent.PRIVACY_CONTROL,
         Intent.ACTIVITY_REVIEW,
     }
@@ -539,8 +466,6 @@ def classify(text: str, *, now: datetime | None = None) -> Classification:
     # Entities sharpen otherwise ambiguous phrasing.
     if "url" in types:
         scores[Intent.WEB_READ] = max(scores.get(Intent.WEB_READ, 0.0), 0.75)
-    if "email" in types and scores.get(Intent.EMAIL_DRAFT, 0) == 0:
-        scores[Intent.EMAIL_DRAFT] = max(scores.get(Intent.EMAIL_DRAFT, 0.0), 0.5)
     if "command" in types:
         scores[Intent.TERMINAL_RUN] = max(scores.get(Intent.TERMINAL_RUN, 0.0), 0.8)
     if "extension" in types and not scores:
@@ -615,12 +540,8 @@ def build_plan(
     query = _search_query(text, classification)
     title = entity_value(classification, "title")
     path = entity_value(classification, "path")
-    when = entity_value(classification, "datetime")
-    emails = entity_values(classification, "email")
-    people = entity_values(classification, "person")
     url = entity_value(classification, "url")
     command = entity_value(classification, "command")
-    duration = entity_value(classification, "duration_minutes")
 
     if intent is Intent.FILE_SEARCH:
         step(
@@ -669,44 +590,6 @@ def build_plan(
         step(f"Search notes for '{query}'", "notes.search", query=query)
     elif intent is Intent.NOTE_UPDATE:
         step(f"Find the note matching '{query}'", "notes.search", query=query)
-    elif intent is Intent.CALENDAR_VIEW:
-        days = 1 if re.search(r"\btomorrow|today\b", text, re.IGNORECASE) else 7
-        arguments: dict[str, Any] = {"days": days}
-        if when:
-            arguments = {"start": when, "days": 1}
-        step(f"List events for the next {days} day(s)", "calendar.list_events", **arguments)
-    elif intent is Intent.CALENDAR_CREATE:
-        step(
-            "Create the event after you confirm the details",
-            "calendar.create_event",
-            title=title or _event_title(text) or "Meeting",
-            start=when or "",
-            duration_minutes=int(duration) if duration else 60,
-            participants=emails or people,
-        )
-    elif intent is Intent.CALENDAR_CANCEL:
-        step(
-            f"Find the event matching '{query}'",
-            "calendar.search_events",
-            query=query or title or "",
-        )
-    elif intent is Intent.EMAIL_SEARCH:
-        step(f"Search the mailbox for '{query}'", "email.search", query=query)
-    elif intent is Intent.EMAIL_DRAFT:
-        recipients = emails or [f"{p.lower()}@example.com" for p in people[:1]]
-        step(
-            "Write the draft (nothing is sent)",
-            "email.draft",
-            to=recipients,
-            subject=title or _email_subject(text) or "",
-            body=context.get("body", _email_body(text)),
-        )
-    elif intent is Intent.EMAIL_SEND:
-        draft_id = context.get("last_draft_id")
-        if draft_id:
-            step("Send the draft after you confirm", "email.send", draft_id=draft_id)
-        else:
-            step("List drafts so you can pick one", "email.list_drafts", limit=10)
     elif intent is Intent.WEB_SEARCH:
         step(f"Search the web for '{query}'", "browser.search", query=query)
     elif intent is Intent.WEB_READ:
@@ -722,34 +605,13 @@ def build_plan(
             command=command or _guess_command(text),
             cwd=cwd,
         )
-    elif intent is Intent.MEMORY_RECALL:
-        subject = _recall_subject(text)
-        step(
-            (
-                f"Look up what is remembered about '{subject}'"
-                if subject
-                else "List everything remembered"
-            ),
-            "memory.recall",
-            query=subject,
-        )
-    elif intent is Intent.MEMORY_SAVE:
-        step("Store the fact", "memory.remember", content=_memory_content(text))
-    elif intent is Intent.MEMORY_FORGET:
-        everything = bool(re.search(r"\b(everything|all)\b", text, re.IGNORECASE))
-        step("Forget after you confirm the scope", "memory.forget", all_memories=everything)
     elif intent is Intent.PRIVACY_CONTROL:
-        arguments = {}
-        if re.search(r"\b(turn|switch)\s+off\b|\bdisable\b", text, re.IGNORECASE):
-            if re.search(r"\bcloud\b", text, re.IGNORECASE):
+        arguments: dict[str, Any] = {}
+        if re.search(r"\bcloud\b", text, re.IGNORECASE):
+            if re.search(r"\b(turn|switch)\s+off\b|\bdisable\b", text, re.IGNORECASE):
                 arguments["cloud_processing"] = False
-            if re.search(r"\bmemory\b", text, re.IGNORECASE):
-                arguments["memory_enabled"] = False
-        elif re.search(r"\b(turn|switch)\s+on\b|\benable\b", text, re.IGNORECASE):
-            if re.search(r"\bcloud\b", text, re.IGNORECASE):
+            elif re.search(r"\b(turn|switch)\s+on\b|\benable\b", text, re.IGNORECASE):
                 arguments["cloud_processing"] = True
-            if re.search(r"\bmemory\b", text, re.IGNORECASE):
-                arguments["memory_enabled"] = True
         step("Read or change the privacy settings", "system.privacy", **arguments)
     elif intent is Intent.ACTIVITY_REVIEW:
         step("Show recent activity", "system.activity", limit=25)
@@ -852,63 +714,6 @@ def _search_query(text: str, classification: Classification) -> str:
 
 def _extensions(classification: Classification) -> list[str]:
     return sorted(set(entity_values(classification, "extension")))
-
-
-def _event_title(text: str) -> str | None:
-    match = re.search(
-        r"\b(?:schedule|book|set up|create|add)\s+(?:a\s+|an\s+)?([\w\s]{3,60}?)"
-        r"(?:\s+(?:with|at|on|for|tomorrow|today)\b|$)",
-        text,
-        re.IGNORECASE,
-    )
-    return match.group(1).strip().title() if match else None
-
-
-def _email_subject(text: str) -> str | None:
-    match = re.search(r"\b(?:saying|about|regarding|re:?)\s+(.{3,80})", text, re.IGNORECASE)
-    if not match:
-        return None
-    subject = match.group(1).strip().rstrip(".")
-    return subject[:60].capitalize()
-
-
-def _email_body(text: str) -> str:
-    match = re.search(
-        r"\b(?:saying|telling (?:them|him|her)|that)\s+(.{3,500})", text, re.IGNORECASE
-    )
-    if match:
-        body = match.group(1).strip().rstrip(".")
-        return body[0].upper() + body[1:] + "."
-    return ""
-
-
-#: Pronouns that mean "the user", so "what do you remember about me" should
-#: list everything rather than search for the literal word "me".
-_SELF_REFERENCES = frozenset({"me", "myself", "i", "us", "everything", "anything", "all"})
-
-
-def _recall_subject(text: str) -> str:
-    """Extract what the user wants recalled, or '' to mean 'everything'."""
-    match = re.search(
-        r"\b(?:remember|know|recall)\b[^.?]*?\babout\s+([\w\s'-]{1,60})", text, re.IGNORECASE
-    )
-    if match:
-        subject = match.group(1).strip().rstrip("?.").strip()
-        if subject.lower() in _SELF_REFERENCES or not subject:
-            return ""
-        return subject[:120]
-    if re.search(r"\bwhat (do|did) you (remember|know)\b", text, re.IGNORECASE):
-        return ""
-    return _search_query(text, classify(text))
-
-
-def _memory_content(text: str) -> str:
-    match = re.search(
-        r"\b(?:remember|note that|keep in mind|don'?t forget)\s+(?:that\s+)?(.{2,400})",
-        text,
-        re.IGNORECASE,
-    )
-    return (match.group(1).strip().rstrip(".") if match else text.strip())[:400]
 
 
 def _guess_command(text: str) -> str:

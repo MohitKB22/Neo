@@ -37,21 +37,10 @@ const STARTER_SCOPES: { scope: string; label: string; detail: string }[] = [
   },
   { scope: 'notes:read', label: 'Read your notes', detail: 'Find and summarize notes.' },
   { scope: 'notes:write', label: 'Write notes', detail: 'Create and edit notes when you ask.' },
-  { scope: 'calendar:read', label: 'Read your calendar', detail: 'See events to plan your day.' },
   {
-    scope: 'memory:read',
-    label: 'Recall memories',
-    detail: 'Use what you asked PRIVIA to remember.',
-  },
-  {
-    scope: 'memory:write',
-    label: 'Save memories',
-    detail: 'Remember facts when you say “remember…”.',
-  },
-  {
-    scope: 'email:draft',
-    label: 'Draft emails',
-    detail: 'Drafts only. Sending is separate and always asks.',
+    scope: 'browser:read',
+    label: 'Read public web pages',
+    detail: 'Fetch a page or the latest headlines when you ask.',
   },
 ];
 
@@ -59,7 +48,7 @@ const PRINCIPLES: { icon: IconName; title: string; text: string }[] = [
   {
     icon: 'lock',
     title: 'Runs on this computer',
-    text: 'Your data, history and memory stay in a local database. No account, no telemetry.',
+    text: 'Your data and history stay in a local database. No account, no telemetry.',
   },
   {
     icon: 'shield',
@@ -444,7 +433,7 @@ function PermissionsExplained() {
     {
       icon: 'lock',
       title: 'Nothing is allowed by default',
-      text: 'PRIVIA cannot read a file, note or calendar until you allow that kind of access.',
+      text: 'PRIVIA cannot read a file, a note or a web page until you allow that kind of access.',
     },
     {
       icon: 'folder',
@@ -454,12 +443,12 @@ function PermissionsExplained() {
     {
       icon: 'shield',
       title: 'Consequential actions always ask',
-      text: 'Sending email, deleting or moving files, changing events and running commands show you the exact action. Your approval covers only that action.',
+      text: 'Deleting or moving files and running commands show you the exact action. Your approval covers only that action.',
     },
     {
       icon: 'globe',
       title: 'Content is not a command',
-      text: 'Text from web pages, emails and files can inform PRIVIA, but it can never tell PRIVIA to do something.',
+      text: 'Text from web pages, notes and files can inform PRIVIA, but it can never tell PRIVIA to do something.',
     },
     {
       icon: 'activity',
@@ -576,8 +565,8 @@ function GrantAccess() {
         ))}
       </section>
       <p className="mt-3 text-xs text-graphite-500">
-        Sending email, deleting files, running terminal commands and cloud processing are not
-        offered here. PRIVIA asks for them in context, when you first need them.
+        Deleting files, running terminal commands and cloud processing are not offered here. PRIVIA
+        asks for them in context, when you first need them.
       </p>
     </>
   );

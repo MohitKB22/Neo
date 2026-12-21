@@ -13,11 +13,8 @@ every byte it keeps.
 | Language model | Ollama, locally | No |
 | Speech to text | Whisper, locally | No |
 | Text to speech | OS voices | No |
-| Embeddings | Local, in-process | No |
 | Database | SQLite at `~/.privia/privia.db` | No |
-| Notes, memories, drafts | Local | No |
-| Calendar | iCalendar files at `~/.privia/calendar` | No |
-| Email | Local mailbox at `~/.privia/mail` | No, until you configure SMTP |
+| Notes | Local | No |
 | Web pages | Fetched only when you ask | The request itself |
 | Cloud model | Disabled | Only when you enable it |
 | Voice, on this device | Whisper and OS voices, locally | No |
@@ -37,28 +34,16 @@ Everything lives in one SQLite file:
 |---|---|---|
 | `sessions`, `messages` | Your conversations | Delete conversations |
 | `runs`, `tool_calls`, `tool_results` | What the agent did | Delete conversations |
-| `memories`, `memory_vectors` | Facts you asked it to remember | Delete memories |
 | `notes` | Your notes | Per note |
-| `email_drafts` | Drafts, and sent metadata | Per draft |
 | `permissions` | What you granted | Revoke everything |
 | `audit_events` | The activity log | Delete audit log |
 | `settings` | Your preferences | — |
-| `notebooks`, `notebook_sources`, `notebook_chunks`, `notebook_messages`, `notebook_artifacts` | Notebook sources (their extracted text, never the original file), questions, answers and generated documents | Delete the notebook, or Delete notebooks in the Privacy Center |
+| `memories`, `email_drafts`, `notebooks` and their tables | Left by Memory, Email and Notebook, which PRIVIA no longer has. Unused, and kept only until you erase them | Privacy Center → Erase them |
 
 **Not stored:** passwords, API keys, or tokens. Those live in the OS keychain or
 an encrypted file, and are excluded from exports by design.
 
 ---
-
-### Notebook sources
-
-When you add a file, PRIVIA extracts its text and keeps only that text, split
-into passages, in the database. The file itself is not copied. A web page is
-fetched once, when you add it, through the same address guard as the web reader
-(no private or local network addresses), and only after you allow
-`browser:read`. Notebook questions are answered by your local model unless you
-have allowed a cloud model, in which case the question and the matching
-passages go to that provider. Exports include notebooks.
 
 ## Cloud processing
 
@@ -79,8 +64,7 @@ When it is on:
 
 - **Sent:** your message, recent conversation context, and the text of content
   you asked about.
-- **Not sent:** your files themselves, your credentials, your audit log, your
-  memories unless relevant to the message.
+- **Not sent:** your files themselves, your credentials, your audit log.
 - **Where it goes:** only to the cloud model you chose. If you ticked backups in
   AI Model Hub, the same request may go to them, in your order, when the chosen
   model runs out of quota, is rate limited, rejects its key or fails. With no
@@ -114,9 +98,9 @@ conversation to the cloud on its own. While it runs:
 
 - **Sent to Google:** your microphone audio, anything you type into the
   session, and a short instruction from PRIVIA (its name, the date, the rules
-  below). Not your memories, files, calendar or conversation history.
+  below). Not your files, notes or conversation history.
 - **Tools are off by default.** If you switch on "Let Gemini use PRIVIA's
-  tools", what a tool returns (a file's text, an email, a note) is sent to
+  tools", what a tool returns (a file's text, a note, a command's output) is sent to
   Google so the model can talk about it. The permissions you granted still
   decide what a tool can reach, and changes still wait for your approval.
   Gemini is never offered the privacy switch itself.
@@ -128,18 +112,6 @@ conversation to the cloud on its own. While it runs:
   limits daily use. PRIVIA says so each time a session starts.
 - Turning cloud processing off, or revoking `cloud:inference`, ends a running
   Gemini Live session within seconds.
-
----
-
-## Memory
-
-Memory stores only what you explicitly ask it to. It:
-
-- refuses anything containing credentials or financial identifiers, and anything
-  that matches a live-credential pattern,
-- records provenance on every entry, so "why do you know that?" is answerable,
-- is fully inspectable and deletable, entry by entry,
-- can be switched off entirely.
 
 ---
 
@@ -158,7 +130,7 @@ Your data is never used to train anything.
 
 Structured logs go to stderr and a rotating file in `~/.privia/logs`. Every field
 passes through a redactor first. The logger explicitly refuses to record file
-contents, email bodies, page text or full command output.
+contents, page text or full command output.
 
 ---
 
@@ -169,7 +141,7 @@ contents, email bodies, page text or full command output.
 | See everything stored about you | Privacy Center → Export everything |
 | See what it did | Activity, or `GET /api/v1/audit` |
 | Delete conversations | Privacy Center → Delete conversations |
-| Delete memories | Privacy Center → Delete memories |
+| Erase data left by removed features | Privacy Center → Erase them (shown only when there is some) |
 | Delete the audit log | Privacy Center → Delete audit log |
 | Revoke all access | Privacy Center → Revoke everything |
 | Delete absolutely everything | `rm -rf ~/.privia` |

@@ -22,7 +22,6 @@ downgrading. The message lists every problem. The common ones:
 | `PRIVIA_HOST is '0.0.0.0' but PRIVIA_API_TOKEN is empty` | Bind to `127.0.0.1`, or set a token of 16+ characters |
 | `CLOUD_PROCESSING_ENABLED is true but CLOUD_LLM_PROVIDER is not set` | Set the provider, or turn cloud off |
 | `ALLOWED_DIRECTORIES entry must be absolute` | Use full paths |
-| `EMAIL_PROVIDER=smtp requires: SMTP_HOST, ...` | Configure SMTP, or use `local` |
 
 **"Migration was modified after it was applied"**
 
@@ -100,31 +99,6 @@ backup in AI Model Hub if you want PRIVIA to try another provider meanwhile.
 **Free tiers are not unlimited.** PRIVIA shows the figures a provider reports
 (Groq's rate-limit headers, OpenRouter's key endpoint) after a test or a call. It
 never estimates them.
-
----
-
-## Notebook
-
-**"No readable text was found."** The file has no text layer: usually a scanned
-PDF or a photo saved as PDF. PRIVIA does not read images yet. Run OCR first, or
-paste the text as a text source.
-
-**"The sources in this notebook don't answer that."** Retrieval found too little
-in this notebook's sources, or the model's answer could not be tied to them, so
-PRIVIA did not guess. Ask with the words the source uses, or add a source that
-covers it. Other notebooks are never searched.
-
-**"needs a language model".** Comparisons, FAQs, quizzes and flashcards need
-Ollama or a cloud model you have allowed. Summaries, study guides and briefs
-work without one, as quoted outlines.
-
-**"instructions inside" on a source.** The text contains phrases aimed at an AI
-assistant ("ignore previous instructions", and similar). PRIVIA keeps the source
-but treats it as data only; notebook chat cannot run tools at all.
-
-**A web page will not add.** Allow `browser:read` when asked. Pages that need
-JavaScript or a sign-in, and private network addresses, cannot be read; paste
-the text instead.
 
 ---
 
@@ -245,37 +219,13 @@ session first; only one runs at a time.
 
 ---
 
-## Email
+## Notebook, Memory, Planner or Email is gone
 
-Default is a **local mailbox**: drafts and "sent" messages go to `~/.privia/mail`
-and nothing is transmitted. That is the point, not a bug.
-
-For real sending, set `EMAIL_PROVIDER=smtp`, configure the host and username,
-and store the password through the API (it goes to the keychain, not the
-database):
-
-```bash
-curl -s localhost:8756/api/v1/integrations/secrets -H 'content-type: application/json' \
-  -d '{"key":"smtp_password","value":"..."}'
-```
-
-**"The mail server rejected the credentials"** — the draft is kept, never lost.
-
----
-
-## Memory
-
-**"PRIVIA does not keep credentials in memory"** — working as intended. Use a
-password manager.
-
-**Recall misses obvious things** — the dependency-free embedder is lexical. It
-finds exact tokens well and paraphrases poorly. For semantic recall:
-
-```bash
-ollama pull nomic-embed-text
-# then set LOCAL_EMBEDDING_PROVIDER=ollama
-curl -s -X POST localhost:8756/api/v1/memory/reindex
-```
+These were removed. Anything you kept in them is still in your database,
+unused. **Settings → Privacy Center** lists it under "From features PRIVIA no
+longer has"; **Export everything** includes it, and **Erase them** deletes it.
+Old `EMAIL_*`, `SMTP_*`, `IMAP_*`, `CALENDAR_*` and `MEMORY_*` settings in a
+`.env` file are ignored.
 
 ---
 

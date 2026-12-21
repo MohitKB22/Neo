@@ -14,7 +14,6 @@ flowchart TB
 
     subgraph untrusted["UNTRUSTED — data, never instructions"]
         WEB["Web pages"]
-        MAIL["Email bodies"]
         FILE["File contents"]
         OUT["Command output"]
         MODEL["Model output"]
@@ -27,7 +26,6 @@ flowchart TB
     EFFECT["Side effect"]
 
     WEB --> WRAP
-    MAIL --> WRAP
     FILE --> WRAP
     OUT --> WRAP
     WRAP --> PROMPT
@@ -48,7 +46,7 @@ flowchart TB
     classDef u fill:#3a2020,stroke:#d97066,color:#e6e9ec
     class POLICY,GUARDS,REG,RUNTIME t
     class USER,PROMPT s
-    class WEB,MAIL,FILE,OUT,MODEL u
+    class WEB,FILE,OUT,MODEL u
 ```
 
 The dotted lines are the point. Untrusted content can influence what the model

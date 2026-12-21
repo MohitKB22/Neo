@@ -19,12 +19,11 @@ from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import suppress
 from typing import Any
 
-from privia_llm.base import ChatMessage, GenerationOptions, LLMProvider
+from privia_llm.base import GenerationOptions, LLMProvider
 from privia_llm.providers.heuristic import compose_response
 from privia_llm.router import LLMRouter
 from privia_llm.rules import build_plan as rule_plan
 from privia_llm.rules import classify as rule_classify
-from privia_memory.service import MemoryService
 from privia_security.injection import scan_user_input, wrap_untrusted
 from privia_shared.agent import (
     AgentRun,
@@ -59,7 +58,6 @@ from .prompts import (
     PLAN_SCHEMA,
     classify_prompt,
     history_messages,
-    memory_block,
     plan_prompt,
     respond_prompt,
 )
@@ -67,6 +65,8 @@ from .references import ReferenceError, has_reference, resolve_arguments
 from .verification import verify
 
 MAX_PLAN_STEPS = 6
+#: Conversation turns carried into each request.
+CONTEXT_TURNS = 12
 MAX_INPUT_CHARS = 16_000
 
 #: Receives progress events while a run is in flight (status, tool, token).
@@ -81,14 +81,12 @@ class Agent:
         router: LLMRouter,
         runtime: ToolRuntime,
         repositories: Repositories,
-        memory: MemoryService,
         *,
         logger: Any = None,
     ) -> None:
         self.router = router
         self.runtime = runtime
         self.repositories = repositories
-        self.memory = memory
         self.logger = logger
 
     # -----------------------------------------------------------------------
@@ -138,9 +136,8 @@ class Agent:
                 if injection.flags:
                     record.detail = f"input flags: {', '.join(injection.flags)}"
                 cleaned = injection.sanitized_text or cleaned
-                context = await self.memory.build_context(ctx.session_id, cleaned)
+                context = await self._context(ctx.session_id)
                 context["workspace_root"] = _first_root(ctx)
-                context["last_draft_id"] = self._last_draft_id(ctx)
 
             # The run row must exist before any tool call is recorded: tool_calls
             # carries a foreign key into runs. Saving a skeleton here also means a
@@ -373,7 +370,7 @@ class Agent:
         baseline = rule_classify(text)
         try:
             payload = await provider.structured_output(
-                classify_prompt(text, {"memory_enabled": context.get("memory_enabled", True)}),
+                classify_prompt(text),
                 CLASSIFY_SCHEMA,
                 GenerationOptions(temperature=0.0, max_tokens=400),
             )
@@ -424,7 +421,6 @@ class Agent:
                 {"type": e.type, "value": e.normalized or e.value} for e in classification.entities
             ],
             "workspace_root": context.get("workspace_root", ""),
-            "last_draft_id": context.get("last_draft_id"),
             "allowed_directories": context.get("allowed_directories", []),
         }
         try:
@@ -561,9 +557,6 @@ class Agent:
                 untrusted.append(wrap_untrusted(result.data["text"], source=result.tool_name))
 
         messages = respond_prompt(text, payload, untrusted_blocks=untrusted)
-        memories = memory_block(context.get("memories", []))
-        if memories:
-            messages.insert(1, ChatMessage("system", memories))
         for message in reversed(history_messages(context.get("history", []))[:-1]):
             messages.insert(1, message)
         options = GenerationOptions(temperature=0.3, max_tokens=1200)
@@ -690,9 +683,17 @@ class Agent:
             self._persist(failed, ctx)
         return failed
 
-    def _last_draft_id(self, ctx: ToolContext) -> str | None:
-        drafts = self.repositories.drafts.list("draft", 1)
-        return drafts[0].id if drafts else None
+    async def _context(self, session_id: str) -> dict[str, Any]:
+        """The conversation so far: the last few user and assistant turns."""
+        history = await asyncio.to_thread(
+            self.repositories.messages.history, session_id, CONTEXT_TURNS
+        )
+        roles = (MessageRole.USER.value, MessageRole.ASSISTANT.value)
+        return {
+            "history": [
+                {"role": m["role"], "content": m["content"]} for m in history if m["role"] in roles
+            ]
+        }
 
     @staticmethod
     def _append_verification_notice(response: str, verification: Any) -> str:

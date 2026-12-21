@@ -78,11 +78,9 @@ def settings(tmp_path: Path, workspace: Path) -> Settings:
         database_url=f"sqlite:///{tmp_path}/privia-test.db",
         allowed_directories=str(workspace),
         terminal_workspace_roots=str(workspace),
-        calendar_ics_dir=str(tmp_path / "calendar"),
         local_llm_provider="heuristic",
         stt_provider="disabled",
         tts_provider="disabled",
-        email_provider="local",
         rate_limit_per_minute=10_000,
     )
 

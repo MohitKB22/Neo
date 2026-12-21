@@ -20,15 +20,10 @@ from privia_storage.repositories import Repositories
 
 from .base import (
     BrowserProvider,
-    CalendarProvider,
-    EmailProvider,
     Provider,
 )
 from .browser.http import HttpBrowserProvider, MockBrowserProvider
-from .calendar.ics import IcsCalendarProvider, MockCalendarProvider
 from .desktop import DesktopLauncher, RecordingLauncher
-from .email.local import LocalEmailProvider, MockEmailProvider
-from .email.smtp import SmtpEmailProvider
 from .files.local import LocalFilesystemProvider
 from .notes.local import LocalNotesProvider
 from .terminal.local import LocalTerminalProvider
@@ -42,8 +37,6 @@ class ProviderSet:
     notes: LocalNotesProvider
     terminal: LocalTerminalProvider
     browser: BrowserProvider
-    calendar: CalendarProvider
-    email: EmailProvider
     path_guard: PathGuard
     command_guard: CommandGuard
     url_guard: UrlGuard
@@ -52,7 +45,7 @@ class ProviderSet:
     desktop: DesktopLauncher
 
     def all(self) -> tuple[Provider, ...]:
-        return (self.files, self.notes, self.terminal, self.browser, self.calendar, self.email)
+        return (self.files, self.notes, self.terminal, self.browser)
 
     async def health(self) -> list[IntegrationInfo]:
         results = await asyncio.gather(
@@ -110,38 +103,6 @@ def build_providers(
             max_bytes=settings.max_page_bytes,
         )
 
-    calendar: CalendarProvider
-    if settings.calendar_provider == "mock":
-        calendar = MockCalendarProvider()
-    else:
-        calendar = IcsCalendarProvider(settings.calendar_dir)
-
-    email: EmailProvider
-    if settings.email_provider == "mock":
-        email = MockEmailProvider(repositories.drafts)
-    elif settings.email_provider == "smtp":
-        email = SmtpEmailProvider(
-            repositories.drafts,
-            settings.email_store_dir,
-            smtp_host=settings.smtp_host,
-            smtp_port=settings.smtp_port,
-            smtp_username=settings.smtp_username,
-            smtp_password=secrets.get("smtp_password", settings.smtp_password) or "",
-            use_starttls=settings.smtp_starttls,
-            imap_host=settings.imap_host,
-            imap_port=settings.imap_port,
-            imap_username=settings.imap_username,
-            imap_password=secrets.get("imap_password", settings.imap_password) or "",
-            from_address=settings.email_from or settings.smtp_username,
-            timeout_seconds=settings.http_timeout_seconds * 2,
-        )
-    else:
-        email = LocalEmailProvider(
-            repositories.drafts,
-            settings.email_store_dir,
-            from_address=settings.email_from or "me@localhost",
-        )
-
     desktop: DesktopLauncher = RecordingLauncher() if offline else DesktopLauncher()
 
     return ProviderSet(
@@ -149,8 +110,6 @@ def build_providers(
         notes=notes,
         terminal=terminal,
         browser=browser,
-        calendar=calendar,
-        email=email,
         path_guard=path_guard,
         command_guard=command_guard,
         url_guard=url_guard,

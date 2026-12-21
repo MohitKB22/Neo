@@ -16,7 +16,7 @@ VENV ?= .venv
 BIN := $(VENV)/bin
 UI := apps/desktop
 
-PKG_PATHS := packages/shared-types:packages/security:packages/storage:packages/observability:packages/memory:packages/tool-runtime:packages/agent-core:packages/notebook:services/llm:services/embeddings:services/speech:services/integrations:apps/api
+PKG_PATHS := packages/shared-types:packages/security:packages/storage:packages/observability:packages/tool-runtime:packages/agent-core:services/llm:services/speech:services/integrations:apps/api
 export PYTHONPATH := $(PKG_PATHS)
 
 help: ## Show this help

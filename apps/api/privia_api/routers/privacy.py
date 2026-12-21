@@ -20,7 +20,6 @@ router = APIRouter(prefix="/api/v1/privacy", tags=["privacy"])
 
 class PrivacyUpdate(BaseModel):
     cloud_processing: bool | None = None
-    memory_enabled: bool | None = None
     telemetry_enabled: bool | None = None
     cloud_consent: bool | None = None
     data_retention_days: int | None = None
@@ -43,11 +42,9 @@ async def state(container: ContainerDep) -> PrivacyState:
         cloud_provider=container.router.registry.cloud_provider_id or None,
         cloud_consent_given=bool(overrides.get("cloud_consent", False)),
         current_llm=local,
-        current_embedding_model=container.embedder.model,
         stt_available=stt.status.value == "ready",
         tts_available=tts.status.value == "ready",
         telemetry_enabled=settings.telemetry_enabled,
-        memory_enabled=settings.memory_enabled,
         data_leaving_device=container.router.data_leaves_device(),
         data_retention_days=overrides.get("data_retention_days"),
         allowed_directories=tuple(str(p) for p in container.providers.path_guard.roots),
@@ -64,6 +61,7 @@ async def state(container: ContainerDep) -> PrivacyState:
         ),
         recent_activity=tuple(recent),
         database_path=str(settings.database_path or ":memory:"),
+        retired_data=container.repositories.retired.counts(),
     )
 
 
@@ -90,7 +88,6 @@ async def update(
         container.router.invalidate_health()
 
     for field, key in (
-        (body.memory_enabled, "memory_enabled"),
         (body.telemetry_enabled, "telemetry_enabled"),
         (body.cloud_consent, "cloud_consent"),
     ):
@@ -125,10 +122,10 @@ async def export(container: ContainerDep, request_id: RequestIdDep) -> dict[str,
             for session in repositories.sessions.list(limit=1000)
             for m in repositories.messages.history(session["id"], limit=1000)
         ],
-        "memories": [m.model_dump(mode="json") for m in repositories.memories.list(limit=10_000)],
         "notes": [n.model_dump(mode="json") for n in repositories.notes.list(limit=10_000)],
-        "notebooks": repositories.notebooks.export(),
-        "drafts": [d.model_dump(mode="json") for d in repositories.drafts.list(limit=10_000)],
+        # Memories, email drafts and notebooks from before those features were
+        # removed. Nothing else reads them; they stay until erased.
+        "retired_features": repositories.retired.export(),
         "runs": repositories.runs.recent(limit=1000),
         "audit": [e.model_dump(mode="json") for e in repositories.audit.query(limit=10_000)],
         "settings": repositories.settings.all(),
@@ -153,10 +150,10 @@ async def purge(
     request_id: RequestIdDep,
     # Every category is opt-in: a request that names none deletes nothing.
     conversations: bool = Query(default=False),
-    memories: bool = Query(default=False),
     audit_log: bool = Query(default=False),
-    notebooks: bool = Query(default=False),
-    keep_pinned: bool = Query(default=True),
+    retired: bool = Query(
+        default=False, description="Memories, email drafts and notebooks from removed features"
+    ),
 ) -> dict[str, Any]:
     """Erase local data. Each category is opt-in so nothing goes by accident."""
     repositories = container.repositories
@@ -164,10 +161,9 @@ async def purge(
     if conversations:
         removed["runs"] = repositories.runs.delete_all()
         removed["sessions"] = repositories.sessions.delete_all()
-    if memories:
-        removed["memories"] = await container.memory.forget_all(keep_pinned=keep_pinned)
-    if notebooks:
-        removed["notebooks"] = repositories.notebooks.purge()
+    if retired:
+        for kind, count in repositories.retired.purge().items():
+            removed[kind] = count
     if audit_log:
         removed["audit_events"] = repositories.audit.delete_all()
     container.audit.record(AuditAction.DATA_PURGED, request_id=request_id, detail=removed)

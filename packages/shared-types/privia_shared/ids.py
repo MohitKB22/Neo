@@ -84,24 +84,12 @@ def tool_call_id() -> str:
     return new_id("tc")
 
 
-def memory_id() -> str:
-    return new_id("mem")
-
-
 def note_id() -> str:
     return new_id("note")
 
 
-def event_id() -> str:
-    return new_id("evt")
-
-
 def audit_id() -> str:
     return new_id("aud")
-
-
-def draft_id() -> str:
-    return new_id("draft")
 
 
 def utcnow() -> datetime:

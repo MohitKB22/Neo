@@ -6,14 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from privia_shared.domain import AuditEvent, EmailAddress
-from privia_shared.enums import MemoryKind, MessageRole, PermissionGrantState, Scope
+from privia_shared.domain import AuditEvent
+from privia_shared.enums import MessageRole, PermissionGrantState, Scope
 from privia_shared.errors import ConfigurationError, NotFoundError
 from privia_shared.ids import audit_id, utcnow
 from privia_shared.permissions import PermissionGrant
 from privia_storage.engine import Database, json_dumps, json_loads
 from privia_storage.migrator import current_version, discover, migrate, reset
-from privia_storage.repositories import Repositories, pack_vector, unpack_vector
+from privia_storage.repositories import Repositories
 
 
 def test_migrations_are_ordered_and_unique() -> None:
@@ -172,35 +172,77 @@ def test_permission_upsert_is_idempotent(repositories: Repositories) -> None:
     assert files_read[0].resources == ("/a", "/b")
 
 
-def test_memory_vector_round_trip(repositories: Repositories) -> None:
-    record = repositories.memories.add(MemoryKind.FACT, "Likes espresso")
-    vector = [0.1, -0.25, 0.5]
-    repositories.memories.set_vector(record.id, "test-model", vector)
-    stored = repositories.memories.all_vectors("test-model")
-    assert stored[0][0] == record.id
-    assert stored[0][1] == pytest.approx(vector, abs=1e-6)
+# --- data left by removed features (memory, email drafts, notebooks) --------
+
+NOW = "2026-12-01T00:00:00+00:00"
 
 
-def test_vector_packing_round_trip() -> None:
-    values = [0.0, 1.0, -1.0, 0.333]
-    assert unpack_vector(pack_vector(values)) == pytest.approx(values, abs=1e-6)
-
-
-def test_memory_text_search_escapes_like_wildcards(repositories: Repositories) -> None:
-    repositories.memories.add(MemoryKind.FACT, "100% complete")
-    repositories.memories.add(MemoryKind.FACT, "unrelated")
-    assert len(repositories.memories.search_text("100%")) == 1
-
-
-def test_email_draft_lifecycle(repositories: Repositories) -> None:
-    draft = repositories.drafts.create(
-        [EmailAddress(address="a@b.com", name="A")], "Subject", "Body"
+def _seed_retired(database: Database) -> None:
+    database.execute(
+        "INSERT INTO memories (id, kind, content, created_at, updated_at) "
+        "VALUES ('mem_1', 'fact', 'Likes espresso', :now, :now)",
+        {"now": NOW},
     )
-    assert draft.status == "draft"
-    repositories.drafts.mark_sent(draft.id)
-    assert repositories.drafts.get(draft.id).status == "sent"
-    repositories.drafts.mark_failed(draft.id)
-    assert repositories.drafts.get(draft.id).status == "failed"
+    database.execute(
+        "INSERT INTO memory_vectors (memory_id, model, dim, vector_blob, created_at) "
+        "VALUES ('mem_1', 'm', 1, :blob, :now)",
+        {"blob": b"\x00\x00\x80?", "now": NOW},
+    )
+    database.execute(
+        "INSERT INTO email_drafts (id, subject, body, created_at, updated_at) "
+        "VALUES ('draft_1', 'Q3', 'Body', :now, :now)",
+        {"now": NOW},
+    )
+    database.execute(
+        "INSERT INTO notebooks (id, title, created_at, updated_at) "
+        "VALUES ('nb_1', 'Research', :now, :now)",
+        {"now": NOW},
+    )
+
+
+def test_retired_data_is_counted_only_when_present(
+    repositories: Repositories, database: Database
+) -> None:
+    assert repositories.retired.counts() == {}
+    _seed_retired(database)
+    assert repositories.retired.counts() == {"memories": 1, "email_drafts": 1, "notebooks": 1}
+
+
+def test_retired_data_exports_without_vectors(
+    repositories: Repositories, database: Database
+) -> None:
+    _seed_retired(database)
+    exported = repositories.retired.export()
+    assert exported["memories"][0]["content"] == "Likes espresso"
+    assert exported["email_drafts"][0]["subject"] == "Q3"
+    assert exported["notebooks"][0]["title"] == "Research"
+    assert "memory_vectors" not in exported
+    assert not any(
+        isinstance(v, bytes) for rows in exported.values() for r in rows for v in r.values()
+    )
+
+
+def test_retired_data_purge_erases_everything(
+    repositories: Repositories, database: Database
+) -> None:
+    _seed_retired(database)
+    assert repositories.retired.purge() == {"memories": 1, "email_drafts": 1, "notebooks": 1}
+    assert repositories.retired.counts() == {}
+    assert database.scalar("SELECT COUNT(*) FROM memory_vectors") == 0
+
+
+def test_grants_for_removed_scopes_are_not_loaded(
+    repositories: Repositories, database: Database
+) -> None:
+    database.execute(
+        "INSERT INTO permissions (id, scope, state, created_at, updated_at) "
+        "VALUES ('perm_old', 'email:send', 'granted', :now, :now)",
+        {"now": NOW},
+    )
+    repositories.permissions.upsert(
+        PermissionGrant(scope=Scope.NOTES_READ, state=PermissionGrantState.GRANTED)
+    )
+    assert [g.scope for g in repositories.permissions.list()] == [Scope.NOTES_READ]
 
 
 def test_audit_query_filters(repositories: Repositories) -> None:

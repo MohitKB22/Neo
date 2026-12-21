@@ -14,12 +14,9 @@ from pathlib import Path
 from typing import Any
 
 from privia_agent.orchestrator import Agent
-from privia_embeddings import Embedder, build_embedder
 from privia_integrations.registry import ProviderSet, build_providers
 from privia_llm.registry import ProviderRegistry
 from privia_llm.router import LLMRouter
-from privia_memory.service import MemoryService
-from privia_notebook import NotebookService, Retriever
 from privia_observability.logging import StructuredLogger, configure_logging, get_logger
 from privia_observability.metrics import Metrics, get_metrics
 from privia_security.audit import AuditLogger, DatabaseAuditSink, InMemoryAuditSink
@@ -52,10 +49,7 @@ class Container:
     registry: ToolRegistry
     runtime: ToolRuntime
     router: LLMRouter
-    memory: MemoryService
-    embedder: Embedder
     agent: Agent
-    notebooks: NotebookService
     stt: SttProvider
     tts: TtsProvider
     secrets: SecretStore
@@ -74,7 +68,6 @@ class Container:
         self.repositories.users.ensure_default()
         self.load_permissions()
         self.apply_setting_overrides()
-        await self.memory.reindex(limit=200)
         self.logger.info(
             "startup.complete",
             tools=len(self.registry),
@@ -87,7 +80,6 @@ class Container:
         try:
             await self.router.close()
             await self.stt.close()
-            await self.embedder.close()
         finally:
             self.database.dispose()
         self.logger.info("shutdown.complete")
@@ -109,7 +101,7 @@ class Container:
     def apply_setting_overrides(self) -> None:
         """Runtime settings the user changed in the UI beat the environment."""
         overrides = self.repositories.settings.all()
-        for key in ("cloud_processing_enabled", "memory_enabled", "telemetry_enabled"):
+        for key in ("cloud_processing_enabled", "telemetry_enabled"):
             if key in overrides:
                 object.__setattr__(self.settings, key, bool(overrides[key]))
         model = overrides.get("local_llm_model")
@@ -207,19 +199,7 @@ def build_container(
     # returned to the frontend.
     model_registry = ProviderRegistry(settings, providers.secrets, repositories.settings)
     router = LLMRouter(settings, permissions, registry=model_registry)
-    embedder = build_embedder(settings)
-    memory = MemoryService(repositories.memories, repositories.messages, embedder, settings)
-    agent = Agent(router, runtime, repositories, memory, logger=logger.bind("agent"))
-    notebooks = NotebookService(
-        repositories.notebooks,
-        Retriever(repositories.notebooks, embedder),
-        router,
-        permissions=permissions,
-        audit=audit,
-        browser=providers.browser,
-        path_guard=providers.path_guard,
-        max_upload_bytes=settings.max_upload_bytes,
-    )
+    agent = Agent(router, runtime, repositories, logger=logger.bind("agent"))
 
     container = Container(
         settings=settings,
@@ -231,10 +211,7 @@ def build_container(
         registry=registry,
         runtime=runtime,
         router=router,
-        memory=memory,
-        embedder=embedder,
         agent=agent,
-        notebooks=notebooks,
         stt=build_stt(settings),
         tts=build_tts(settings),
         secrets=providers.secrets,
@@ -260,6 +237,5 @@ def build_tool_context(container: Container, session_id: str, request_id: str, *
         rate_limiter=container.rate_limiter,
         session_id=session_id,
         request_id=request_id,
-        scratch={"memory_service": container.memory},
         **extra,
     )

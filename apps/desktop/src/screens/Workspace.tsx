@@ -33,7 +33,7 @@ import { Chip, Dot, Icon, Logo, Spinner, Toggle } from '@/components/primitives'
 
 const SUGGESTIONS = [
   { title: 'Summarize a document', prompt: 'Find the project report and summarize it' },
-  { title: 'Plan my day', prompt: 'What is on my calendar today?' },
+  { title: "Today's news", prompt: "What's the latest in tech news today?" },
   { title: 'Capture a note', prompt: 'Create a note called interview preparation' },
   { title: 'Review access', prompt: 'What files did you access in this session?' },
 ];
@@ -802,25 +802,7 @@ function ModelPicker({
 function ContextControls({ speak, onSpeak }: { speak: boolean; onSpeak: (next: boolean) => void }) {
   const status = statusStore.useStore((state) => state.status);
   const [open, setOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const memoryOn = status?.privacy.memory_enabled ?? true;
   const ttsReady = status?.speech.tts.status === 'ready';
-
-  const setMemory = async (next: boolean) => {
-    setSaving(true);
-    try {
-      await api.setPrivacy({ memory_enabled: next });
-      await refreshStatus();
-    } catch (caught) {
-      pushToast({
-        kind: 'error',
-        title: 'Could not change memory',
-        detail: (caught as Error).message,
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
 
   return (
     <div className="relative">
@@ -830,8 +812,8 @@ function ContextControls({ speak, onSpeak }: { speak: boolean; onSpeak: (next: b
         aria-expanded={open}
         className="flex h-7 items-center gap-1.5 rounded-lg px-2 text-xs text-graphite-400 hover:bg-graphite-850 hover:text-graphite-200"
       >
-        <Icon name="brain" className="h-3.5 w-3.5" />
-        Memory {memoryOn ? 'on' : 'off'}
+        <Icon name="mic" className="h-3.5 w-3.5" />
+        Replies {speak && ttsReady ? 'spoken' : 'silent'}
       </button>
       {open ? (
         <>
@@ -843,13 +825,6 @@ function ContextControls({ speak, onSpeak }: { speak: boolean; onSpeak: (next: b
           />
           <div className="panel-raised absolute left-0 top-9 z-30 w-80 animate-fade-in px-4 py-1">
             <Toggle
-              checked={memoryOn}
-              disabled={saving}
-              onChange={(next) => void setMemory(next)}
-              label="Use personal memory"
-              description="PRIVIA recalls saved facts and recent turns to answer. Nothing is stored silently, and credentials are never stored."
-            />
-            <Toggle
               checked={speak}
               disabled={!ttsReady}
               onChange={onSpeak}
@@ -860,14 +835,6 @@ function ContextControls({ speak, onSpeak }: { speak: boolean; onSpeak: (next: b
                   : 'Local text-to-speech is not installed.'
               }
             />
-            <button
-              type="button"
-              className="btn-quiet mb-2 w-full justify-start px-0 text-xs"
-              onClick={() => navigate('memory')}
-            >
-              Manage memories
-              <Icon name="arrowRight" className="h-3.5 w-3.5" />
-            </button>
           </div>
         </>
       ) : null}

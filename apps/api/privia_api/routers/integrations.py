@@ -14,9 +14,7 @@ from ..deps import ContainerDep, RequestIdDep
 router = APIRouter(prefix="/api/v1/integrations", tags=["integrations"])
 
 #: Secrets the UI is allowed to set. Anything else is refused.
-ALLOWED_SECRET_KEYS = frozenset(
-    {"smtp_password", "imap_password", "openai_api_key", "anthropic_api_key"}
-)
+ALLOWED_SECRET_KEYS = frozenset({"openai_api_key", "anthropic_api_key"})
 #: Model-provider keys set here go to the same place as AI Model Hub keys, so
 #: there is one key per provider and the router actually uses it.
 _MODEL_KEYS = {"openai_api_key": "openai", "anthropic_api_key": "anthropic"}

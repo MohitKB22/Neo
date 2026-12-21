@@ -6,7 +6,7 @@ stateDiagram-v2
 
     INPUT: INPUT
     INPUT: normalise · scan for escalation
-    INPUT: assemble history + memories
+    INPUT: assemble the last 12 turns
 
     CLASSIFY: CLASSIFY
     CLASSIFY: rule engine first

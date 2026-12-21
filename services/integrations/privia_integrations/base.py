@@ -16,16 +16,9 @@ subclasses; nothing vendor-specific escapes this layer.
 from __future__ import annotations
 
 import abc
-from collections.abc import Sequence
-from datetime import datetime
 from typing import Any
 
 from privia_shared.domain import (
-    CalendarEvent,
-    EmailAddress,
-    EmailAttachment,
-    EmailDraft,
-    EmailMessage,
     IntegrationInfo,
     PageContent,
     SearchResult,
@@ -95,92 +88,6 @@ class FilesystemProvider(Provider):
 
 class NotesProvider(Provider):
     family = "notes"
-
-
-class CalendarProvider(Provider):
-    """Calendar operations.
-
-    Declaring the methods here is not decoration: it is what makes "swap the
-    provider and nothing upstream changes" a checked claim rather than a hope.
-    A new adapter that forgets ``cancel_event`` fails type checking instead of
-    failing at the moment a user tries to cancel a meeting.
-    """
-
-    family = "calendar"
-
-    @abc.abstractmethod
-    async def list_events(
-        self,
-        *,
-        start: datetime | None = None,
-        end: datetime | None = None,
-        include_cancelled: bool = False,
-        limit: int = 100,
-    ) -> list[CalendarEvent]: ...
-
-    @abc.abstractmethod
-    async def search_events(self, query: str, limit: int = 25) -> list[CalendarEvent]: ...
-
-    @abc.abstractmethod
-    async def get_event(self, event_uid: str) -> CalendarEvent: ...
-
-    @abc.abstractmethod
-    async def create_event(self, event: CalendarEvent) -> CalendarEvent: ...
-
-    @abc.abstractmethod
-    async def update_event(self, event_uid: str, **changes: Any) -> CalendarEvent: ...
-
-    @abc.abstractmethod
-    async def cancel_event(self, event_uid: str, *, delete: bool = False) -> CalendarEvent: ...
-
-
-class EmailProvider(Provider):
-    """Email operations.
-
-    Note the shape of this interface: ``send`` takes a stored :class:`EmailDraft`,
-    never a subject and body. The bytes the user approved in the preview are the
-    bytes that go out, and no adapter can be written that does otherwise.
-    """
-
-    family = "email"
-
-    @abc.abstractmethod
-    async def draft(
-        self,
-        to: Sequence[EmailAddress],
-        subject: str,
-        body: str,
-        *,
-        cc: Sequence[EmailAddress] = (),
-        bcc: Sequence[EmailAddress] = (),
-        in_reply_to: str | None = None,
-        attachments: Sequence[EmailAttachment] = (),
-    ) -> EmailDraft: ...
-
-    @abc.abstractmethod
-    async def get_draft(self, draft_id: str) -> EmailDraft: ...
-
-    @abc.abstractmethod
-    async def list_drafts(self, limit: int = 50) -> list[EmailDraft]: ...
-
-    @abc.abstractmethod
-    async def update_draft(
-        self, draft_id: str, *, subject: str | None = None, body: str | None = None
-    ) -> EmailDraft: ...
-
-    @abc.abstractmethod
-    async def discard_draft(self, draft_id: str) -> bool: ...
-
-    @abc.abstractmethod
-    async def search(
-        self, query: str, *, limit: int = 25, folder: str = "INBOX"
-    ) -> list[EmailMessage]: ...
-
-    @abc.abstractmethod
-    async def read(self, message_id: str, folder: str = "INBOX") -> EmailMessage: ...
-
-    @abc.abstractmethod
-    async def send(self, draft: EmailDraft) -> EmailMessage: ...
 
 
 class BrowserProvider(Provider):

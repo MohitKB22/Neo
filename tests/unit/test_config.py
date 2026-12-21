@@ -72,17 +72,20 @@ def test_relative_allowed_directory_is_rejected() -> None:
         Settings(_env_file=None, allowed_directories="documents").validate_startup()
 
 
-def test_smtp_requires_credentials() -> None:
-    with pytest.raises(ConfigurationError) as caught:
-        Settings(_env_file=None, email_provider="smtp").validate_startup()
-    assert "SMTP_HOST" in " ".join(caught.value.details["problems"])
+def test_settings_of_removed_features_are_ignored() -> None:
+    """Email, calendar and memory were removed (2.1); old .env lines must not break startup."""
+    settings = Settings(
+        _env_file=None, email_provider="smtp", calendar_provider="local", memory_enabled=True
+    )
+    settings.validate_startup()
+    assert not hasattr(settings, "email_provider")
 
 
 def test_secrets_are_redacted_in_dumps() -> None:
-    settings = Settings(_env_file=None, openai_api_key="sk-verysecret", smtp_password="hunter2")
+    settings = Settings(_env_file=None, openai_api_key="sk-verysecret", gemini_api_key="hunter2")
     dumped = settings.redacted()
     assert dumped["openai_api_key"] == "***set***"
-    assert dumped["smtp_password"] == "***set***"
+    assert dumped["gemini_api_key"] == "***set***"
     assert "sk-verysecret" not in str(dumped)
     assert "hunter2" not in str(dumped)
 
@@ -106,7 +109,7 @@ def test_derived_paths(tmp_path: Path) -> None:
     assert settings.logs_dir.name == "logs"
     settings.ensure_directories()
     assert settings.data_dir.is_dir()
-    assert settings.calendar_dir.is_dir()
+    assert settings.logs_dir.is_dir()
 
 
 def test_settings_singleton_is_cached() -> None:

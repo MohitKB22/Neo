@@ -2,6 +2,7 @@ import { MOD_LABEL } from '@/hooks/useHotkeys';
 import { appStore, navigate, SCREEN_TITLES } from '@/lib/store';
 import { statusStore } from '@/lib/status';
 import { Icon, Kbd } from './primitives';
+import { isSettingsScreen } from '@/lib/settings';
 
 /** The thin top bar: page title, where processing happens, and global tools. */
 export function Header() {
@@ -20,7 +21,21 @@ export function Header() {
   return (
     <header className="drag-region relative z-10 flex h-14 shrink-0 items-center gap-4 border-b border-white/[0.06] px-6">
       <h1 className="min-w-0 truncate text-sm font-medium text-graphite-200">
-        {screen === 'home' ? '' : SCREEN_TITLES[screen]}
+        {screen === 'home' ? (
+          ''
+        ) : isSettingsScreen(screen) ? (
+          <>
+            Settings
+            {screen === 'settings' ? null : (
+              <span className="text-graphite-500">
+                <span className="mx-2 text-graphite-600">/</span>
+                {SCREEN_TITLES[screen]}
+              </span>
+            )}
+          </>
+        ) : (
+          SCREEN_TITLES[screen]
+        )}
       </h1>
 
       <div className="ml-auto flex items-center gap-1">

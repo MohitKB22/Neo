@@ -85,7 +85,7 @@ REJECTED_REPLY = "Understood, I have not done it."
 LIVE_EXCLUDED_TOOLS = frozenset({"system.privacy"})
 #: What Gemini Live may use when "Web & news" is on but personal tools are off:
 #: public web lookups and this computer's load. Nothing that reads the person's
-#: files, mail, calendar, notes or memory.
+#: files or notes, and nothing that acts on the computer.
 LIVE_WEB_TOOLS = frozenset(
     {"browser.search", "browser.open_url", "news.headlines", "system.performance"}
 )
@@ -317,7 +317,7 @@ def system_instruction(*, tools: bool, web: bool = False) -> str:
     if web and not tools:
         lines.append(
             "In this session you can look things up on the public web and read the news, "
-            "but you cannot read the user's files, email, calendar or notes, and you cannot "
+            "but you cannot read the user's files or notes, and you cannot "
             "take actions on the computer. If asked, say that personal tools can be "
             "switched on in PRIVIA's Voice screen. If a tool says a permission is missing, "
             "tell the user they can grant it in PRIVIA's Permissions screen."
@@ -333,7 +333,7 @@ def system_instruction(*, tools: bool, web: bool = False) -> str:
         )
     else:
         lines.append(
-            "In this session you cannot read the user's files, email, calendar or notes, "
+            "In this session you cannot read the user's files or notes, "
             "and you cannot take actions. If asked, say that tools are off for Gemini "
             "Live and can be switched on in PRIVIA's Voice screen."
         )

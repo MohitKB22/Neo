@@ -9,13 +9,13 @@ flowchart TB
 
     subgraph api["API — loopback only"]
         MW["Middleware<br/>request id · size limit<br/>auth · rate limit"]
-        R["Routers<br/>chat · tools · permissions<br/>memory · audit · privacy · voice"]
+        R["Routers<br/>chat · tools · permissions<br/>notes · audit · privacy · voice"]
     end
 
     subgraph core["Core"]
         AGENT["Agent<br/>deterministic state graph"]
         RUNTIME["Tool runtime<br/>schema → policy → confirm<br/>→ timeout → retry"]
-        MEM["Memory<br/>short · long · semantic"]
+        HIST["Conversation history<br/>last 12 turns"]
         ROUTER["LLM router<br/>local first, cloud opt-in"]
     end
 
@@ -30,15 +30,13 @@ flowchart TB
     end
 
     subgraph prov["Provider adapters"]
-        F["Files"]; N["Notes"]; C["Calendar"]
-        E["Email"]; B["Browser"]; T["Terminal"]
+        F["Files"]; N["Notes"]
+        B["Browser"]; T["Terminal"]
     end
 
     subgraph local["Your machine"]
         FS[("Filesystem")]
         DB[("SQLite")]
-        ICS[("iCalendar files")]
-        MAIL[("Local mailbox")]
     end
 
     OLLAMA["Ollama<br/>local model"]
@@ -48,7 +46,7 @@ flowchart TB
     UI --> MW --> R --> AGENT
     SHELL -.hosts.-> UI
     AGENT --> RUNTIME
-    AGENT --> MEM
+    AGENT --> HIST
     AGENT --> ROUTER
     RUNTIME --> POL
     RUNTIME --> AUD
@@ -59,11 +57,9 @@ flowchart TB
     B --> URLS --> WEB
     B --> INJ
     N --> DB
-    C --> ICS
-    E --> MAIL
-    MEM --> DB
+    HIST --> DB
     AUD --> DB
-    SEC -.credentials.-> E
+    SEC -.API keys.-> ROUTER
 
     ROUTER --> OLLAMA
     ROUTER -.only when enabled<br/>and permitted.-> CLOUD
@@ -73,5 +69,5 @@ flowchart TB
     classDef neutral fill:#1b1f23,stroke:#3a424a,color:#c9cfd5
     class CLOUD,WEB danger
     class PATHS,CMDS,URLS,INJ,POL,SEC,AUD safe
-    class FS,DB,ICS,MAIL,OLLAMA neutral
+    class FS,DB,OLLAMA neutral
 ```

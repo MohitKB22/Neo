@@ -88,7 +88,7 @@ export function Voice() {
   return (
     <Page
       width="max-w-6xl"
-      intro="Talk to PRIVIA. It listens, answers out loud, and can act for you. Anything that changes your files, calendar or email still waits for your approval on screen."
+      intro="Talk to PRIVIA. It listens, answers out loud, and can act for you. Anything that changes your files or runs a command still waits for your approval on screen."
     >
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-5">
@@ -577,14 +577,14 @@ function GeminiSettings({
             disabled={disabled || prefs.live_tools}
             onChange={(next) => void onSave({ live_web: next })}
             label="Web and news lookups"
-            description="Gemini can search the web and read the latest headlines through PRIVIA, so it answers about current events with sources. It cannot see your files, mail or calendar this way."
+            description="Gemini can search the web and read the latest headlines through PRIVIA, so it answers about current events with sources. It cannot see your files or notes this way."
           />
           <Toggle
             checked={prefs.live_tools}
             disabled={disabled}
             onChange={(next) => void onSave({ live_tools: next })}
             label="Let Gemini use PRIVIA’s tools"
-            description="Files, notes, calendar, email and memory, within the permissions you granted. What a tool returns is sent to Google. Actions still wait for your approval."
+            description="Files, notes, commands and apps, within the permissions you granted. What a tool returns is sent to Google. Actions still wait for your approval."
             tone="caution"
           />
         </div>

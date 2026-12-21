@@ -9,8 +9,8 @@ Checks, in a throwaway data directory:
 2. it refuses ``/api/v1/status`` without the per-launch token and serves it with it,
 3. it created and migrated its SQLite database from the bundled SQL files,
 4. it refuses a foreign ``Host`` header (DNS-rebinding protection),
-5. a Notebook can read a PDF and answer from it with a citation (pypdf and the
-   notebook package were bundled),
+5. a note can be saved and found again by full-text search (SQLite's FTS5 was
+   bundled with the interpreter),
 6. the voice agent's WebSocket opens with the token and refuses without it
    (uvicorn's WebSocket support and the voice packages were bundled),
 7. it exits on its own once its stdin closes, as it does when the shell quits,
@@ -23,7 +23,6 @@ Exit code 0 means every check passed.
 
 from __future__ import annotations
 
-import base64
 import json
 import os
 import secrets
@@ -37,19 +36,6 @@ import urllib.request
 
 START_TIMEOUT = 60.0
 EXIT_TIMEOUT = 15.0
-#: A one-page PDF whose only text is the sentence below.
-SMOKE_PDF = base64.b64decode(
-    "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRp"
-    "Y2EgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL0xlbmd0aCA4NCA+PgpzdHJlYW0KQlQgL0YxIDExIFRmIDcyIDcyMCBU"
-    "ZCAxNCBUTAooUFJJVklBIHNpZGVjYXIgc21va2UgdGVzdDogcHlwZGYgaXMgYnVuZGxlZC4pIFRqIFQqCkVUCmVu"
-    "ZHN0cmVhbQplbmRvYmoKMyAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDQgMCBSIC9NZWRpYUJveCBbMCAw"
-    "IDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDEgMCBSID4+ID4+IC9Db250ZW50cyAyIDAgUiA+"
-    "PgplbmRvYmoKNCAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzMgMCBSXSAvQ291bnQgMSA+PgplbmRvYmoK"
-    "NSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgNCAwIFIgPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAw"
-    "MDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDc5IDAwMDAwIG4gCjAwMDAwMDAyMTMgMDAw"
-    "MDAgbiAKMDAwMDAwMDMzOSAwMDAwMCBuIAowMDAwMDAwMzk2IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAv"
-    "Um9vdCA1IDAgUiA+PgpzdGFydHhyZWYKNDQ1CiUlRU9GCg=="
-)
 
 
 def free_port() -> int:
@@ -88,44 +74,21 @@ def send(port: int, method: str, path: str, token: str, body: bytes, content_typ
         return exc.code, json.loads(exc.read() or b"null")
 
 
-def notebook_check(port: int, token: str) -> str | None:
-    """Read a PDF into a notebook and get a cited answer. None means it worked."""
-    code, notebook = send(
-        port, "POST", "/api/v1/notebooks", token, b'{"title": "Smoke test"}', "application/json"
-    )
-    if code != 200:
-        return f"create notebook -> {code}"
-    boundary = "privia-smoke"
-    form = (
-        (
-            f'--{boundary}\r\nContent-Disposition: form-data; name="file"; '
-            'filename="smoke.pdf"\r\nContent-Type: application/pdf\r\n\r\n'
-        ).encode()
-        + SMOKE_PDF
-        + f"\r\n--{boundary}--\r\n".encode()
-    )
-    path = f"/api/v1/notebooks/{notebook['id']}"
-    code, source = send(
+def notes_check(port: int, token: str) -> str | None:
+    """Save a note and find it by full-text search. None means it worked."""
+    code, note = send(
         port,
         "POST",
-        f"{path}/sources/upload",
+        "/api/v1/notes",
         token,
-        form,
-        f"multipart/form-data; boundary={boundary}",
-    )
-    if code != 200 or (source or {}).get("pages") != 1:
-        return f"PDF upload -> {code}: {source}"
-    code, answer = send(
-        port,
-        "POST",
-        f"{path}/ask",
-        token,
-        b'{"question": "What does the sidecar smoke test say is bundled?"}',
+        b'{"title": "Smoke test", "body": "The sidecar bundles sqlite fts5."}',
         "application/json",
     )
-    message = (answer or {}).get("message") or {}
-    if code != 200 or not message.get("citations"):
-        return f"notebook answer -> {code}: {message.get('content')}"
+    if code != 200:
+        return f"create note -> {code}: {note}"
+    code, found = request(port, "/api/v1/notes?query=fts5", token=token)
+    if code != 200 or not (found or {}).get("count"):
+        return f"note search -> {code}: {found}"
     return None
 
 
@@ -243,9 +206,9 @@ def main(binary: str) -> int:
                     print("ok   foreign Host header refused")
                 else:
                     failures.append(f"foreign Host header -> {code} (expected 403)")
-                problem = notebook_check(port, token)
+                problem = notes_check(port, token)
                 if problem is None:
-                    print("ok   notebook read a PDF and answered with a citation")
+                    print("ok   a note was saved and found by full-text search")
                 else:
                     failures.append(problem)
                 problem = voice_check(port, token)

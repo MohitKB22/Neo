@@ -81,9 +81,6 @@ async def _run(verbose: bool) -> int:
     else:
         _line(OK, "cloud model", cloud.detail)
 
-    embed = await container.embedder.health_check()
-    _line(OK if embed.available else WARN, "embeddings", embed.detail)
-
     for info in await container.providers.health():
         status = {
             "ready": OK,

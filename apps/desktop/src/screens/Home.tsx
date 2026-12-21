@@ -32,7 +32,7 @@ const KIND_ICON: Record<ActivityKind, IconName> = {
 
 const QUICK_ACTIONS: { label: string; icon: IconName; run: () => void }[] = [
   { label: 'AI Workspace', icon: 'chat', run: () => navigate('workspace') },
-  { label: 'Search Memory', icon: 'brain', run: () => navigate('memory') },
+  { label: 'Voice', icon: 'mic', run: () => navigate('voice') },
   { label: 'My Files', icon: 'files', run: () => navigate('files') },
   { label: 'New Note', icon: 'note', run: () => navigate('notes') },
 ];
