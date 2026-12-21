@@ -1,7 +1,7 @@
 /**
  * First-run setup.
  *
- * Nothing is granted by default. This wizard explains what PRIVIA can do, helps
+ * Nothing is granted by default. This wizard explains what Neo can do, helps
  * the user get a local model running, and lets them grant access one item at a
  * time. Every step can be revisited later from Settings and the Privacy Center.
  */
@@ -133,7 +133,7 @@ export function Onboarding() {
             </button>
           ) : (
             <button type="button" className="btn-primary" onClick={() => void finish()}>
-              Open PRIVIA
+              Open Neo
               <Icon name="arrowRight" className="h-4 w-4" />
             </button>
           )}
@@ -157,7 +157,7 @@ function Welcome() {
     <>
       <Logo className="mb-6 h-12 w-12" />
       <Heading
-        title="Welcome to PRIVIA"
+        title="Welcome to Neo"
         text="Your space. Your intelligence. A personal AI assistant that works for you, on your own computer."
       />
       <ul className="space-y-3">
@@ -215,7 +215,7 @@ function SystemCheck() {
     <>
       <Heading
         title="Checking your system"
-        text="PRIVIA needs no account and no internet connection for local use. Here is what it found."
+        text="Neo needs no account and no internet connection for local use. Here is what it found."
       />
       <ul className="panel divide-y divide-graphite-800 px-4">
         <Check
@@ -294,7 +294,7 @@ function LocalModel() {
     <>
       <Heading
         title="Your local model"
-        text="PRIVIA uses Ollama to run AI models on your own hardware. It is free, and nothing you type leaves this computer."
+        text="Neo uses Ollama to run AI models on your own hardware. It is free, and nothing you type leaves this computer."
       />
       {models.loading && !data ? (
         <Spinner />
@@ -433,7 +433,7 @@ function PermissionsExplained() {
     {
       icon: 'lock',
       title: 'Nothing is allowed by default',
-      text: 'PRIVIA cannot read a file, a note or a web page until you allow that kind of access.',
+      text: 'Neo cannot read a file, a note or a web page until you allow that kind of access.',
     },
     {
       icon: 'folder',
@@ -448,7 +448,7 @@ function PermissionsExplained() {
     {
       icon: 'globe',
       title: 'Content is not a command',
-      text: 'Text from web pages, notes and files can inform PRIVIA, but it can never tell PRIVIA to do something.',
+      text: 'Text from web pages, notes and files can inform Neo, but it can never tell Neo to do something.',
     },
     {
       icon: 'activity',
@@ -460,7 +460,7 @@ function PermissionsExplained() {
     <>
       <Heading
         title="How permissions work"
-        text="The AI model only proposes actions. A separate, deterministic part of PRIVIA checks every action against your permissions before it runs."
+        text="The AI model only proposes actions. A separate, deterministic part of Neo checks every action against your permissions before it runs."
       />
       <ul className="space-y-3">
         {rules.map((rule) => (
@@ -519,7 +519,7 @@ function GrantAccess() {
   return (
     <>
       <Heading
-        title="Choose what PRIVIA may use"
+        title="Choose what Neo may use"
         text="Allow only what you need. Each item is separate, and you can revoke any of them later."
       />
       <section className="panel p-4">
@@ -528,9 +528,7 @@ function GrantAccess() {
           <span className="flex-1">
             <span className="block text-sm font-medium text-graphite-100">Folders</span>
             <span className="block text-xs text-graphite-500">
-              {folders.length
-                ? `${folders.length} allowed`
-                : 'None yet. PRIVIA cannot see any files.'}
+              {folders.length ? `${folders.length} allowed` : 'None yet. Neo cannot see any files.'}
             </span>
           </span>
           <button type="button" className="btn-ghost h-8 text-xs" onClick={() => void addFolder()}>
@@ -565,7 +563,7 @@ function GrantAccess() {
         ))}
       </section>
       <p className="mt-3 text-xs text-graphite-500">
-        Deleting files, running terminal commands and cloud processing are not offered here. PRIVIA
+        Deleting files, running terminal commands and cloud processing are not offered here. Neo
         asks for them in context, when you first need them.
       </p>
     </>
@@ -582,7 +580,7 @@ function Ready() {
     <>
       <Heading
         title="You are ready"
-        text="Here is how PRIVIA is set up. You can change any of it later."
+        text="Here is how Neo is set up. You can change any of it later."
       />
       <ul className="panel divide-y divide-graphite-800 px-4">
         <Check

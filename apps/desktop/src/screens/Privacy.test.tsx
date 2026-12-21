@@ -59,13 +59,13 @@ describe('Privacy Center', () => {
     expect(screen.queryByText('Memory')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete memories' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete notebooks' })).not.toBeInTheDocument();
-    expect(screen.queryByText('From features PRIVIA no longer has')).not.toBeInTheDocument();
+    expect(screen.queryByText('From features Neo no longer has')).not.toBeInTheDocument();
   });
 
   it('lists data left by removed features and erases only that, after a confirmation', async () => {
     serve(state({ retired_data: { memories: 3, notebooks: 1 } }));
     render(<Privacy />);
-    await screen.findByText('From features PRIVIA no longer has');
+    await screen.findByText('From features Neo no longer has');
     expect(screen.getByText(/3 memories, 1 notebook\./)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Erase them' }));

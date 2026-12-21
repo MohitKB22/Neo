@@ -17,7 +17,7 @@ describe('api client', () => {
           JSON.stringify({
             error: {
               code: 'TOOL_PERMISSION_DENIED',
-              message: 'PRIVIA needs your permission for: files:read',
+              message: 'Neo needs your permission for: files:read',
               request_id: 'req_1',
               details: { missing_scopes: ['files:read'] },
             },

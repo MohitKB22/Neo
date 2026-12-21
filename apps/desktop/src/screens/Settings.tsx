@@ -25,7 +25,7 @@ import {
   Toggle,
 } from '@/components/primitives';
 
-export const RELEASES_URL = 'https://github.com/MohitKB22/Privia/releases';
+export const RELEASES_URL = 'https://github.com/MohitKB22/Neo/releases';
 
 export function Settings() {
   const status = statusStore.useStore((state) => state.status);
@@ -39,7 +39,7 @@ export function Settings() {
   return (
     <Page
       width="max-w-3xl"
-      intro="How PRIVIA looks, listens and starts, and what to do when something is wrong. Models, integrations, activity and privacy have their own pages in this menu."
+      intro="How Neo looks, listens and starts, and what to do when something is wrong. Models, integrations, activity and privacy have their own pages in this menu."
     >
       <Section title="Appearance">
         <div className="divide-y divide-graphite-800">
@@ -47,7 +47,7 @@ export function Settings() {
             <span>
               <span className="block text-sm text-graphite-200">Theme</span>
               <span className="mt-0.5 block text-sm text-graphite-500">
-                PRIVIA uses one dark theme, designed for long sessions.
+                Neo uses one dark theme, designed for long sessions.
               </span>
             </span>
             <Chip>Dark</Chip>
@@ -95,7 +95,7 @@ export function Settings() {
 
       <Section
         title="Storage"
-        description="Everything PRIVIA keeps is in one SQLite database on this computer."
+        description="Everything Neo keeps is in one SQLite database on this computer."
       >
         {status ? (
           <dl className="divide-y divide-graphite-800 text-sm">
@@ -122,7 +122,7 @@ export function Settings() {
 
       <Section
         title="Permissions"
-        description="What PRIVIA may read and do is decided per permission, and every decision is recorded."
+        description="What Neo may read and do is decided per permission, and every decision is recorded."
       >
         <button type="button" className="btn-ghost" onClick={() => navigate('privacy')}>
           <Icon name="shield" className="h-3.5 w-3.5" />
@@ -133,7 +133,7 @@ export function Settings() {
       <Section title="Startup">
         <div className="flex items-center justify-between gap-6">
           <span>
-            <span className="block text-sm text-graphite-200">Open PRIVIA on</span>
+            <span className="block text-sm text-graphite-200">Open Neo on</span>
             <span className="mt-0.5 block text-sm text-graphite-500">
               The screen you see when the app starts.
             </span>
@@ -152,7 +152,7 @@ export function Settings() {
 
       <Section
         title="Updates"
-        description="PRIVIA does not update itself or check for updates in the background, because that would mean contacting a server."
+        description="Neo does not update itself or check for updates in the background, because that would mean contacting a server."
       >
         <div className="flex items-center gap-3">
           <span className="text-sm text-graphite-300">Version {status?.version ?? '…'}</span>
@@ -197,7 +197,7 @@ function ModelSettings() {
   return (
     <Section
       title="AI model"
-      description="PRIVIA runs models on this computer through Ollama. Local models use your own hardware, so there is no subscription and nothing leaves the machine."
+      description="Neo runs models on this computer through Ollama. Local models use your own hardware, so there is no subscription and nothing leaves the machine."
       action={
         <button
           type="button"
@@ -342,8 +342,8 @@ export function OllamaGuide() {
         </li>
       </ol>
       <p className="mt-3 text-xs text-graphite-500">
-        Until then, PRIVIA uses its offline planner: files, notes, web pages and commands still
-        work, with simpler answers.
+        Until then, Neo uses its offline planner: files, notes, web pages and commands still work,
+        with simpler answers.
       </p>
     </div>
   );
@@ -357,7 +357,7 @@ function Troubleshooting() {
   const copyDiagnostics = async () => {
     const connection = await getConnection();
     const lines = [
-      `PRIVIA ${status?.version ?? '?'} (${connection.desktop ? 'desktop' : 'browser'}, ${connection.platform})`,
+      `Neo ${status?.version ?? '?'} (${connection.desktop ? 'desktop' : 'browser'}, ${connection.platform})`,
       `Backend: python ${status?.python ?? '?'} on ${status?.platform ?? '?'}, ${status?.app_env ?? '?'}`,
       `Model: ${status?.models.local.provider}:${status?.models.local.model} available=${status?.models.local.available}`,
       `Cloud processing: ${status?.privacy.cloud_processing_enabled ? 'on' : 'off'}`,
@@ -449,7 +449,7 @@ function ToolCatalogue() {
   return (
     <Section
       title="Tools"
-      description="Every action PRIVIA can take. The model can only propose these; a separate runtime checks permissions and arguments before anything runs."
+      description="Every action Neo can take. The model can only propose these; a separate runtime checks permissions and arguments before anything runs."
     >
       <details>
         <summary className="cursor-pointer text-sm text-graphite-400">

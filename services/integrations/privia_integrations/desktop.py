@@ -1,6 +1,6 @@
 """Open installed apps and documents on the person's computer.
 
-This is deliberately narrow. PRIVIA can start an app that is *installed* (found
+This is deliberately narrow. Neo can start an app that is *installed* (found
 in the system's own application folders, never an arbitrary executable path)
 and open a *document* in the app the system already uses for it. It never runs
 a command line, never passes arguments to an app, and never opens a file whose
@@ -20,7 +20,7 @@ from pathlib import Path
 
 from privia_shared.errors import IntegrationUnavailableError, ToolError
 
-#: Documents PRIVIA may open. Anything that can run code is absent on purpose.
+#: Documents Neo may open. Anything that can run code is absent on purpose.
 DOCUMENT_TYPES = frozenset(
     {
         ".pdf",
@@ -76,7 +76,7 @@ Spawner = Callable[[Sequence[str]], None]
 def _spawn(argv: Sequence[str]) -> None:
     """Start a fixed program with fixed arguments, detached, without a shell."""
     # argv[0] is an absolute path from shutil.which; the rest are fixed flags and
-    # a path PRIVIA validated. There is no shell to interpret anything.
+    # a path Neo validated. There is no shell to interpret anything.
     subprocess.Popen(  # noqa: S603  # nosec B603
         list(argv),
         stdin=subprocess.DEVNULL,
@@ -212,7 +212,7 @@ class DesktopLauncher:
         found = self._which(name)
         if not found:
             raise IntegrationUnavailableError(
-                f"'{name}' is not available on this computer, so PRIVIA cannot open things here."
+                f"'{name}' is not available on this computer, so Neo cannot open things here."
             )
         return found
 
@@ -232,7 +232,7 @@ class DesktopLauncher:
         """Refuse anything that is not an existing document, image or media file."""
         if path.suffix.lower() not in DOCUMENT_TYPES:
             raise ToolError(
-                f"PRIVIA only opens documents, images and media, not '{path.suffix or 'this'}' "
+                f"Neo only opens documents, images and media, not '{path.suffix or 'this'}' "
                 "files.",
                 details={"path": str(path)},
             )

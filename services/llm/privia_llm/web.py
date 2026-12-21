@@ -1,10 +1,10 @@
 """Answers built from web results, the way a search engine answers.
 
-PRIVIA answers a question about the world from a web search or the news feeds,
+Neo answers a question about the world from a web search or the news feeds,
 not from a model's memory, which stops at its training date. Every answer
 carries a numbered list of the pages it came from. Those numbers and links are
 taken from the tool results themselves, never from model output, so a source
-cannot be invented: a citation that does not name a page PRIVIA actually read is
+cannot be invented: a citation that does not name a page Neo actually read is
 removed.
 """
 

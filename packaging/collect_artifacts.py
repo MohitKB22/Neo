@@ -3,8 +3,8 @@
 
     python packaging/collect_artifacts.py --label macos-arm64
 
-Names follow ``PRIVIA-<version>-<label>.<ext>``, for example
-``PRIVIA-2.0.0-windows-x64-setup.exe``. Stable names let the website and the
+Names follow ``Neo-<version>-<label>.<ext>``, for example
+``Neo-2.0.0-windows-x64-setup.exe``. Stable names let the website and the
 README link to a file without knowing electron-builder's internal naming.
 """
 
@@ -41,7 +41,7 @@ def main(argv: list[str] | None = None) -> int:
     for pattern, suffix in KINDS.values():
         matches = sorted(args.source.glob(pattern))
         if matches:
-            destination = OUT / f"PRIVIA-{version}-{args.label}{suffix}"
+            destination = OUT / f"Neo-{version}-{args.label}{suffix}"
             shutil.copy2(matches[-1], destination)
             print(f"{destination.name}  ({destination.stat().st_size / 1_048_576:.1f} MB)")
             copied += 1

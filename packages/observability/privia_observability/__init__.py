@@ -1,4 +1,4 @@
-"""PRIVIA observability: structured local logging and in-process metrics."""
+"""Neo observability: structured local logging and in-process metrics."""
 
 from __future__ import annotations
 

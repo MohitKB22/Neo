@@ -1,4 +1,4 @@
-# PRIVIA - developer commands.
+# Neo - developer commands.
 #
 # Every target works offline. Nothing here contacts a network service except
 # `install`, which fetches dependencies.
@@ -20,7 +20,7 @@ PKG_PATHS := packages/shared-types:packages/security:packages/storage:packages/o
 export PYTHONPATH := $(PKG_PATHS)
 
 help: ## Show this help
-	@echo "PRIVIA - private personal AI"
+	@echo "Neo - private personal AI"
 	@echo ""
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
 		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'

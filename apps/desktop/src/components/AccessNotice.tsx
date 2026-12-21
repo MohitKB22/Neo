@@ -1,5 +1,5 @@
 /**
- * Shown in place of a screen's content when PRIVIA has not been allowed to use
+ * Shown in place of a screen's content when Neo has not been allowed to use
  * that kind of data yet. Granting is one explicit click and is recorded in the
  * audit log; it can be revoked at any time in the Privacy Center.
  */

@@ -1,11 +1,11 @@
 """The offline provider.
 
 This satisfies :class:`~privia_llm.base.LLMProvider` without being a language
-model, so the rest of PRIVIA needs no branching for "no model installed". It is
+model, so the rest of Neo needs no branching for "no model installed". It is
 labelled honestly everywhere it surfaces: the UI shows "offline planner", not a
 model name, and :meth:`health_check` says exactly what it is.
 
-It handles PRIVIA's own structured tasks (classification, planning, response
+It handles Neo's own structured tasks (classification, planning, response
 composition) by delegating to :mod:`privia_llm.rules`, and returns a short
 templated answer for anything else.
 """
@@ -25,7 +25,7 @@ from ..base import ChatMessage, GenerationOptions, GenerationResult, LLMProvider
 from ..rules import build_plan, classify
 from ..web import WEB_ANSWER_TOOLS, answer_without_model, collect_sources
 
-#: Markers PRIVIA puts in its own prompts so this provider knows the task.
+#: Markers Neo puts in its own prompts so this provider knows the task.
 TASK_MARKER = "PRIVIA_TASK:"
 TASK_CLASSIFY = "classify"
 TASK_PLAN = "plan"

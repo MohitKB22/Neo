@@ -10,9 +10,9 @@ make doctor          # configuration, database, models, integrations, permission
 
 ---
 
-## PRIVIA will not start
+## Neo will not start
 
-**"PRIVIA cannot start with the current configuration"**
+**"Neo cannot start with the current configuration"**
 
 Start-up validation refuses unsafe configurations rather than silently
 downgrading. The message lists every problem. The common ones:
@@ -63,7 +63,7 @@ ollama serve
 
 This is a capability difference, not a fault. Every tool still works.
 
-**Ollama is running but PRIVIA says it is not:**
+**Ollama is running but Neo says it is not:**
 
 - Check the URL: `OLLAMA_BASE_URL` defaults to `http://127.0.0.1:11434`.
 - Check the model is pulled: `ollama list`. The name must match
@@ -82,27 +82,27 @@ model from the AI Workspace model menu, to send every request there.
 
 **"rejected the API key".** The provider refused the key (HTTP 401/403, or
 Gemini's "API key not valid"). Paste the whole key again in AI Model Hub; check
-it has not been revoked in the provider's console. PRIVIA never retries this.
+it has not been revoked in the provider's console. Neo never retries this.
 
-**"is rate limiting requests".** A per-minute limit. PRIVIA waits the delay the
+**"is rate limiting requests".** A per-minute limit. Neo waits the delay the
 provider asks for (up to 8 seconds) and tries once more, then moves to a backup
 you ticked, or to your local model.
 
 **"the quota for this key is used up".** A daily allowance or credits are gone
 (Gemini per-day limits, Groq tokens-per-day, OpenRouter's `free-models-per-day`,
 OpenAI `insufficient_quota`). It resets on the provider's schedule. Tick a
-backup in AI Model Hub if you want PRIVIA to try another provider meanwhile.
+backup in AI Model Hub if you want Neo to try another provider meanwhile.
 
 **"does not offer the model".** The model was renamed or retired. Press
-**Test key**: PRIVIA lists what your key can use and picks a model it offers.
+**Test key**: Neo lists what your key can use and picks a model it offers.
 
-**Free tiers are not unlimited.** PRIVIA shows the figures a provider reports
+**Free tiers are not unlimited.** Neo shows the figures a provider reports
 (Groq's rate-limit headers, OpenRouter's key endpoint) after a test or a call. It
 never estimates them.
 
 ---
 
-## "PRIVIA needs your permission"
+## "Neo needs your permission"
 
 Two independent things are required, and this catches almost everyone:
 
@@ -145,10 +145,10 @@ Common refusals:
 
 | Message | Why |
 |---|---|
-| "shell substitution, which PRIVIA never evaluates" | `$()`, backticks, `&&`, `\|\|` |
+| "shell substitution, which Neo never evaluates" | `$()`, backticks, `&&`, `\|\|` |
 | "contains shell metacharacters" | `;`, `\|`, `>`, `<`, `&` |
 | "is not on the command allowlist" | Program not in the table |
-| "PRIVIA never escalates privileges" | `sudo`, `su`, `doas` |
+| "Neo never escalates privileges" | `sudo`, `su`, `doas` |
 | "points outside the allowed workspace" | An argument resolves outside your roots |
 | "Give the program name only" | An absolute program path could be a shim |
 
@@ -169,7 +169,7 @@ To allow something, add a `CommandRule` in
 
 Loopback and private addresses are blocked by design and cannot be configured
 away, because that is exactly the control that stops an injected page from
-making PRIVIA read your router's admin panel.
+making Neo read your router's admin panel.
 
 ---
 
@@ -184,17 +184,17 @@ pip install 'privia[speech]'
 **"I did not hear anything"** — voice activity detection found no speech. Check
 the input level; hold the button while speaking.
 
-**"Only WAV audio is accepted"** — PRIVIA refuses formats it cannot decode
+**"Only WAV audio is accepted"** — Neo refuses formats it cannot decode
 safely rather than guessing a sample rate and producing plausible nonsense.
 
 **Microphone permission denied** — grant it in your OS settings. Typing keeps
 working regardless. On macOS: System Settings → Privacy & Security →
-Microphone → PRIVIA.
+Microphone → Neo.
 
 ### Voice screen (live conversation)
 
 **"On-device speech recognition is missing"** — the desktop installers do not
-include Whisper yet. Use Gemini Live, or run PRIVIA from source with
+include Whisper yet. Use Gemini Live, or run Neo from source with
 `pip install 'privia[speech]'`.
 
 **"Gemini Live needs cloud permission"** — the Voice screen lists what is
@@ -211,7 +211,7 @@ Google's reset, or use on-device voice.
 Voice → Session settings; the refresh button asks Google which live models your
 key can use.
 
-**PRIVIA keeps interrupting itself** — its own voice is reaching the
+**Neo keeps interrupting itself** — its own voice is reaching the
 microphone. Use headphones, or lower the speaker volume.
 
 **"A voice session is already running in another window"** — end the other
@@ -222,7 +222,7 @@ session first; only one runs at a time.
 ## Notebook, Memory, Planner or Email is gone
 
 These were removed. Anything you kept in them is still in your database,
-unused. **Settings → Privacy Center** lists it under "From features PRIVIA no
+unused. **Settings → Privacy Center** lists it under "From features Neo no
 longer has"; **Export everything** includes it, and **Erase them** deletes it.
 Old `EMAIL_*`, `SMTP_*`, `IMAP_*`, `CALENDAR_*` and `MEMORY_*` settings in a
 `.env` file are ignored.
@@ -231,7 +231,7 @@ Old `EMAIL_*`, `SMTP_*`, `IMAP_*`, `CALENDAR_*` and `MEMORY_*` settings in a
 
 ## Database
 
-**"database is locked"** — something else has the file open. PRIVIA uses WAL mode
+**"database is locked"** — something else has the file open. Neo uses WAL mode
 and short-lived connections; if you have a `sqlite3` session open, close it.
 
 **Inspecting it:**
@@ -251,7 +251,7 @@ rm -rf ~/.privia && make migrate
 
 ---
 
-## The desktop app shows "PRIVIA could not start its assistant"
+## The desktop app shows "Neo could not start its assistant"
 
 The app starts its own backend. This screen means that process exited or did
 not answer within 45 seconds.
@@ -265,17 +265,17 @@ not answer within 45 seconds.
 
 ## macOS: "could not start its assistant" with "Failed to load Python shared library"
 
-This is PRIVIA 1.0.0 on a Mac. The hardened runtime blocked the assistant from
+This is Neo 1.0.0 on a Mac. The hardened runtime blocked the assistant from
 loading the Python library it unpacks at start. Install 1.0.1 or later; drag it
 into Applications and choose **Replace**. Your data is kept.
 
-## macOS: "PRIVIA is damaged" or "cannot be opened"
+## macOS: "Neo is damaged" or "cannot be opened"
 
 The current builds are not notarized by Apple. Open **System Settings → Privacy
 & Security** and choose **Open Anyway**, or run:
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/PRIVIA.app
+xattr -dr com.apple.quarantine /Applications/Neo.app
 ```
 
 ## Windows: SmartScreen warning

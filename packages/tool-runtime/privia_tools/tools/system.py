@@ -1,4 +1,4 @@
-"""System tools: the ones that let the user interrogate and control PRIVIA itself."""
+"""System tools: the ones that let the user interrogate and control Neo itself."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ class SystemActivityTool(Tool[ActivityArgs]):
     name = "system.activity"
     family = "system"
     description = (
-        "Show what PRIVIA has done recently: which files it read, which commands it ran, "
+        "Show what Neo has done recently: which files it read, which commands it ran, "
         "which pages it fetched, and every permission decision."
     )
     scopes = ()

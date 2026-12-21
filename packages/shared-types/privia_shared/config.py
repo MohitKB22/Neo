@@ -1,6 +1,6 @@
 """Application configuration.
 
-Every setting has a safe, local-first default. PRIVIA must boot and be useful
+Every setting has a safe, local-first default. Neo must boot and be useful
 with an empty environment: no API keys, no network, no models installed.
 
 ``Settings.validate_startup()`` is called during application start-up and turns
@@ -264,7 +264,7 @@ class Settings(BaseSettings):
 
         if self.telemetry_enabled:
             warnings.append(
-                "TELEMETRY_ENABLED is true. PRIVIA ships no telemetry sink; this flag only "
+                "TELEMETRY_ENABLED is true. Neo ships no telemetry sink; this flag only "
                 "affects local metrics retention."
             )
 
@@ -276,13 +276,13 @@ class Settings(BaseSettings):
 
         if problems:
             raise ConfigurationError(
-                "PRIVIA cannot start with the current configuration.",
+                "Neo cannot start with the current configuration.",
                 details={"problems": problems, "warnings": warnings},
             )
         return warnings
 
     def ensure_directories(self) -> None:
-        """Create the local data directories PRIVIA owns (never user folders)."""
+        """Create the local data directories Neo owns (never user folders)."""
         for path in (self.data_dir, self.logs_dir):
             path.mkdir(parents=True, exist_ok=True)
         db_path = self.database_path

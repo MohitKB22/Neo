@@ -63,7 +63,7 @@ EXCLUDE = ["faster_whisper", "ctranslate2", "torch", "chromadb", "tkinter", "pyt
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Build the PRIVIA backend executable")
+    parser = argparse.ArgumentParser(description="Build the Neo backend executable")
     parser.parse_args(argv)
     suffix = ".exe" if sys.platform == "win32" else ""
 

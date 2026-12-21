@@ -1,7 +1,7 @@
 /**
  * A tiny observable store.
  *
- * PRIVIA's state is small and mostly server-owned, so a state library would be
+ * Neo's state is small and mostly server-owned, so a state library would be
  * more ceremony than value. This is ~40 lines, has no dependencies, and works
  * with `useSyncExternalStore` so React 18 concurrency is handled correctly.
  */

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the PRIVIA app icon and the menu-bar icons.
+"""Render the Neo app icon and the menu-bar icons.
 
 The repository ships no binary assets, so icons are drawn from code at build
 time. The mark is a "P" built from a stem and a ring, with a small blue core:

@@ -3,7 +3,7 @@
 ```mermaid
 flowchart TB
     subgraph trusted["TRUSTED — never derived from data"]
-        POLICY["PRIVIA's policy"]
+        POLICY["Neo's policy"]
         GUARDS["The security package"]
         REG["Tool registry"]
     end

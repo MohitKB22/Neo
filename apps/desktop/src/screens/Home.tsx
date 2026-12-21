@@ -70,14 +70,14 @@ function lastLine(lines: TranscriptLine[], role: TranscriptLine['role']): Transc
 
 function errorText(code: string, message: string): string {
   if (code === 'MIC_DENIED')
-    return 'PRIVIA is not allowed to use the microphone. Allow it in your system settings.';
+    return 'Neo is not allowed to use the microphone. Allow it in your system settings.';
   if (code === 'MIC_UNAVAILABLE') return 'No microphone is available.';
-  if (code === 'BACKEND_OFFLINE') return 'PRIVIA’s engine is not reachable.';
+  if (code === 'BACKEND_OFFLINE') return 'Neo’s engine is not reachable.';
   return message;
 }
 
 /**
- * Home is the agent: PRIVIA's orb, what it is saying right under the greeting,
+ * Home is the agent: Neo's orb, what it is saying right under the greeting,
  * one bar to type or talk, a few actions, and beside it news, recent activity
  * and this computer's status. The cards fold away with the button at the top.
  */
@@ -151,7 +151,7 @@ export function Home() {
     : connecting
       ? { text: 'Connecting…', echo: false }
       : orb === 'muted'
-        ? { text: 'Microphone muted · type to PRIVIA…', echo: false }
+        ? { text: 'Microphone muted · type to Neo…', echo: false }
         : orb === 'speaking'
           ? { text: 'Speaking… press stop to end', echo: false }
           : orb === 'thinking'
@@ -204,10 +204,10 @@ export function Home() {
           />
 
           <h2 className="z-10 text-center text-[1.9rem] font-medium tracking-[-0.01em] text-white">
-            Hello, I’m <span className="font-semibold text-glow">PRIVIA</span>.
+            Hello, I’m <span className="font-semibold text-glow">Neo</span>.
           </h2>
 
-          {/* What PRIVIA is saying, right under the greeting. The bar below makes room. */}
+          {/* What Neo is saying, right under the greeting. The bar below makes room. */}
           <div
             className={`z-10 grid w-full max-w-[760px] transition-all duration-300 motion-reduce:transition-none ${
               showWords ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
@@ -371,7 +371,7 @@ function EngineLine({ agent }: { agent: VoiceAgentStatus | null | undefined }) {
 
 /**
  * One bar for typing and talking: attach on the left; the mic and send on the
- * right. While PRIVIA listens, thinks or speaks, the bar says so and send
+ * right. While Neo listens, thinks or speaks, the bar says so and send
  * becomes stop.
  */
 function AskBar({
@@ -430,8 +430,8 @@ function AskBar({
         <input
           value={text}
           onChange={(event) => setText(event.target.value)}
-          placeholder={status?.text ?? 'Ask PRIVIA anything…'}
-          aria-label="Ask PRIVIA anything"
+          placeholder={status?.text ?? 'Ask Neo anything…'}
+          aria-label="Ask Neo anything"
           className={`min-w-0 flex-1 bg-transparent text-[1rem] text-graphite-100 focus:outline-none ${
             status?.echo ? 'placeholder:text-graphite-100' : 'placeholder:text-graphite-500'
           }`}
@@ -439,9 +439,9 @@ function AskBar({
         <button
           type="button"
           onClick={live ? onMute : onTalk}
-          aria-label={live ? (muted ? 'Unmute microphone' : 'Mute microphone') : 'Talk to PRIVIA'}
+          aria-label={live ? (muted ? 'Unmute microphone' : 'Mute microphone') : 'Talk to Neo'}
           aria-pressed={live ? muted : undefined}
-          title={live ? (muted ? 'Unmute' : 'Mute') : 'Talk to PRIVIA'}
+          title={live ? (muted ? 'Unmute' : 'Mute') : 'Talk to Neo'}
           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
             live && !muted ? 'bg-glow/15 text-glow-hi' : 'text-graphite-100 hover:bg-white/[0.06]'
           }`}
@@ -621,7 +621,7 @@ function LinkButton({ label, onClick }: { label: string; onClick: () => void }) 
 }
 
 /**
- * Reads headlines aloud with a voice on this computer: PRIVIA's own speech
+ * Reads headlines aloud with a voice on this computer: Neo's own speech
  * engine when it is installed, otherwise one of the system's local voices.
  * Nothing is sent anywhere to be spoken.
  */
@@ -677,7 +677,7 @@ function useReadAloud() {
       try {
         await say(lines[i]!);
       } catch {
-        pushToast({ kind: 'error', title: 'PRIVIA could not read that aloud' });
+        pushToast({ kind: 'error', title: 'Neo could not read that aloud' });
         break;
       }
     }
@@ -740,9 +740,8 @@ function NewsPanel() {
       {!enabled ? (
         <div className="text-[0.82rem] leading-relaxed text-graphite-400">
           <p>
-            See the latest world, tech and India headlines here. PRIVIA reads public news feeds
-            (BBC, TechCrunch, The Verge, The Hindu) only while this is on, and sends nothing about
-            you.
+            See the latest world, tech and India headlines here. Neo reads public news feeds (BBC,
+            TechCrunch, The Verge, The Hindu) only while this is on, and sends nothing about you.
           </p>
           <button
             type="button"
@@ -859,7 +858,7 @@ function ActivityPanel() {
       {activity.loading && !activity.data ? (
         <div className="h-16 animate-pulse rounded-md bg-white/[0.04]" />
       ) : items.length === 0 ? (
-        <p className="text-[0.82rem] text-graphite-500">What PRIVIA does for you will show here.</p>
+        <p className="text-[0.82rem] text-graphite-500">What Neo does for you will show here.</p>
       ) : (
         <ul className="space-y-0.5">
           {items.map((item) => {

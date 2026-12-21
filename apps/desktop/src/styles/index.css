@@ -4,7 +4,7 @@
 
 @layer base {
   /*
-   * PRIVIA's theme: blue. Every accent in the app reads these, as RGB channels
+   * Neo's theme: blue. Every accent in the app reads these, as RGB channels
    * so Tailwind can add opacity (bg-glow/15). Change the theme here.
    * Status colours (ok, caution, danger) are separate and never follow it.
    */

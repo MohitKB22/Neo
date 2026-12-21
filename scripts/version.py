@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep PRIVIA's version identical everywhere it is declared.
+"""Keep Neo's version identical everywhere it is declared.
 
     python scripts/version.py show
     python scripts/version.py check [--tag v1.2.3]   # exit 1 on any mismatch

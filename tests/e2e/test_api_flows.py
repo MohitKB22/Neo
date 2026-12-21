@@ -137,7 +137,7 @@ def test_permissions_persist_across_a_restart(settings, tmp_path) -> None:
 
 
 def _pause_a_delete(api_client, workspace: Path) -> tuple[str, str, dict]:
-    """Ask PRIVIA to delete a file; it must stop and ask first."""
+    """Ask Neo to delete a file; it must stop and ask first."""
     grant(api_client, "files:read", [str(workspace)])
     grant(api_client, "files:delete", [str(workspace)])
     session_id = api_client.post("/api/v1/sessions", json={"title": "t"}).json()["session_id"]

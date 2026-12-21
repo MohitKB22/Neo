@@ -7,7 +7,7 @@ A tool is a small class with:
 * an async ``execute``.
 
 Registration happens once at start-up. Nothing is discovered dynamically at
-request time, so the set of things PRIVIA can do is fixed and inspectable.
+request time, so the set of things Neo can do is fixed and inspectable.
 """
 
 from __future__ import annotations

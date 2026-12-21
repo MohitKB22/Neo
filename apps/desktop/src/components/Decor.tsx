@@ -1,5 +1,5 @@
 /**
- * PRIVIA's two decorative elements, drawn as SVG so they stay sharp at any
+ * Neo's two decorative elements, drawn as SVG so they stay sharp at any
  * size and cost no network request: light ribbons in the theme colour in the top-left corner
  * of the window, and the glowing ring beside the greeting on Home.
  *
@@ -154,10 +154,10 @@ export function Halo({ className = '' }: { className?: string }) {
   );
 }
 
-/** The PRIVIA wordmark: a slash in the theme colour, then the name. */
+/** The Neo wordmark: a slash in the theme colour, then the name. */
 export function Wordmark({ collapsed = false }: { collapsed?: boolean }) {
   return (
-    <span className="flex items-center gap-2.5" aria-label="PRIVIA">
+    <span className="flex items-center gap-2.5" aria-label="Neo">
       <svg aria-hidden viewBox="0 0 14 26" className="h-6 w-3.5 shrink-0">
         <defs>
           <linearGradient id="privia-slash" x1="0" y1="1" x2="1" y2="0">
@@ -168,9 +168,7 @@ export function Wordmark({ collapsed = false }: { collapsed?: boolean }) {
         <polygon points="9,0 14,0 5,26 0,26" fill="url(#privia-slash)" />
       </svg>
       {!collapsed ? (
-        <span className="text-[1.05rem] font-semibold tracking-[0.3em] text-graphite-100">
-          PRIVIA
-        </span>
+        <span className="text-[1.1rem] font-semibold tracking-[0.06em] text-graphite-100">Neo</span>
       ) : null}
     </span>
   );

@@ -32,7 +32,7 @@ from .routers import (
 )
 
 DESCRIPTION = """\
-PRIVIA is a local-first personal assistant. This API runs on your machine and is
+Neo is a local-first personal assistant. This API runs on your machine and is
 bound to loopback by default.
 
 **Design rules this API enforces**
@@ -66,7 +66,7 @@ def create_app(
             await built.shutdown()
 
     app = FastAPI(
-        title="PRIVIA",
+        title="Neo",
         summary="Private Personal AI",
         description=DESCRIPTION,
         version=__version__,
@@ -74,7 +74,7 @@ def create_app(
         docs_url="/docs",
         redoc_url="/redoc",
         openapi_url="/openapi.json",
-        contact={"name": "PRIVIA", "url": "https://github.com/MohitKB22/Privia"},
+        contact={"name": "Neo", "url": "https://github.com/MohitKB22/Neo"},
         license_info={"name": "Apache-2.0"},
     )
     app.state.container = built

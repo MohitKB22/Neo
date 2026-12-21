@@ -1,12 +1,12 @@
 """The deterministic rule engine.
 
 This is **not** a language model and does not pretend to be one. It is a
-transparent, testable rule engine that PRIVIA uses to classify intent, pull out
+transparent, testable rule engine that Neo uses to classify intent, pull out
 entities and build a plan.
 
 It matters for three reasons:
 
-* PRIVIA is useful on a machine with no model installed and no network.
+* Neo is useful on a machine with no model installed and no network.
 * Every automated test runs against deterministic behaviour rather than a
   sampled distribution, so the security tests actually mean something.
 * When a model *is* available, this engine still supplies the entity extraction
@@ -728,7 +728,7 @@ _STOPWORDS = frozenset(
 # is answered from a web search, like a search engine would, instead of from a
 # model's memory, which stops at its training date. The search still goes through
 # ToolRuntime, so it needs the browser:read permission like every other web read.
-# Anything about the person, their data or PRIVIA itself is never sent to a search
+# Anything about the person, their data or Neo itself is never sent to a search
 # engine.
 
 _POLITE_RE = re.compile(
@@ -776,7 +776,7 @@ def _strip_asking(text: str) -> str:
 def is_web_lookup(text: str) -> bool:
     """Whether a question is about the world, and safe to send to a search engine.
 
-    Questions about the person ("my", "I"), their files, or PRIVIA itself are not.
+    Questions about the person ("my", "I"), their files, or Neo itself are not.
     """
     body = _strip_asking(text)
     if not body or len(body) > 300:

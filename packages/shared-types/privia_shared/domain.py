@@ -145,7 +145,7 @@ class ModelInfo(PriviaModel):
     detail: str = ""
     latency_ms: int | None = None
     #: Quota or rate-limit figures the provider itself reported, when it does.
-    #: Never estimated by PRIVIA.
+    #: Never estimated by Neo.
     quota: dict[str, Any] | None = None
 
 

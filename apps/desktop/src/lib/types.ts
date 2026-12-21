@@ -84,7 +84,7 @@ export interface ModelInfo {
   location: string;
   detail: string;
   latency_ms: number | null;
-  /** Limits the provider itself reported. Never estimated by PRIVIA. */
+  /** Limits the provider itself reported. Never estimated by Neo. */
   quota?: Record<string, unknown> | null;
 }
 

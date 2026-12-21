@@ -143,7 +143,7 @@ class ListAllowedArgs(BaseModel):
 class TerminalListAllowedTool(Tool[ListAllowedArgs]):
     name = "terminal.list_allowed"
     family = "terminal"
-    description = "List the commands PRIVIA is permitted to run and the folders it may run them in."
+    description = "List the commands Neo is permitted to run and the folders it may run them in."
     scopes = ()
     risk_level = RiskLevel.NONE
     Args = ListAllowedArgs

@@ -60,7 +60,7 @@ function glowSprite(c: OrbPalette): HTMLCanvasElement {
 }
 
 /**
- * PRIVIA's face: a glowing core in the theme colour, inside HUD rings and orbits.
+ * Neo's face: a glowing core in the theme colour, inside HUD rings and orbits.
  *
  * It breathes when idle, pulses with the voice while listening or speaking,
  * and spins up while thinking. With reduced motion it is drawn once and holds

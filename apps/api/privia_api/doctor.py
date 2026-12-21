@@ -1,4 +1,4 @@
-"""``privia-doctor`` - diagnose a PRIVIA installation.
+"""``privia-doctor`` - diagnose a Neo installation.
 
 Answers, in order: is the configuration valid, does the database work, is a
 model reachable, are the integrations healthy, and what is currently permitted.
@@ -26,7 +26,7 @@ async def _run(verbose: bool) -> int:
     problems = 0
     warnings = 0
 
-    print("PRIVIA doctor\n" + "=" * 60)
+    print("Neo doctor\n" + "=" * 60)
 
     settings = get_settings()
     try:
@@ -70,7 +70,7 @@ async def _run(verbose: bool) -> int:
     else:
         _line(WARN, "local model", local.detail)
         warnings += 1
-        _line(OK, "fallback", "offline rule engine is available; PRIVIA still works")
+        _line(OK, "fallback", "offline rule engine is available; Neo still works")
 
     cloud = await container.router.cloud_health()
     if cloud is None:
@@ -131,7 +131,7 @@ async def _run(verbose: bool) -> int:
         print(f"{problems} problem(s), {warnings} warning(s).")
         return 1
     if warnings:
-        print(f"No problems. {warnings} warning(s) - PRIVIA will run.")
+        print(f"No problems. {warnings} warning(s) - Neo will run.")
         return 0
     print("Everything checks out.")
     return 0

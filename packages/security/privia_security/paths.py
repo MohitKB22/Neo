@@ -1,6 +1,6 @@
 """Filesystem path safety.
 
-Every filesystem access in PRIVIA goes through :class:`PathGuard`. The guard
+Every filesystem access in Neo goes through :class:`PathGuard`. The guard
 answers one question: *is this concrete, fully resolved path inside a directory
 the user explicitly allowed, and is it not a sensitive location?*
 

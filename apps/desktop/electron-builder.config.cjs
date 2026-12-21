@@ -6,7 +6,7 @@
  *   (or --win nsis msi --x64)
  *
  * packaging/collect_artifacts.py then copies the results to release/ under the
- * stable names the website links to (PRIVIA-<version>-<platform>-<arch>.<ext>).
+ * stable names the website links to (Neo-<version>-<platform>-<arch>.<ext>).
  *
  * macOS: signed ad hoc unless APPLE_SIGNING_IDENTITY (with CSC_LINK and
  * CSC_KEY_PASSWORD) is set, in which case the app is signed with that identity
@@ -19,8 +19,8 @@ const identity = (process.env.APPLE_SIGNING_IDENTITY || '')
 
 module.exports = {
   appId: 'app.privia.desktop',
-  productName: 'PRIVIA',
-  copyright: 'Copyright PRIVIA Contributors. Apache-2.0.',
+  productName: 'Neo',
+  copyright: 'Copyright Neo Contributors. Apache-2.0.',
   directories: { output: 'release-build', buildResources: 'assets' },
   files: ['dist/**/*', 'dist-electron/**/*', 'package.json', '!**/*.map'],
   extraResources: [
@@ -49,7 +49,7 @@ module.exports = {
     entitlementsInherit: 'packaging/entitlements.mac.plist',
     extendInfo: {
       NSMicrophoneUsageDescription:
-        'PRIVIA listens only while you talk to it (the mic button, Quick Talk or the shortcut), so you can speak to your assistant.',
+        'Neo listens only while you talk to it (the mic button, Quick Talk or the shortcut), so you can speak to your assistant.',
     },
   },
   dmg: { writeUpdateInfo: false },

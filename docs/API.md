@@ -31,7 +31,7 @@ Every failure uses one envelope. Stack traces never appear.
 {
   "error": {
     "code": "TOOL_PERMISSION_DENIED",
-    "message": "PRIVIA needs your permission for: files:read",
+    "message": "Neo needs your permission for: files:read",
     "request_id": "req_01J...",
     "details": { "missing_scopes": ["files:read"], "resources": ["/home/me/Documents"] }
   }
@@ -70,7 +70,7 @@ Liveness. Never touches the network.
   "checks": { "database": "ok", "tools": 38, "allowed_directories": 1 } }
 ```
 
-`status` is `degraded` when PRIVIA runs but something is limited, for example no
+`status` is `degraded` when Neo runs but something is limited, for example no
 folders allowed yet.
 
 ### `GET /api/v1/status`

@@ -65,7 +65,7 @@ export function Privacy() {
       <div className="mx-auto max-w-3xl space-y-4">
         <header>
           <p className="max-w-2xl text-sm text-graphite-400">
-            Where your data is processed, what PRIVIA may touch, and how to erase it.
+            Where your data is processed, what Neo may touch, and how to erase it.
           </p>
         </header>
 
@@ -142,7 +142,7 @@ export function Privacy() {
                   </li>
                   <li>· Text from files you ask about is included in the request</li>
                   <li>· Your files, credentials and audit log are never sent</li>
-                  <li>· PRIVIA will still ask before every high-impact action</li>
+                  <li>· Neo will still ask before every high-impact action</li>
                 </ul>
                 <div className="mt-3 flex gap-2">
                   <button
@@ -173,7 +173,7 @@ export function Privacy() {
               <div>
                 <p className="text-sm text-graphite-200">Telemetry</p>
                 <p className="mt-0.5 text-sm text-graphite-500">
-                  PRIVIA has no telemetry sink. There is nothing to send and nowhere to send it.
+                  Neo has no telemetry sink. There is nothing to send and nowhere to send it.
                 </p>
               </div>
               <Chip tone="ok">never</Chip>
@@ -182,13 +182,13 @@ export function Privacy() {
         </Section>
 
         <Section
-          title="Folders PRIVIA may see"
+          title="Folders Neo may see"
           description="File tools refuse every path outside this list, before any permission check."
         >
           <ul className="space-y-1.5">
             {data.allowed_directories.length === 0 ? (
               <li className="rounded-lg border border-dashed border-graphite-800 px-3 py-4 text-center text-sm text-graphite-500">
-                No folders allowed. PRIVIA cannot read anything on this machine.
+                No folders allowed. Neo cannot read anything on this machine.
               </li>
             ) : (
               data.allowed_directories.map((directory) => (
@@ -258,7 +258,7 @@ export function Privacy() {
 
         <Section
           title="Permissions"
-          description="What PRIVIA is allowed to do. Revoking takes effect immediately."
+          description="What Neo is allowed to do. Revoking takes effect immediately."
           action={
             <button
               type="button"
@@ -344,7 +344,7 @@ export function Privacy() {
 
         <Section
           title="Your data"
-          description="Export a complete copy, or erase what PRIVIA keeps. Both are local operations."
+          description="Export a complete copy, or erase what Neo keeps. Both are local operations."
         >
           <div className="flex flex-wrap gap-2">
             <button
@@ -399,9 +399,9 @@ function RetiredData({ counts, onDone }: { counts: Record<string, number>; onDon
   });
   return (
     <div className="mt-4 rounded-lg border border-graphite-800 px-4 py-3">
-      <p className="text-sm text-graphite-200">From features PRIVIA no longer has</p>
+      <p className="text-sm text-graphite-200">From features Neo no longer has</p>
       <p className="mt-0.5 text-sm text-graphite-500">
-        {listed.join(', ')}. PRIVIA no longer uses them. They are included in Export everything, and
+        {listed.join(', ')}. Neo no longer uses them. They are included in Export everything, and
         stay on this computer until you erase them.
       </p>
       <div className="mt-2.5">

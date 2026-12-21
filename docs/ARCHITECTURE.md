@@ -2,7 +2,7 @@
 
 ## The organising principle
 
-Every design decision in PRIVIA follows from one rule:
+Every design decision in Neo follows from one rule:
 
 > The language model proposes. A deterministic runtime disposes.
 
@@ -148,7 +148,7 @@ Ordering is deliberate:
 ```
    TRUSTED                    │  SEMI-TRUSTED      │  UNTRUSTED
    ───────────────────────────┼────────────────────┼──────────────────────
-   PRIVIA's own policy        │  What the user     │  Web pages
+   Neo's own policy        │  What the user     │  Web pages
    The security package       │  typed or said     │  File contents
    The tool registry          │                    │  News feeds
    Migrations                 │  (trusted to       │  Command output
@@ -234,7 +234,7 @@ contains a query.
 
 **A new tool.** Subclass `Tool`, declare an `Args` model, scopes, risk level and
 timeout, implement `execute`, and add it to `ALL_TOOLS`. If it can change
-anything outside PRIVIA, set `requires_confirmation` and implement
+anything outside Neo, set `requires_confirmation` and implement
 `confirmation()`. A test in `tests/unit/test_misc_units.py` enforces that
 high-risk tools confirm.
 

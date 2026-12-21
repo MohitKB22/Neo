@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Populate a PRIVIA database with realistic sample data.
+"""Populate a Neo database with realistic sample data.
 
 Useful for exercising the UI without hand-creating content. Refuses to touch a
 database that already has conversations, so it cannot clobber real data.
@@ -41,7 +41,7 @@ NOTES = [
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Seed PRIVIA with sample data")
+    parser = argparse.ArgumentParser(description="Seed Neo with sample data")
     parser.add_argument("--force", action="store_true", help="Seed even if data already exists")
     args = parser.parse_args(argv)
 

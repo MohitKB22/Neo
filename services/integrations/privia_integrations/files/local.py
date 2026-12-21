@@ -362,7 +362,7 @@ class LocalFilesystemProvider(FilesystemProvider):
         target = self.guard.resolve(path, must_exist=True)
         if target.is_dir():
             raise PathNotAllowedError(
-                "PRIVIA never deletes folders, only individual files.",
+                "Neo never deletes folders, only individual files.",
                 details={"path": str(target)},
             )
         if not self.guard.is_regular_file(target):

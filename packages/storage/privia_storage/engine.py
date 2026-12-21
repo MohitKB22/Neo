@@ -1,6 +1,6 @@
 """SQLite access layer.
 
-PRIVIA uses SQLAlchemy Core (not the ORM) so that every statement in the code
+Neo uses SQLAlchemy Core (not the ORM) so that every statement in the code
 base is a visible, auditable piece of SQL. The database is a local file the
 user owns; there is no server, no replication and no cloud sync.
 """

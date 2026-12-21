@@ -1,4 +1,4 @@
-"""PRIVIA's own TLS connections carry their CA bundle and never relax checks.
+"""Neo's own TLS connections carry their CA bundle and never relax checks.
 
 Regression: the packaged macOS app refused every certificate on Gemini Live
 (SSLCertVerificationError) because those connections used the

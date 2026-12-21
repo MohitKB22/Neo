@@ -3,7 +3,7 @@
 ```mermaid
 flowchart TB
     subgraph machine["Your machine"]
-        subgraph app["PRIVIA"]
+        subgraph app["Neo"]
             SHELL["Electron window"]
             VITE["Web assets — bundled"]
             API["FastAPI on 127.0.0.1:8756"]

@@ -1,4 +1,4 @@
-PRIVIA <version>
+Neo <version>
 
 ## Downloads
 

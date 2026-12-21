@@ -1,6 +1,6 @@
 """Terminal command safety.
 
-PRIVIA never builds a shell string. A command is parsed into an argument vector,
+Neo never builds a shell string. A command is parsed into an argument vector,
 matched against a declarative allowlist, and executed with ``shell=False``.
 
 Three outcomes are possible:
@@ -242,9 +242,9 @@ ALLOWLIST: dict[str, CommandRule] = _rules()
 
 #: Programs that are refused outright with a specific explanation.
 HARD_DENIED: dict[str, str] = {
-    "sudo": "PRIVIA never escalates privileges.",
-    "su": "PRIVIA never switches user.",
-    "doas": "PRIVIA never escalates privileges.",
+    "sudo": "Neo never escalates privileges.",
+    "su": "Neo never switches user.",
+    "doas": "Neo never escalates privileges.",
     "sh": "A shell would bypass the argument allowlist.",
     "bash": "A shell would bypass the argument allowlist.",
     "zsh": "A shell would bypass the argument allowlist.",
@@ -355,7 +355,7 @@ class CommandGuard:
         for pattern in SUBSTITUTION_PATTERNS:
             if pattern in text:
                 raise CommandNotAllowedError(
-                    f"'{pattern}' is shell substitution, which PRIVIA never evaluates.",
+                    f"'{pattern}' is shell substitution, which Neo never evaluates.",
                     details={"pattern": pattern},
                 )
         try:
@@ -400,7 +400,7 @@ class CommandGuard:
                 program,
                 False,
                 False,
-                "Give the program name only; PRIVIA resolves it on PATH itself.",
+                "Give the program name only; Neo resolves it on PATH itself.",
             )
 
         if program in self.denied:

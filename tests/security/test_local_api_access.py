@@ -1,4 +1,4 @@
-"""The local API must only answer PRIVIA's own client.
+"""The local API must only answer Neo's own client.
 
 Loopback binding keeps other machines out but not other web pages in a browser
 on this machine. These tests reproduce the two browser attacks that matter

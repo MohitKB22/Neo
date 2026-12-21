@@ -4,10 +4,10 @@
 // without JavaScript and when GitHub's API is unreachable or rate-limited
 // (60 requests an hour per visitor). When the API reports a newer release, its
 // assets replace those links. Asset names follow
-// PRIVIA-<version>-<platform>-<arch>.<ext> (see packaging/collect_artifacts.py).
+// Neo-<version>-<platform>-<arch>.<ext> (see packaging/collect_artifacts.py).
 
 (function () {
-  const REPO = 'MohitKB22/Privia';
+  const REPO = 'MohitKB22/Neo';
   const RELEASES = `https://github.com/${REPO}/releases`;
 
   const KINDS = [
@@ -101,7 +101,7 @@
     .catch((error) => {
       noRelease(
         error.message === 'none'
-          ? 'The first release has not been published yet. You can build PRIVIA from source today.'
+          ? 'The first release has not been published yet. You can build Neo from source today.'
           : 'GitHub could not be reached to look up the latest release.',
       );
     })

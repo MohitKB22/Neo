@@ -1,6 +1,6 @@
 """Model discovery and selection: the backend of AI Model Hub.
 
-The local model can be changed while PRIVIA runs. The choice is stored in the
+The local model can be changed while Neo runs. The choice is stored in the
 local database, so it survives restarts and beats the environment default, the
 same way the other user-facing settings do.
 
@@ -64,7 +64,7 @@ def _matches(installed: list[str], wanted: str) -> bool:
     return any(name == wanted or name == f"{wanted}:latest" for name in installed)
 
 
-@router.get("", summary="Models PRIVIA can use")
+@router.get("", summary="Models Neo can use")
 async def list_models(container: ContainerDep) -> dict[str, Any]:
     local = await container.router.local_health(force=True)
     cloud = await container.router.cloud_health()
@@ -164,7 +164,7 @@ async def save_key(
     descriptor(provider_id)
     backend = registry.set_key(provider_id, body.api_key)
     if not registry.cloud_provider_id:
-        # The first key saved becomes the cloud model PRIVIA would use. This
+        # The first key saved becomes the cloud model Neo would use. This
         # still sends nothing: cloud processing stays off until switched on.
         registry.set_cloud_provider(provider_id)
     container.router.invalidate_health()
@@ -186,7 +186,7 @@ async def delete_key(
     if registry.key_source(provider_id) == "environment":
         raise BadRequestError(
             f"This key comes from the environment ({descriptor(provider_id).env_var}). "
-            "Remove it from .env and restart PRIVIA."
+            "Remove it from .env and restart Neo."
         )
     registry.delete_key(provider_id)
     container.router.invalidate_health()
@@ -229,10 +229,10 @@ async def test_provider(provider_id: str, container: ContainerDep) -> dict[str, 
                 "model": replacement,
                 "available": True,
                 "detail": (
-                    f"Key accepted. '{chosen}' is not offered to this key, so PRIVIA chose "
+                    f"Key accepted. '{chosen}' is not offered to this key, so Neo chose "
                     f"'{replacement}'."
                     if chosen
-                    else f"Key accepted. PRIVIA chose '{replacement}'."
+                    else f"Key accepted. Neo chose '{replacement}'."
                 ),
             }
         )
@@ -270,7 +270,7 @@ async def choose_provider_model(
     return _hub_state(container)
 
 
-@router.put("/active", summary="Switch the model PRIVIA answers with")
+@router.put("/active", summary="Switch the model Neo answers with")
 async def choose_active(
     body: ActiveModel, container: ContainerDep, request_id: RequestIdDep
 ) -> dict[str, Any]:

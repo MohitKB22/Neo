@@ -57,7 +57,7 @@ async def set_secret(
     key = body.key.strip().lower()
     if key not in ALLOWED_SECRET_KEYS:
         raise BadRequestError(
-            f"'{key}' is not a credential PRIVIA manages.",
+            f"'{key}' is not a credential Neo manages.",
             details={"allowed": sorted(ALLOWED_SECRET_KEYS)},
         )
     if key in _MODEL_KEYS:
@@ -80,7 +80,7 @@ async def delete_secret(
 ) -> dict[str, Any]:
     normalised = key.strip().lower()
     if normalised not in ALLOWED_SECRET_KEYS:
-        raise BadRequestError(f"'{normalised}' is not a credential PRIVIA manages.")
+        raise BadRequestError(f"'{normalised}' is not a credential Neo manages.")
     if normalised in _MODEL_KEYS:
         container.router.registry.delete_key(_MODEL_KEYS[normalised])
     else:

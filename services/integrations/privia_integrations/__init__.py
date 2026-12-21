@@ -1,4 +1,4 @@
-"""PRIVIA integration adapters.
+"""Neo integration adapters.
 
 Every external system is reached through an adapter that implements a small,
 provider-neutral interface. Swapping a provider (a live web reader for a mock

@@ -1,5 +1,5 @@
 /**
- * The only bridge between PRIVIA's window and the operating system.
+ * The only bridge between Neo's window and the operating system.
  *
  * The renderer runs sandboxed with context isolation and no Node.js. It gets
  * this small, fixed API and nothing else: no filesystem, no shell, no

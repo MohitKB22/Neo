@@ -12,9 +12,7 @@ from .migrator import current_version, discover, migrate, reset
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        prog="privia-migrate", description="PRIVIA database migrations"
-    )
+    parser = argparse.ArgumentParser(prog="privia-migrate", description="Neo database migrations")
     parser.add_argument(
         "command",
         choices=["up", "status", "reset"],

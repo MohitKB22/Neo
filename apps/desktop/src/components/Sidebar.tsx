@@ -115,7 +115,7 @@ export function Sidebar() {
   );
 }
 
-/** Talk to PRIVIA from any screen; the shortcut does the same from any app. */
+/** Talk to Neo from any screen; the shortcut does the same from any app. */
 function QuickTalk({ collapsed }: { collapsed: boolean }) {
   const shortcut = (
     <span className="flex gap-0.5">
@@ -130,7 +130,7 @@ function QuickTalk({ collapsed }: { collapsed: boolean }) {
         type="button"
         onClick={requestTalk}
         aria-label="Quick Talk"
-        title="Quick Talk: talk to PRIVIA from anywhere"
+        title="Quick Talk: talk to Neo from anywhere"
         className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-glow/75 bg-[radial-gradient(circle_at_50%_40%,rgb(var(--c-accent-deep)),rgb(var(--c-accent-ink2)))] text-white shadow-[0_0_16px_rgb(var(--c-accent)/0.45)] transition-colors hover:border-glow-hi"
       >
         <Icon name="mic" className="h-[18px] w-[18px]" />

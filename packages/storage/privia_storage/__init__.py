@@ -1,4 +1,4 @@
-"""PRIVIA local storage: SQLite engine, migrations and repositories."""
+"""Neo local storage: SQLite engine, migrations and repositories."""
 
 from __future__ import annotations
 

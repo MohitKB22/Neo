@@ -139,7 +139,7 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          app="$(ls -d apps/desktop/release-build/mac*/PRIVIA.app | head -n 1)"
+          app="$(ls -d apps/desktop/release-build/mac*/Neo.app | head -n 1)"
           codesign --verify --deep --strict --verbose=2 "$app"
           backend="$app/Contents/Resources/backend/privia-backend"
           codesign --display --verbose=2 --entitlements - "$backend"
@@ -183,7 +183,7 @@ jobs:
       - name: Checksums
         working-directory: release
         run: |
-          sha256sum PRIVIA-* > SHA256SUMS.txt
+          sha256sum Neo-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Create the draft release, or attach to an existing one
@@ -203,5 +203,5 @@ jobs:
           prerelease=""; [[ "$TAG" == *-* ]] && prerelease="--prerelease"
           gh release create "$TAG" release/* \
             --draft $prerelease \
-            --title "PRIVIA ${TAG#v}" \
+            --title "Neo ${TAG#v}" \
             --notes-file "$notes"

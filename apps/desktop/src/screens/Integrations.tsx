@@ -1,5 +1,5 @@
 /**
- * Integrations: what PRIVIA is connected to, what each connection may do,
+ * Integrations: what Neo is connected to, what each connection may do,
  * and when it last did something. Only integrations that exist are shown.
  */
 
@@ -106,7 +106,7 @@ export function Integrations() {
   }
 
   return (
-    <Page intro="Everything PRIVIA can connect to, and exactly what each connection is allowed to do. Revoking access takes effect immediately.">
+    <Page intro="Everything Neo can connect to, and exactly what each connection is allowed to do. Revoking access takes effect immediately.">
       {integrations.loading ? (
         <SkeletonList rows={5} />
       ) : (
@@ -226,7 +226,7 @@ function Credentials() {
   return (
     <Section
       title="Credentials"
-      description={`Stored in ${secrets.data?.writable_backend ?? 'secure storage'} on this computer. PRIVIA never displays them again and never sends them anywhere except the service they belong to.`}
+      description={`Stored in ${secrets.data?.writable_backend ?? 'secure storage'} on this computer. Neo never displays them again and never sends them anywhere except the service they belong to.`}
     >
       {secrets.data?.stored_keys.length ? (
         <ul className="mb-4 divide-y divide-graphite-800 rounded-lg border border-graphite-800">

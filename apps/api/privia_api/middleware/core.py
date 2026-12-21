@@ -122,7 +122,7 @@ def _host_name(header: str) -> str:
 
 
 class LocalAccessGuardMiddleware(BaseHTTPMiddleware):
-    """Refuses requests that did not come from PRIVIA's own client.
+    """Refuses requests that did not come from Neo's own client.
 
     Binding to loopback keeps other machines out, but not other *web pages*
     running in a browser on this machine. Two checks close that gap:
@@ -155,7 +155,7 @@ class LocalAccessGuardMiddleware(BaseHTTPMiddleware):
         host = _host_name(request.headers.get("host", ""))
         if host not in self.allowed_hosts:
             return self._refuse(
-                request, "This address is not allowed to reach PRIVIA.", "host_not_allowed"
+                request, "This address is not allowed to reach Neo.", "host_not_allowed"
             )
         origin = request.headers.get("origin")
         if origin is not None and origin not in self.origins:
@@ -166,7 +166,7 @@ class LocalAccessGuardMiddleware(BaseHTTPMiddleware):
 
 
 class AuthMiddleware(BaseHTTPMiddleware):
-    """Bearer-token auth, required only when PRIVIA is not bound to loopback.
+    """Bearer-token auth, required only when Neo is not bound to loopback.
 
     On loopback the operating system already restricts access to processes on
     this machine, and forcing a token there would only push users to store one

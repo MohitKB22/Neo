@@ -66,7 +66,7 @@ export function ModelHub() {
           <Routing data={data} onChange={apply} />
           <Section
             title="Cloud providers"
-            description="Add a key only for the providers you want. Keys are stored in your keychain or PRIVIA's encrypted local store, never in the database, logs or exports."
+            description="Add a key only for the providers you want. Keys are stored in your keychain or Neo's encrypted local store, never in the database, logs or exports."
           >
             <ul className="space-y-3">
               {data.providers.map((provider) => (
@@ -206,7 +206,7 @@ function Routing({
   return (
     <Section
       title="Routing"
-      description="When PRIVIA uses the cloud model. Both options need cloud processing on and the cloud permission granted; without them every request stays on this computer."
+      description="When Neo uses the cloud model. Both options need cloud processing on and the cloud permission granted; without them every request stays on this computer."
       action={busy ? <Spinner /> : undefined}
     >
       <Segmented<RoutingMode>
@@ -228,7 +228,7 @@ function Routing({
         <p className="label mb-1">Backups when the cloud model fails</p>
         <p className="mb-3 text-sm text-graphite-500">
           Off unless you tick them. If the cloud model runs out of quota, is rate limited or rejects
-          its key, PRIVIA tries these in order, then your local model, and tells you each time. It
+          its key, Neo tries these in order, then your local model, and tells you each time. It
           never picks a provider for you.
         </p>
         {candidates.length === 0 ? (

@@ -44,7 +44,7 @@ export function PermissionPrompt({ prompt, busy, onAllow, onDeny }: Props) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-graphite-100">
-            {cloud ? 'Send this to the cloud?' : 'PRIVIA needs your permission'}
+            {cloud ? 'Send this to the cloud?' : 'Neo needs your permission'}
           </p>
           <ul className="mt-2 space-y-1">
             {prompt.missing_scopes.map((scope) => (

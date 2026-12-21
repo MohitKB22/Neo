@@ -1,4 +1,4 @@
-"""PRIVIA security package.
+"""Neo security package.
 
 Everything that decides *may this happen* lives here. The rule the whole product
 rests on: the language model proposes, this package disposes.

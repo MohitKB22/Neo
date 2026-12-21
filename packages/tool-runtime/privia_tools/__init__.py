@@ -1,7 +1,7 @@
-"""PRIVIA tool runtime.
+"""Neo tool runtime.
 
 The model proposes tool calls. This package validates, authorises and executes
-them. Nothing else in PRIVIA may perform a side effect.
+them. Nothing else in Neo may perform a side effect.
 """
 
 from __future__ import annotations

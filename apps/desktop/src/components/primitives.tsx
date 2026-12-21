@@ -452,10 +452,10 @@ export function Segmented<T extends string>({
   );
 }
 
-/** The PRIVIA mark, drawn inline so it needs no asset request. */
+/** The Neo mark, drawn inline so it needs no asset request. */
 export function Logo({ className = 'h-7 w-7' }: { className?: string }) {
   return (
-    <svg viewBox="100 100 824 824" className={className} role="img" aria-label="PRIVIA">
+    <svg viewBox="100 100 824 824" className={className} role="img" aria-label="Neo">
       <rect
         x="100"
         y="100"

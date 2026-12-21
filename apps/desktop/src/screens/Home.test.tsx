@@ -149,9 +149,9 @@ describe('Home, the agent', () => {
   it('greets, keeps the ask bar right under the greeting, and shows the computer’s load', async () => {
     const { Home } = await import('./Home');
     render(<Home />);
-    expect(screen.getByRole('heading', { name: /^Hello, I’m\s*PRIVIA\s*\.$/ })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Ask PRIVIA anything' })).toBeInTheDocument();
-    expect(screen.queryByText(/Hey PRIVIA/)).toBeNull();
+    expect(screen.getByRole('heading', { name: /^Hello, I’m\s*Neo\s*\.$/ })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Ask Neo anything' })).toBeInTheDocument();
+    expect(screen.queryByText(/Hey Neo/)).toBeNull();
     expect(await screen.findByText('42%')).toBeInTheDocument();
     expect(screen.getByText('78%')).toBeInTheDocument();
     expect(screen.getByText('System Online')).toBeInTheDocument();
@@ -183,7 +183,7 @@ describe('Home, the agent', () => {
   it('sends a typed question to the AI Workspace when no conversation is running', async () => {
     const { Home } = await import('./Home');
     render(<Home />);
-    const input = screen.getByRole('textbox', { name: 'Ask PRIVIA anything' });
+    const input = screen.getByRole('textbox', { name: 'Ask Neo anything' });
     fireEvent.change(input, { target: { value: 'Summarize my week' } });
     fireEvent.submit(input.closest('form')!);
     expect(appStore.getState().screen).toBe('workspace');
@@ -210,9 +210,9 @@ describe('Home, the agent', () => {
       });
       socket!.emit({ type: 'state', state: 'listening' });
     });
-    // The greeting stays; the bar says what PRIVIA is doing, and send becomes stop.
-    expect(screen.getByRole('heading', { name: /^Hello, I’m\s*PRIVIA\s*\.$/ })).toBeInTheDocument();
-    const bar = screen.getByRole('textbox', { name: 'Ask PRIVIA anything' });
+    // The greeting stays; the bar says what Neo is doing, and send becomes stop.
+    expect(screen.getByRole('heading', { name: /^Hello, I’m\s*Neo\s*\.$/ })).toBeInTheDocument();
+    const bar = screen.getByRole('textbox', { name: 'Ask Neo anything' });
     expect(bar).toHaveAttribute('placeholder', 'Listening…');
     expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
 
@@ -237,7 +237,7 @@ describe('Home, the agent', () => {
         final: true,
       });
     });
-    // PRIVIA's words appear under the greeting, without the source list or links.
+    // Neo's words appear under the greeting, without the source list or links.
     expect(screen.getByText('Three things.')).toBeInTheDocument();
     expect(screen.queryByText(/Sources:/)).toBeNull();
     expect(screen.getByRole('button', { name: '1 · techcrunch.com' })).toBeInTheDocument();

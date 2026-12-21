@@ -147,7 +147,7 @@ class PermissionEngine:
         if missing:
             return PolicyResult(
                 decision=PermissionDecision.PROMPT,
-                reason="PRIVIA needs your permission for: " + ", ".join(s.value for s in missing),
+                reason="Neo needs your permission for: " + ", ".join(s.value for s in missing),
                 missing_scopes=tuple(missing),
                 requires_confirmation=self._needs_confirmation(request),
             )

@@ -11,7 +11,7 @@ from privia_shared.errors import ConfigurationError
 
 
 def test_boots_with_an_empty_environment() -> None:
-    """PRIVIA must be usable with no configuration at all."""
+    """Neo must be usable with no configuration at all."""
     settings = Settings(_env_file=None)
     warnings = settings.validate_startup()
     assert settings.is_loopback

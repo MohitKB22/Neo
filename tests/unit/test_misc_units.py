@@ -81,7 +81,7 @@ def test_every_tool_declares_a_coherent_spec() -> None:
         assert len(spec.description) >= 10
         assert spec.timeout_seconds > 0
         assert "properties" in spec.input_schema or spec.input_schema.get("type") == "object"
-        # Anything that can change the world outside PRIVIA must confirm.
+        # Anything that can change the world outside Neo must confirm.
         if spec.risk_level >= RiskLevel.HIGH:
             assert spec.requires_confirmation, f"{spec.name} is high risk but does not confirm"
 

@@ -1,4 +1,4 @@
-/* PRIVIA website. Same tokens as the desktop app: near-black surfaces, fine
+/* Neo website. Same tokens as the desktop app: near-black surfaces, fine
    borders, blue only for the primary action and small indicators. */
 
 :root {
@@ -8,7 +8,7 @@
   --raised: #1c1d21;
   --line: #303034;
   --line-soft: #232327;
-  /* PRIVIA's colour, the same blue as the app. */
+  /* Neo's colour, the same blue as the app. */
   --accent: #2e62ba;
   --accent-hover: #4680d6;
   --text: #f4f4f5;

@@ -1,4 +1,4 @@
-"""The Privacy Center: what PRIVIA knows, where it runs, and how to erase it."""
+"""The Privacy Center: what Neo knows, where it runs, and how to erase it."""
 
 from __future__ import annotations
 
@@ -108,7 +108,7 @@ async def update(
     return {"changed": changed}
 
 
-@router.get("/export", summary="Export everything PRIVIA stores about you")
+@router.get("/export", summary="Export everything Neo stores about you")
 async def export(container: ContainerDep, request_id: RequestIdDep) -> dict[str, Any]:
     """A complete, portable copy of the local data. Secrets are never included."""
     repositories = container.repositories

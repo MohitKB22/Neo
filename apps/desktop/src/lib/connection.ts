@@ -1,5 +1,5 @@
 /**
- * Where the backend is, and how to prove we are PRIVIA's own client.
+ * Where the backend is, and how to prove we are Neo's own client.
  *
  * In the desktop app the Electron shell starts the backend on a free loopback
  * port with a per-launch token, and hands both over through the preload bridge

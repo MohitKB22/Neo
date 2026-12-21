@@ -1,11 +1,11 @@
-# PRIVIA in Docker.
+# Neo in Docker.
 #
 # The container is a convenience for running the backend on a machine where you
 # do not want to install Python. It changes nothing about the security model:
 # the API still binds to loopback inside the container, permissions still apply,
 # and no data leaves the host.
 #
-# Your data lives in the named volume `privia-data`. Folders you want PRIVIA to
+# Your data lives in the named volume `privia-data`. Folders you want Neo to
 # read must be mounted explicitly and added to ALLOWED_DIRECTORIES - a container
 # cannot see your filesystem unless you show it.
 
@@ -38,7 +38,7 @@ services:
       PRIVIA_API_TOKEN: ${PRIVIA_API_TOKEN:?set PRIVIA_API_TOKEN - the container does not bind to loopback internally}
     volumes:
       - privia-data:/data
-      # Mount the folders PRIVIA may read. Read-only unless you need writes.
+      # Mount the folders Neo may read. Read-only unless you need writes.
       - ${PRIVIA_WORKSPACE:-./workspace}:/workspace:rw
     extra_hosts:
       - "host.docker.internal:host-gateway"

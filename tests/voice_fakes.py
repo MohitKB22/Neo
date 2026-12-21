@@ -1,6 +1,6 @@
 """Fakes for the voice agent: a scripted Gemini Live end, audio and a WebSocket helper.
 
-Nothing here talks to Google. The fake records every message PRIVIA sends and
+Nothing here talks to Google. The fake records every message Neo sends and
 replays whatever the test pushes, so the tests can play Gemini's part.
 """
 

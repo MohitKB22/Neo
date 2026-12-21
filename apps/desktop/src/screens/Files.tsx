@@ -120,8 +120,8 @@ export function Files() {
       <div className="mx-auto max-w-2xl px-8 py-16">
         <EmptyState
           icon={<Icon name="folderOpen" />}
-          title="PRIVIA cannot see any of your files yet"
-          detail="Choose a folder PRIVIA may read. Everything outside it stays invisible, and deleting, moving or overwriting a file always asks you first."
+          title="Neo cannot see any of your files yet"
+          detail="Choose a folder Neo may read. Everything outside it stays invisible, and deleting, moving or overwriting a file always asks you first."
           action={
             <button type="button" className="btn-primary" onClick={() => void allowFolder()}>
               Allow a folder
@@ -384,8 +384,8 @@ export function Files() {
 function Boundary() {
   return (
     <Notice tone="caution" title="Outside your allowed folders">
-      PRIVIA can only see folders you have allowed, and never system or credential files such as SSH
-      keys, even inside them. Allow the folder in the Privacy Center if you want PRIVIA to use it.
+      Neo can only see folders you have allowed, and never system or credential files such as SSH
+      keys, even inside them. Allow the folder in the Privacy Center if you want Neo to use it.
     </Notice>
   );
 }

@@ -1,7 +1,7 @@
-"""Provider registry: which cloud providers PRIVIA knows, their keys and models.
+"""Provider registry: which cloud providers Neo knows, their keys and models.
 
 The registry is the only place that reads a provider's API key. Keys come from
-PRIVIA's :class:`~privia_security.secrets.SecretStore` first (the OS keychain or
+Neo's :class:`~privia_security.secrets.SecretStore` first (the OS keychain or
 the encrypted local store, written from AI Model Hub), then from the
 environment (``GEMINI_API_KEY`` and friends) for headless setups. A key is
 never returned by any method here except :meth:`ProviderRegistry._api_key`,
@@ -171,7 +171,7 @@ PROVIDERS: dict[str, ProviderDescriptor] = {
             privacy_note="Your messages are sent to Groq and handled under Groq's data policy.",
             limits_note=(
                 "Free tier with per-minute and per-day request and token limits per model. "
-                "PRIVIA shows the limits Groq reports after each call."
+                "Neo shows the limits Groq reports after each call."
             ),
             tags=("free tier", "very fast"),
         ),
@@ -353,7 +353,7 @@ class ProviderRegistry:
 
     @property
     def cloud_provider_id(self) -> str:
-        """The cloud provider PRIVIA uses when it uses the cloud ("" for none)."""
+        """The cloud provider Neo uses when it uses the cloud ("" for none)."""
         chosen = self.store.get(KEY_CLOUD_PROVIDER)
         if isinstance(chosen, str) and chosen in PROVIDERS:
             return chosen

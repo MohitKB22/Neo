@@ -5,7 +5,7 @@ grants the ``cloud:inference`` scope. Every adapter speaks the vendor HTTP API
 directly with ``httpx``: no vendor SDK, so there is no hidden telemetry and no
 transitive dependency surface.
 
-Most providers PRIVIA supports (OpenAI, Google Gemini, Groq, OpenRouter) expose
+Most providers Neo supports (OpenAI, Google Gemini, Groq, OpenRouter) expose
 the same OpenAI-compatible ``/chat/completions`` API, so they share
 :class:`OpenAICompatibleProvider` and differ only in base URL, headers, model
 listing and how they report quota. Anthropic has its own API.
@@ -75,7 +75,7 @@ def provider_error(
     *,
     model: str | None = None,
 ) -> LLMUnavailableError:
-    """Turn an HTTP failure into the right PRIVIA error, without leaking the body."""
+    """Turn an HTTP failure into the right Neo error, without leaking the body."""
     text = (body or "")[:4000].lower()
     details: dict[str, Any] = {"provider": vendor, "status": status}
     if status in (401, 403) or (status == 400 and any(m in text for m in _BAD_KEY_MARKERS)):
@@ -311,7 +311,7 @@ class OpenAICompatibleProvider(_CloudProvider):
             data = response.json()
         except ValueError as exc:
             raise LLMUnavailableError(
-                f"{self.label} sent a response PRIVIA could not read.",
+                f"{self.label} sent a response Neo could not read.",
                 details={"provider": self.name},
             ) from exc
         choice = (data.get("choices") or [{}])[0]
@@ -442,8 +442,8 @@ class OpenRouterProvider(OpenAICompatibleProvider):
     def _headers(self) -> dict[str, str]:
         headers = super()._headers()
         # OpenRouter's documented optional attribution headers. No user data.
-        headers["HTTP-Referer"] = "https://mohitkb22.github.io/Privia/"
-        headers["X-Title"] = "PRIVIA"
+        headers["HTTP-Referer"] = "https://mohitkb22.github.io/Neo/"
+        headers["X-Title"] = "Neo"
         return headers
 
     def _is_chat_model(self, model_id: str, entry: dict[str, Any]) -> bool:

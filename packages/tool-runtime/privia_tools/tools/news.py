@@ -2,7 +2,7 @@
 
 Headlines are untrusted web content: titles and summaries are stripped of markup
 and wrapped before they can reach a model, and they are scanned for prompt
-injection like every other page PRIVIA reads.
+injection like every other page Neo reads.
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
-"""PRIVIA shared types.
+"""Neo shared types.
 
-Every cross-boundary payload in PRIVIA is defined here exactly once, so the
+Every cross-boundary payload in Neo is defined here exactly once, so the
 backend, the agent, the tools and the desktop client cannot drift apart.
 """
 

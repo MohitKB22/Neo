@@ -37,7 +37,7 @@ class Feed:
     topic: str
 
 
-#: Public feeds from established newsrooms. PRIVIA fetches them only when the
+#: Public feeds from established newsrooms. Neo fetches them only when the
 #: person turns headlines on, or asks about the news.
 DEFAULT_FEEDS: tuple[Feed, ...] = (
     Feed("BBC News", "https://feeds.bbci.co.uk/news/world/rss.xml", "world"),
@@ -60,7 +60,7 @@ class NewsItem(PriviaModel):
 
 
 class FeedError(ValueError):
-    """The document is not a feed PRIVIA can read."""
+    """The document is not a feed Neo can read."""
 
 
 _TAGS = re.compile(r"<[^>]+>")

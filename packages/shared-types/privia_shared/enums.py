@@ -1,4 +1,4 @@
-"""Enumerations shared across every PRIVIA layer.
+"""Enumerations shared across every Neo layer.
 
 These values are part of the public API contract (they are serialised over the
 REST API and consumed by the desktop client), so they are stable strings rather
@@ -13,7 +13,7 @@ from enum import Enum
 class StrEnum(str, Enum):
     """A ``str``-backed enum that serialises to its value.
 
-    Python 3.11 ships ``enum.StrEnum``; PRIVIA supports 3.10 so we define a
+    Python 3.11 ships ``enum.StrEnum``; Neo supports 3.10 so we define a
     minimal equivalent instead of branching on the interpreter version.
     """
 

@@ -187,7 +187,7 @@ _TYPE_MAP: dict[str, tuple[type, ...]] = {
 def validate_against_schema(payload: dict[str, Any], schema: dict[str, Any]) -> None:
     """A deliberately small JSON-Schema subset check.
 
-    Only the constructs PRIVIA's own prompts use are supported: ``type``,
+    Only the constructs Neo's own prompts use are supported: ``type``,
     ``required``, ``properties`` and ``enum``. Bringing in a full validator for
     this would be more dependency than the problem deserves; anything the model
     produces is re-validated by Pydantic downstream anyway.

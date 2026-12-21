@@ -1,4 +1,4 @@
-"""PRIVIA speech pipeline.
+"""Neo speech pipeline.
 
     microphone -> WAV -> VAD -> speech-to-text -> normalisation -> agent
                                                               -> text -> TTS

@@ -1,4 +1,4 @@
-"""PRIVIA agent orchestration."""
+"""Neo agent orchestration."""
 
 from __future__ import annotations
 

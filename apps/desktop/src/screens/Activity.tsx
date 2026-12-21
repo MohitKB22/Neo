@@ -59,8 +59,8 @@ export function Activity() {
         <header className="flex items-start justify-between gap-4">
           <div>
             <p className="max-w-2xl text-sm text-graphite-400">
-              Every tool call, permission decision and side effect, in order. This is the record
-              PRIVIA writes before it answers you.
+              Every tool call, permission decision and side effect, in order. This is the record Neo
+              writes before it answers you.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -105,7 +105,7 @@ export function Activity() {
         ) : events.length === 0 ? (
           <EmptyState
             title="No activity yet"
-            detail="Ask PRIVIA to do something and every step will appear here."
+            detail="Ask Neo to do something and every step will appear here."
           />
         ) : (
           <ol className="panel divide-y divide-graphite-850">

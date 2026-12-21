@@ -5,11 +5,11 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "privia"
 version = "2.1.0"
-description = "PRIVIA - Private Personal AI. A local-first, permission-aware desktop assistant."
+description = "Neo - Private Personal AI. A local-first, permission-aware desktop assistant."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
-authors = [{ name = "PRIVIA Contributors" }]
+authors = [{ name = "Neo Contributors" }]
 keywords = ["local-first", "privacy", "assistant", "agent", "llm"]
 classifiers = [
   "Development Status :: 4 - Beta",
@@ -65,9 +65,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/MohitKB22/Privia"
-Documentation = "https://github.com/MohitKB22/Privia/tree/main/docs"
-Issues = "https://github.com/MohitKB22/Privia/issues"
+Homepage = "https://github.com/MohitKB22/Neo"
+Documentation = "https://github.com/MohitKB22/Neo/tree/main/docs"
+Issues = "https://github.com/MohitKB22/Neo/issues"
 
 [project.scripts]
 privia-api = "privia_api.__main__:main"
@@ -209,7 +209,7 @@ ignore_missing_imports = true
 [tool.bandit]
 exclude_dirs = ["tests", "apps/desktop", ".venv", "build", "dist"]
 # B101  assert_used: asserts are used for invariants, not for validation.
-# B110  try_except_pass and B112 try_except_continue: PRIVIA deliberately
+# B110  try_except_pass and B112 try_except_continue: Neo deliberately
 #       swallows exceptions in exactly three places - the logger, the audit
 #       sink loop, and the secret-backend loop. In all three, failing the
 #       user's request because observability or one of several backends broke

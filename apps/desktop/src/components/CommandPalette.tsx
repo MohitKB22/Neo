@@ -114,7 +114,7 @@ export function CommandPalette() {
     if (!query.trim()) return ranked;
     const ask: Command = {
       id: 'action:ask',
-      label: `Ask PRIVIA: “${query.trim()}”`,
+      label: `Ask Neo: “${query.trim()}”`,
       hint: 'AI Workspace',
       icon: 'workspace',
       keywords: '',

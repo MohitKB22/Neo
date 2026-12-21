@@ -265,7 +265,7 @@ def test_a_confirming_action_waits_for_the_person_and_runs_once_approved(
         assert next_event(ws, "error")["code"] == "CONFLICT"
 
     assert not victim.exists()
-    assert outcome.startswith("[PRIVIA] The user approved files.delete")
+    assert outcome.startswith("[Neo] The user approved files.delete")
 
 
 def test_declining_runs_nothing_and_tells_the_model(api_client, fake_live, workspace: Path) -> None:

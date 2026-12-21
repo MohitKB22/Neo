@@ -10,7 +10,7 @@ within 72 hours.
 
 ## Threat model
 
-PRIVIA runs on a machine the user controls, with access to that user's files,
+Neo runs on a machine the user controls, with access to that user's files,
 mailbox and shell. That makes the interesting attacks *indirect*: an attacker who
 cannot reach your machine can still reach the assistant, through the content the
 assistant reads.
@@ -35,7 +35,7 @@ assistant reads.
 
 ### Explicitly out of scope
 
-- An attacker who already has code execution as the user. PRIVIA's data is
+- An attacker who already has code execution as the user. Neo's data is
   readable by that user by design.
 - Physical access to an unlocked machine.
 - A malicious operating system or hypervisor.
@@ -149,7 +149,7 @@ tag or END marker is rewritten as quoted text before wrapping.
   capability checks, confirmations and audit as typed chat.
 - **A model cannot approve.** A Gemini tool call that needs confirmation is
   stored and shown on screen; Gemini is told only that it is waiting. Approval
-  arrives as a `confirm` message from PRIVIA's window and is checked against the
+  arrives as a `confirm` message from Neo's window and is checked against the
   stored record (same conversation, unanswered, unexpired), exactly like chat.
   The confirmation id is a hash of the session, tool and exact arguments, so an
   approval cannot be reused for different arguments. Spoken "yes" is not an
@@ -217,7 +217,7 @@ for its owner are not security, they are theatre.
   any path outside the app bundle) and may not navigate anywhere else, open
   windows or embed web views.
 - It reaches the operating system only through a fixed preload bridge. The
-  shell accepts a call only from PRIVIA's own top-level page and validates it:
+  shell accepts a call only from Neo's own top-level page and validates it:
   `pick-folder` (the chosen folder still has to be accepted by the backend),
   `open-external` (http and https only, in the default browser), window
   actions, shell settings (a validated global shortcut) and backend lifecycle.
@@ -251,7 +251,7 @@ that no credential-shaped file is tracked in git.
 
 ## Cryptography
 
-PRIVIA rolls no cryptography. The encrypted secret store uses AES-GCM from
+Neo rolls no cryptography. The encrypted secret store uses AES-GCM from
 `cryptography` with a key derived by `hashlib.scrypt` (N=2^14, r=8, p=1) from a
 machine-local 48-byte key file. Nonces are 96-bit and randomly generated per
 write.

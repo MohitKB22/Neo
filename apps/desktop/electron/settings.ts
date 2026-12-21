@@ -1,7 +1,7 @@
 /**
  * The shell's own preferences: window behaviour and the global shortcut.
  *
- * Kept in a small JSON file in the app's data folder, apart from PRIVIA's
+ * Kept in a small JSON file in the app's data folder, apart from Neo's
  * database, because the shell needs them before the backend is running.
  */
 
@@ -11,9 +11,9 @@ import { dirname } from 'node:path';
 export interface ShellSettings {
   /** Start with only the menu-bar icon; the window appears on the shortcut. */
   startHidden: boolean;
-  /** Closing the window keeps PRIVIA in the menu bar, ready for the shortcut. */
+  /** Closing the window keeps Neo in the menu bar, ready for the shortcut. */
   keepRunning: boolean;
-  /** Electron accelerator for "show PRIVIA and talk". */
+  /** Electron accelerator for "show Neo and talk". */
   shortcut: string;
 }
 

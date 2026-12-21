@@ -2,7 +2,7 @@
 
 Every test gets a throwaway data directory, a fresh migrated database and a
 container wired with offline providers, so nothing touches the developer's real
-PRIVIA installation and no test needs the network.
+Neo installation and no test needs the network.
 """
 
 from __future__ import annotations

@@ -32,7 +32,7 @@ import type {
 } from './types';
 
 const OFFLINE_MESSAGE =
-  'PRIVIA cannot reach its backend. If you run from source, start it with `make dev-api`.';
+  'Neo cannot reach its backend. If you run from source, start it with `make dev-api`.';
 
 export class ApiRequestError extends Error {
   constructor(
@@ -57,7 +57,7 @@ export class ApiRequestError extends Error {
   }
 }
 
-/** True when an error means "PRIVIA has not been allowed to do this yet". */
+/** True when an error means "Neo has not been allowed to do this yet". */
 export function isPermissionError(error: ApiRequestError | null | undefined): boolean {
   return Boolean(error && (error.code === 'TOOL_PERMISSION_DENIED' || error.isPermission));
 }

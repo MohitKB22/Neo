@@ -37,11 +37,11 @@ const MODE_OPTIONS: { value: VoiceMode; label: string }[] = [
 ];
 
 /**
- * Voice: a live spoken conversation with PRIVIA.
+ * Voice: a live spoken conversation with Neo.
  *
  * Two engines. On this device, speech is recognised and spoken locally and the
  * normal agent answers. Gemini Live is Google's real-time voice model, reached
- * through PRIVIA's engine so the API key never enters this window. Actions go
+ * through Neo's engine so the API key never enters this window. Actions go
  * through the same permissions and approvals as typed chat either way.
  */
 export function Voice() {
@@ -88,7 +88,7 @@ export function Voice() {
   return (
     <Page
       width="max-w-6xl"
-      intro="Talk to PRIVIA. It listens, answers out loud, and can act for you. Anything that changes your files or runs a command still waits for your approval on screen."
+      intro="Talk to Neo. It listens, answers out loud, and can act for you. Anything that changes your files or runs a command still waits for your approval on screen."
     >
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-5">
@@ -215,7 +215,7 @@ export function Voice() {
             <LocalSettings data={data} />
           )}
           {voice.tools.length ? (
-            <Section title="What PRIVIA did">
+            <Section title="What Neo did">
               <ul className="space-y-2">
                 {voice.tools.map((tool) => (
                   <li key={tool.id} className="flex items-center justify-between gap-2 text-sm">
@@ -350,11 +350,11 @@ function Conversation({
   return (
     <Section
       title="Conversation"
-      description="What you said and what PRIVIA answered. Saved with your other conversations on this computer."
+      description="What you said and what Neo answered. Saved with your other conversations on this computer."
     >
       {lines.length === 0 ? (
         <p className="text-sm text-graphite-500">
-          {live ? 'Say something. PRIVIA is listening.' : 'Nothing said yet.'}
+          {live ? 'Say something. Neo is listening.' : 'Nothing said yet.'}
         </p>
       ) : (
         <ol className="max-h-[22rem] space-y-3 overflow-y-auto pr-1">
@@ -384,7 +384,7 @@ function Conversation({
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             placeholder="Or type here"
-            aria-label="Type to PRIVIA"
+            aria-label="Type to Neo"
             maxLength={4000}
           />
           <button type="submit" className="btn-ghost" disabled={!draft.trim()}>
@@ -419,7 +419,7 @@ function LocalSettings({ data }: { data: VoiceAgentStatus }) {
       </ul>
       <p className="mt-4 text-sm text-graphite-500">
         Answers come from your normal AI routing, so they use the local model when it is running.
-        Wear headphones if PRIVIA hears itself.
+        Wear headphones if Neo hears itself.
       </p>
     </Section>
   );
@@ -517,8 +517,8 @@ function GeminiSettings({
         <div className="mt-4 space-y-3">
           <Notice tone="caution">{data.gemini.notice}</Notice>
           <p className="text-sm text-graphite-500">
-            Cloud processing is one switch for all of PRIVIA: while it is on, typed chat may also
-            use Gemini when no local model is running.
+            Cloud processing is one switch for all of Neo: while it is on, typed chat may also use
+            Gemini when no local model is running.
           </p>
         </div>
       </Section>
@@ -577,13 +577,13 @@ function GeminiSettings({
             disabled={disabled || prefs.live_tools}
             onChange={(next) => void onSave({ live_web: next })}
             label="Web and news lookups"
-            description="Gemini can search the web and read the latest headlines through PRIVIA, so it answers about current events with sources. It cannot see your files or notes this way."
+            description="Gemini can search the web and read the latest headlines through Neo, so it answers about current events with sources. It cannot see your files or notes this way."
           />
           <Toggle
             checked={prefs.live_tools}
             disabled={disabled}
             onChange={(next) => void onSave({ live_tools: next })}
-            label="Let Gemini use PRIVIA’s tools"
+            label="Let Gemini use Neo’s tools"
             description="Files, notes, commands and apps, within the permissions you granted. What a tool returns is sent to Google. Actions still wait for your approval."
             tone="caution"
           />

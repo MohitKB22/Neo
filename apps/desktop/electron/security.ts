@@ -1,5 +1,5 @@
 /**
- * What the PRIVIA window may load, reach and ask for.
+ * What the Neo window may load, reach and ask for.
  *
  * The renderer is served from the custom `privia://app` origin. It may talk to
  * loopback only (the backend), may not navigate anywhere else, may not open
@@ -32,7 +32,7 @@ export const CSP = [
   "frame-ancestors 'none'",
 ].join('; ');
 
-/** Whether a URL belongs to PRIVIA's own renderer. */
+/** Whether a URL belongs to Neo's own renderer. */
 export function isAppUrl(url: string, dev: boolean): boolean {
   try {
     const parsed = new URL(url);

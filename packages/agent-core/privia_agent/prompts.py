@@ -1,6 +1,6 @@
 """Prompt construction.
 
-Three trust tiers are kept lexically distinct in every prompt PRIVIA builds:
+Three trust tiers are kept lexically distinct in every prompt Neo builds:
 
 * the system block states policy and is never derived from data,
 * the user block is what the person actually said,
@@ -24,7 +24,7 @@ from privia_shared.enums import Intent
 from privia_shared.tools import ToolSpec
 
 BASE_POLICY = """\
-You are PRIVIA, a private personal assistant that runs on the user's own computer.
+You are Neo, a private personal assistant that runs on the user's own computer.
 
 Absolute rules:
 1. You never perform an action yourself. You propose tool calls; a separate

@@ -1,8 +1,10 @@
-# PRIVIA
+# Neo
 
 **Your space. Your intelligence.**
 
-PRIVIA is a personal AI assistant that runs on your own computer. Talk to it or
+*Neo was called PRIVIA until version 2.1.*
+
+Neo is a personal AI assistant that runs on your own computer. Talk to it or
 type: it finds and summarizes your documents, keeps your notes, looks things
 up on the web and reads you the news, runs allowlisted commands, and explains
 everything it did. It reads only the folders you allow and asks before
@@ -12,13 +14,13 @@ Local by default: a local model through [Ollama](https://ollama.com), a local
 database, no account, no sync, no telemetry. Cloud models are optional and off
 until you turn them on.
 
-![PRIVIA Home](site/assets/screenshot-home.webp)
+![Neo Home](site/assets/screenshot-home.webp)
 
 | | |
 |---|---|
 | ![AI Workspace](site/assets/screenshot-workspace.webp) | ![Privacy Center](site/assets/screenshot-privacy.webp) |
 
-- **Download:** [GitHub Releases](https://github.com/MohitKB22/Privia/releases/latest) · **Website:** [mohitkb22.github.io/Privia](https://mohitkb22.github.io/Privia/)
+- **Download:** [GitHub Releases](https://github.com/MohitKB22/Neo/releases/latest) · **Website:** [mohitkb22.github.io/Neo](https://mohitkb22.github.io/Neo/)
 - **Platforms:** macOS 11+ (Apple Silicon and Intel), Windows 10/11 (64-bit)
 - **License:** Apache-2.0
 
@@ -40,18 +42,18 @@ runtime.
 ## Install
 
 1. **Download** the installer for your system from
-   [Releases](https://github.com/MohitKB22/Privia/releases/latest).
+   [Releases](https://github.com/MohitKB22/Neo/releases/latest).
 2. **Verify it (optional, recommended).** Each release has `SHA256SUMS.txt`:
    ```bash
-   shasum -a 256 PRIVIA-*.dmg            # macOS
-   Get-FileHash PRIVIA-*.exe             # Windows PowerShell
+   shasum -a 256 Neo-*.dmg            # macOS
+   Get-FileHash Neo-*.exe             # Windows PowerShell
    ```
    The hash must match the line for that file.
 3. **Install.**
-   - **macOS:** open the `.dmg` and drag PRIVIA to Applications. The current
+   - **macOS:** open the `.dmg` and drag Neo to Applications. The current
      builds are not notarized by Apple, so the first launch may be blocked: open
      **System Settings → Privacy & Security** and choose **Open Anyway**.
-   - **Windows:** run `PRIVIA-<version>-windows-x64-setup.exe` (or the `.msi`).
+   - **Windows:** run `Neo-<version>-windows-x64-setup.exe` (or the `.msi`).
      The installer is not signed with a Microsoft certificate yet, so SmartScreen
      may warn you: choose **More info → Run anyway**.
 
@@ -60,7 +62,7 @@ its local backend; the app starts and stops the backend itself.
 
 ### First run
 
-PRIVIA opens a short setup that:
+Neo opens a short setup that:
 
 1. checks that the local backend and database are ready,
 2. looks for a local model and helps you install one if there is none,
@@ -79,18 +81,18 @@ You can re-run it from **Settings → Troubleshooting → Run setup again**.
    ollama pull llama3.2:3b     # about 2 GB, fine with 8 GB of RAM
    ollama pull llama3.1:8b     # about 5 GB, better answers, 16 GB recommended
    ```
-3. In PRIVIA, open **Settings → AI model**, press **Check again** and choose the
+3. In Neo, open **Settings → AI model**, press **Check again** and choose the
    model. You can also switch models from the model menu in the AI Workspace.
 
-Without a model, PRIVIA still works with its offline planner: files, notes,
+Without a model, Neo still works with its offline planner: files, notes,
 web pages and commands all function, and replies are phrased from templates
 instead of generated.
 
-**Free hosting is not free compute.** PRIVIA itself is free. A local model runs
+**Free hosting is not free compute.** Neo itself is free. A local model runs
 on your own processor and memory, so speed depends on your computer. If you
 choose a cloud provider, you use your own API key under that provider's terms.
 Free tiers (Gemini, Groq, OpenRouter's `:free` models) have per-minute and
-per-day limits; PRIVIA reports them when the provider does and never assumes
+per-day limits; Neo reports them when the provider does and never assumes
 they are unlimited.
 
 ### Cloud models (optional)
@@ -105,16 +107,16 @@ permission.
   cloud model is used only when it does not.
 - **Use the cloud model:** the cloud model you chose answers every request.
 - **Backups** are off until you tick them. When the cloud model runs out of
-  quota, is rate limited or rejects its key, PRIVIA tries only the backups you
+  quota, is rate limited or rejects its key, Neo tries only the backups you
   ticked, then your local model, and tells you each time.
 
 ### Home: the agent
 
-Home is PRIVIA's agent: a glowing blue orb that listens, thinks and speaks. Under
-**Hello, I'm PRIVIA** is one bar for typing and talking: **+** attaches a file,
+Home is Neo's agent: a glowing blue orb that listens, thinks and speaks. Under
+**Hello, I'm Neo** is one bar for typing and talking: **+** attaches a file,
 the mic starts a conversation (or **Quick Talk** in the sidebar, or
-**Cmd/Ctrl+Shift+Space** from any app), and while PRIVIA listens, thinks or
-speaks the bar says so and send becomes stop. What PRIVIA says appears right
+**Cmd/Ctrl+Shift+Space** from any app), and while Neo listens, thinks or
+speaks the bar says so and send becomes stop. What Neo says appears right
 under the greeting, with its sources. Typing a question opens it in the AI
 Workspace. Three action cards sit under the bar: Open VS Code, Summarize a
 document and Create a task list. Beside them are the news, recent activity and
@@ -124,31 +126,31 @@ the top folds these cards away and back. The sidebar is a slim icon rail
 panel button at its top or **Cmd/Ctrl+B**. AI Model Hub, Integrations, Activity
 and the Privacy Center live in Settings, in its own menu.
 
-Headlines are off until you turn them on: PRIVIA then reads public feeds (BBC,
+Headlines are off until you turn them on: Neo then reads public feeds (BBC,
 TechCrunch, The Verge, The Hindu) and sends nothing about you. **Read Headlines
-Aloud** uses a voice on your computer. Asked to, PRIVIA
+Aloud** uses a voice on your computer. Asked to, Neo
 can also open an installed app or a document in your allowed folders, after you
 grant the `desktop:open` permission once.
 
 ### Ask it anything, like a search engine
 
 Ask a question about the world, typed or spoken ("who is the CEO of Infosys?",
-"bitcoin price today", "what's the latest tech news?"), and PRIVIA looks it up
+"bitcoin price today", "what's the latest tech news?"), and Neo looks it up
 instead of answering from a model's memory, which stops at its training date.
 It searches the web (DuckDuckGo) or reads the news feeds, answers in a few
 sentences, and lists the pages it used as numbered sources. The sources come from
-the search itself: a citation that does not name a page PRIVIA read is removed.
+the search itself: a citation that does not name a page Neo read is removed.
 Without a model, the best matching passage is quoted with its sources.
 
 Searching needs the `browser:read` permission, asked for once. Only the
 question is sent to the search engine, and only a question about the world:
-anything about you ("my…", "I…"), your files or PRIVIA itself stays on your
+anything about you ("my…", "I…"), your files or Neo itself stays on your
 computer.
 
 ### Voice
 
 Open **Voice** and press **Start talking** for a hands-free conversation:
-PRIVIA listens, answers out loud, and you can talk over it to stop it. It can
+Neo listens, answers out loud, and you can talk over it to stop it. It can
 use the same tools as chat, and anything that changes your files or runs a
 command still waits for you to approve it on screen. Two engines:
 
@@ -169,7 +171,11 @@ command still waits for you to approve it on screen. Two engines:
 
 Download the new version and install it over the old one. Your data lives
 outside the app (see below) and is kept. Database migrations run automatically
-on start. PRIVIA never updates itself or checks for updates in the background.
+on start. Neo never updates itself or checks for updates in the background.
+
+From PRIVIA 2.0 to Neo 2.1 on macOS, drag Neo into Applications and move the
+old PRIVIA app to the Bin; on Windows, install over it. Your data, keys and
+permissions carry over.
 
 From 1.x to 2.0 on Windows, uninstall 1.x first: 2.0 is a rebuilt app
 and installs alongside it otherwise. On macOS, replace it in Applications.
@@ -181,8 +187,8 @@ it, includes it in **Export everything**, and erases it only when you press
 
 ### Uninstall
 
-- **macOS:** delete PRIVIA from Applications.
-- **Windows:** Settings → Apps → PRIVIA → Uninstall.
+- **macOS:** delete Neo from Applications.
+- **Windows:** Settings → Apps → Neo → Uninstall.
 
 To remove your data as well, use **Privacy Center → Delete data** first, or
 delete the `.privia` folder in your home directory (database, logs and
@@ -209,19 +215,19 @@ encrypted credentials).
 
 ## Privacy
 
-**Local by default.** The model, speech and database run on your computer. PRIVIA makes an outbound connection only when you ask it to read a web page or
+**Local by default.** The model, speech and database run on your computer. Neo makes an outbound connection only when you ask it to read a web page or
 search, or when you turn on headlines.
 
 **Cloud is opt-in twice.** It needs a provider with a key *and* the
 `cloud:inference` permission. When it is on, the top bar says so, every reply is
 labelled with where it was processed, and every cloud request and model switch is
-recorded in Activity (which provider and why, never the content). PRIVIA never
+recorded in Activity (which provider and why, never the content). Neo never
 moves your data to a cloud provider you did not choose.
 
 **No telemetry, no update checks.** There is no analytics code in the project.
 
 **You can see and erase everything.** Activity records every action before the
-answer is shown. The Privacy Center exports everything PRIVIA stores about you as
+answer is shown. The Privacy Center exports everything Neo stores about you as
 JSON, and deletes conversations and the audit log independently.
 
 More in [PRIVACY.md](PRIVACY.md).
@@ -258,7 +264,7 @@ Threat model and reporting: [SECURITY.md](SECURITY.md).
 ## Architecture
 
 ```
-PRIVIA.app / PRIVIA.exe  (Electron shell: menu-bar icon, Cmd/Ctrl+Shift+Space)
+Neo.app / Neo.exe  (Electron shell: menu-bar icon, Cmd/Ctrl+Shift+Space)
  │  picks a free loopback port and a per-launch token,
  │  starts the bundled backend, stops it on exit
  ├── Sandboxed window: React 18 + TypeScript + Tailwind ──┐
@@ -300,8 +306,8 @@ electron-builder; PyInstaller for the backend; GitHub Actions for CI and release
 Requirements: Python 3.10+ and Node 20+.
 
 ```bash
-git clone https://github.com/MohitKB22/Privia.git
-cd Privia
+git clone https://github.com/MohitKB22/Neo.git
+cd Neo
 make install-dev      # virtualenv, Python and UI dependencies
 make migrate
 make dev              # backend on 127.0.0.1:8756, UI on 127.0.0.1:5173
@@ -356,10 +362,10 @@ platform, and drafts a release with checksums for you to publish.
 
 | Symptom | Fix |
 |---|---|
-| "PRIVIA could not start its assistant" | Press **Restart assistant**. The screen shows the backend's last log lines; **Settings → Troubleshooting → Copy diagnostics** gives a report without personal data. |
+| "Neo could not start its assistant" | Press **Restart assistant**. The screen shows the backend's last log lines; **Settings → Troubleshooting → Copy diagnostics** gives a report without personal data. |
 | Model shows "Offline planner" | Start Ollama and pull a model, then **Settings → AI model → Check again**. |
 | Files are empty or "Outside your allowed folders" | Allow the folder in **My Files** or the **Privacy Center**, and grant `files:read`. |
-| macOS says the app is damaged or cannot be opened | System Settings → Privacy & Security → **Open Anyway**, or `xattr -dr com.apple.quarantine /Applications/PRIVIA.app`. |
+| macOS says the app is damaged or cannot be opened | System Settings → Privacy & Security → **Open Anyway**, or `xattr -dr com.apple.quarantine /Applications/Neo.app`. |
 
 More in [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
@@ -382,13 +388,13 @@ More in [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 - **On-device voice needs a source install for now.** The desktop installers do
   not bundle Whisper (it adds hundreds of megabytes), so their Voice screen
   offers Gemini Live. Echo cancellation is the browser engine's; wear headphones
-  if PRIVIA hears itself.
+  if Neo hears itself.
 - **Gemini Live sessions are short.** Google ends a voice session after about
-  15 minutes and limits free-tier use per day; PRIVIA says when that happens.
+  15 minutes and limits free-tier use per day; Neo says when that happens.
 
 ---
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE). PRIVIA is an original project and contains
+Apache-2.0. See [LICENSE](LICENSE). Neo is an original project and contains
 no third-party proprietary code, assets or trademarks.

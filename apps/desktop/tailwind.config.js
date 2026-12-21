@@ -1,6 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 
-// PRIVIA design tokens.
+// Neo design tokens.
 //
 // The foundation is near-black, charcoal and graphite. The theme colour (blue,
 // defined as CSS variables in src/styles/index.css) is an accent, used for the
@@ -8,7 +8,7 @@
 // Status colours never follow the theme: "ok" is a muted green, danger is red.
 //
 // `graphite` is the neutral scale every screen uses. Its stops are mapped onto
-// the PRIVIA surfaces and text colours so the whole interface stays consistent:
+// the Neo surfaces and text colours so the whole interface stays consistent:
 //   950 main background   900 sidebar   850 card   800 elevated surface
 //   700 border            500 muted text 400 secondary text 100 primary text
 export default {

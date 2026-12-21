@@ -256,7 +256,7 @@ export function Terminal() {
         ) : null}
 
         <Section
-          title="What PRIVIA may run"
+          title="What Neo may run"
           description="Anything not on this list is refused before it reaches the operating system."
         >
           {allowed.loading ? (

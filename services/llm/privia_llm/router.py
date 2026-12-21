@@ -12,10 +12,10 @@ Rules, in order:
    The selected cloud model is used only when the local model is unavailable.
 3. In ``selected`` mode the cloud model chosen in AI Model Hub answers every
    request while rule 1 holds; when it does not, the request stays local.
-4. When a cloud model fails (quota, rate limit, rejected key, outage), PRIVIA
+4. When a cloud model fails (quota, rate limit, rejected key, outage), Neo
    moves only to backups the user ticked in AI Model Hub, then to the local
    model. It never picks another cloud provider by itself.
-5. If nothing else can answer, the deterministic offline planner runs. PRIVIA
+5. If nothing else can answer, the deterministic offline planner runs. Neo
    degrades; it does not fail.
 """
 
@@ -87,7 +87,7 @@ class LLMRouter:
 
     @property
     def cloud(self) -> LLMProvider | None:
-        """The cloud provider PRIVIA would use now, if any. Never contacted here."""
+        """The cloud provider Neo would use now, if any. Never contacted here."""
         if self._pinned_cloud is not None:
             return self._pinned_cloud
         return self.registry.active_cloud()
@@ -97,7 +97,7 @@ class LLMRouter:
         if cloud is None:
             return None
         if not self.settings.cloud_processing_enabled and not force:
-            # While cloud processing is off PRIVIA does not contact the provider
+            # While cloud processing is off Neo does not contact the provider
             # at all, not even to check the key. AI Model Hub's Test button
             # does that on request.
             return ModelInfo(

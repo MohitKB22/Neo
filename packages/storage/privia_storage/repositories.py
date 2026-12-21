@@ -1,4 +1,4 @@
-"""Repositories: the only place in PRIVIA that writes SQL.
+"""Repositories: the only place in Neo that writes SQL.
 
 Every repository takes a :class:`~privia_storage.engine.Database` so tests can
 run against an isolated temporary database with zero patching.
