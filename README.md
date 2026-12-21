@@ -110,7 +110,7 @@ permission.
 
 ### Home: the agent
 
-Home is PRIVIA's agent: a red orb that listens, thinks and speaks. Under
+Home is PRIVIA's agent: a glowing blue orb that listens, thinks and speaks. Under
 **Hello, I'm PRIVIA** is one bar for typing and talking: **+** attaches a file,
 the mic starts a conversation (or **Quick Talk** in the sidebar, or
 **Cmd/Ctrl+Shift+Space** from any app), and while PRIVIA listens, thinks or

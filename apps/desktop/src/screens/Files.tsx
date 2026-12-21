@@ -185,7 +185,7 @@ export function Files() {
                 type="checkbox"
                 checked={searchContents}
                 onChange={(event) => setSearchContents(event.target.checked)}
-                className="accent-[#A83236]"
+                className="accent-brand"
               />
               Contents
             </label>

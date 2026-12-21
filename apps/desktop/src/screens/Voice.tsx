@@ -310,10 +310,10 @@ function VoiceOrb({
         style={{
           transform: `scale(${active ? scale : 1})`,
           background:
-            'radial-gradient(circle at 35% 30%, rgba(232,120,124,0.95) 0%, rgba(168,50,54,0.9) 38%, rgba(70,18,22,0.95) 75%, rgba(20,6,8,1) 100%)',
+            'radial-gradient(circle at 35% 30%, rgb(var(--c-accent-hi) / 0.95) 0%, rgb(var(--c-accent-strong) / 0.9) 38%, rgb(var(--c-accent-deep) / 0.95) 75%, rgb(var(--c-accent-ink)) 100%)',
           boxShadow: active
-            ? `0 0 ${40 + level * 80}px ${8 + level * 24}px rgba(168,50,54,${speaking ? 0.55 : 0.35})`
-            : '0 0 30px 4px rgba(168,50,54,0.15)',
+            ? `0 0 ${40 + level * 80}px ${8 + level * 24}px rgb(var(--c-accent) / ${speaking ? 0.55 : 0.35})`
+            : '0 0 30px 4px rgb(var(--c-accent) / 0.15)',
           opacity: muted ? 0.45 : 1,
         }}
       />

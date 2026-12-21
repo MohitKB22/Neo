@@ -1123,7 +1123,7 @@ function Composer({
                 disabled={!input.trim()}
                 aria-label="Send"
                 title="Send"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-[0_8px_24px_-10px_rgba(168,50,54,0.9)] transition-colors hover:bg-brand-hover disabled:bg-brand-muted disabled:text-white/60 disabled:shadow-none"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-[0_8px_24px_-10px_rgb(var(--c-brand)/0.9)] transition-colors hover:bg-brand-hover disabled:bg-brand-muted disabled:text-white/60 disabled:shadow-none"
               >
                 <Icon name="send" className="h-[18px] w-[18px]" />
               </button>

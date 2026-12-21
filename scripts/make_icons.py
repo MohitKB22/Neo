@@ -2,7 +2,7 @@
 """Render the PRIVIA app icon and the menu-bar icons.
 
 The repository ships no binary assets, so icons are drawn from code at build
-time. The mark is a "P" built from a stem and a ring, with a small red core:
+time. The mark is a "P" built from a stem and a ring, with a small blue core:
 your space, with the intelligence inside it.
 
 Usage:
@@ -33,7 +33,7 @@ SCALE = 4  # draw large, then downsample for clean anti-aliased edges
 SURFACE = (13, 14, 16, 255)  # #0D0E10
 BORDER = (48, 48, 52, 255)  # #303034
 INK = (244, 244, 245, 255)  # #F4F4F5
-RED = (168, 50, 54, 255)  # #A83236
+CORE = (46, 98, 186, 255)  # #2E62BA, the theme's brand blue
 
 
 def render() -> Image.Image:
@@ -58,7 +58,7 @@ def render() -> Image.Image:
 
     # The core.
     core = 62 * s
-    draw.ellipse((cx - core, cy - core, cx + core, cy + core), fill=RED)
+    draw.ellipse((cx - core, cy - core, cx + core, cy + core), fill=CORE)
 
     return canvas.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
 
@@ -78,7 +78,7 @@ def tray(size: int, ink: tuple[int, int, int, int], core: bool) -> Image.Image:
         fill=ink,
     )
     dot = 95 * unit
-    draw.ellipse((cx - dot, cy - dot, cx + dot, cy + dot), fill=RED if core else ink)
+    draw.ellipse((cx - dot, cy - dot, cx + dot, cy + dot), fill=CORE if core else ink)
     return canvas.resize((size, size), Image.Resampling.LANCZOS)
 
 

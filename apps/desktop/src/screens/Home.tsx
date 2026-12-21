@@ -24,7 +24,7 @@ const KIND_STYLE: Record<ActivityKind, { icon: IconName; tile: string }> = {
   note: { icon: 'note', tile: 'text-[#ff9a3c] bg-[#ff9a3c]/15' },
   web: { icon: 'globe', tile: 'text-[#5aa9ff] bg-[#5aa9ff]/15' },
   terminal: { icon: 'terminal', tile: 'text-[#c79bff] bg-[#c79bff]/15' },
-  shield: { icon: 'shield', tile: 'text-[#ff4d5e] bg-[#ff4d5e]/15' },
+  shield: { icon: 'shield', tile: 'text-glow bg-glow/15' },
   settings: { icon: 'settings', tile: 'text-graphite-300 bg-white/[0.06]' },
   // Kept so activity recorded before these features were removed still reads.
   memory: { icon: 'brain', tile: 'text-graphite-300 bg-white/[0.06]' },
@@ -204,7 +204,7 @@ export function Home() {
           />
 
           <h2 className="z-10 text-center text-[1.9rem] font-medium tracking-[-0.01em] text-white">
-            Hello, I’m <span className="font-semibold text-[#ff3b4e]">PRIVIA</span>.
+            Hello, I’m <span className="font-semibold text-glow">PRIVIA</span>.
           </h2>
 
           {/* What PRIVIA is saying, right under the greeting. The bar below makes room. */}
@@ -235,7 +235,7 @@ export function Home() {
                   <p className="line-clamp-3 text-[1.02rem] leading-relaxed text-graphite-100">
                     <Icon
                       name="speaker"
-                      className="mr-2 inline h-[18px] w-[18px] -translate-y-px text-[#ff4559]"
+                      className="mr-2 inline h-[18px] w-[18px] -translate-y-px text-glow-hi"
                     />
                     {caption}
                   </p>
@@ -324,7 +324,7 @@ function CardsToggle({ open }: { open: boolean }) {
       aria-label={open ? 'Hide cards' : 'Show cards'}
       aria-expanded={open}
       title={open ? 'Hide news, activity and status' : 'Show news, activity and status'}
-      className="absolute right-0 top-0 z-20 flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.07] bg-[#140709]/80 text-graphite-300 transition-colors hover:border-brand-line hover:text-white"
+      className="absolute right-0 top-0 z-20 flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.07] bg-glow-ink/80 text-graphite-300 transition-colors hover:border-brand-line hover:text-white"
     >
       <Icon name={open ? 'cardsHide' : 'cardsShow'} className="h-[18px] w-[18px]" />
     </button>
@@ -333,14 +333,14 @@ function CardsToggle({ open }: { open: boolean }) {
 
 function StatusPill({ online, live }: { online: boolean; live: boolean }) {
   return (
-    <div className="z-10 flex h-[42px] items-center rounded-full border border-brand-line bg-[#120608]/85 pl-4 text-[0.95rem] font-medium text-graphite-100 shadow-[0_0_22px_-8px_rgba(255,40,60,0.6)]">
+    <div className="z-10 flex h-[42px] items-center rounded-full border border-brand-line bg-glow-ink/85 pl-4 text-[0.95rem] font-medium text-graphite-100 shadow-[0_0_22px_-8px_rgb(var(--c-accent)/0.6)]">
       <span
         className={`mr-2.5 h-3 w-3 rounded-full ${
           online ? 'bg-[#23d160] shadow-[0_0_10px_#23d160]' : 'bg-danger'
         }`}
       />
       {online ? 'System Online' : 'Offline'}
-      <span className="ml-3 flex h-full w-11 items-center justify-center border-l border-white/[0.08] text-[#ff3349]">
+      <span className="ml-3 flex h-full w-11 items-center justify-center border-l border-white/[0.08] text-glow">
         <Icon name="audioLines" className={`h-5 w-5 ${live ? 'animate-pulse' : ''}`} />
       </span>
     </div>
@@ -413,7 +413,7 @@ function AskBar({
       <Platform />
       <form
         onSubmit={submit}
-        className="relative flex h-[60px] items-center gap-1.5 rounded-[18px] border border-[#ff3c50]/70 bg-gradient-to-b from-[#22050a]/95 to-[#100305]/95 px-2 shadow-[0_0_30px_-4px_rgba(255,30,50,0.45)] focus-within:border-[#ff5a6a]"
+        className="relative flex h-[60px] items-center gap-1.5 rounded-[18px] border border-glow/70 bg-gradient-to-b from-glow-ink2/95 to-glow-ink/95 px-2 shadow-[0_0_30px_-4px_rgb(var(--c-accent)/0.45)] focus-within:border-glow-hi"
       >
         <button
           type="button"
@@ -443,13 +443,11 @@ function AskBar({
           aria-pressed={live ? muted : undefined}
           title={live ? (muted ? 'Unmute' : 'Mute') : 'Talk to PRIVIA'}
           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
-            live && !muted
-              ? 'bg-[#ff2a40]/15 text-[#ff4a5c]'
-              : 'text-graphite-100 hover:bg-white/[0.06]'
+            live && !muted ? 'bg-glow/15 text-glow-hi' : 'text-graphite-100 hover:bg-white/[0.06]'
           }`}
           style={
             live && !muted
-              ? { boxShadow: `0 0 0 ${2 + 7 * pulse}px rgba(255,40,60,${0.18 + 0.3 * pulse})` }
+              ? { boxShadow: `0 0 0 ${2 + 7 * pulse}px rgb(var(--c-accent)/${0.18 + 0.3 * pulse})` }
               : undefined
           }
         >
@@ -461,7 +459,7 @@ function AskBar({
             onClick={onEnd}
             aria-label="Stop"
             title="Stop: end the conversation"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[radial-gradient(circle_at_45%_35%,#ff5a68,#e3172e)] text-white shadow-[0_0_18px_rgba(255,40,60,0.7)]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[radial-gradient(circle_at_45%_35%,rgb(var(--c-accent-hi)),rgb(var(--c-accent-strong)))] text-white shadow-[0_0_18px_rgb(var(--c-accent)/0.7)]"
           >
             {starting ? (
               <Spinner className="h-4 w-4" />
@@ -475,7 +473,7 @@ function AskBar({
             disabled={!text.trim()}
             aria-label="Send"
             title="Send"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[radial-gradient(circle_at_45%_35%,#ff5a68,#e3172e)] text-white shadow-[0_0_18px_rgba(255,40,60,0.6)] transition-transform enabled:hover:scale-105 disabled:opacity-60"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[radial-gradient(circle_at_45%_35%,rgb(var(--c-accent-hi)),rgb(var(--c-accent-strong)))] text-white shadow-[0_0_18px_rgb(var(--c-accent)/0.6)] transition-transform enabled:hover:scale-105 disabled:opacity-60"
           >
             <Icon name="send" className="h-[18px] w-[18px]" />
           </button>
@@ -503,8 +501,8 @@ function Platform() {
           gradientUnits="userSpaceOnUse"
           gradientTransform="translate(0 0) scale(340 60)"
         >
-          <stop offset="0" stopColor="#ff2a40" stopOpacity="0.3" />
-          <stop offset="1" stopColor="#ff2a40" stopOpacity="0" />
+          <stop offset="0" style={{ stopColor: 'rgb(var(--c-accent))', stopOpacity: 0.3 }} />
+          <stop offset="1" style={{ stopColor: 'rgb(var(--c-accent))', stopOpacity: 0 }} />
         </radialGradient>
         <filter id="privia-platform-glow" x="-20%" y="-50%" width="140%" height="200%">
           <feGaussianBlur stdDeviation="3" result="blur" />
@@ -523,7 +521,7 @@ function Platform() {
             cy="0"
             rx={250 + ring * 34}
             ry={30 + ring * 7}
-            stroke="#ff4a5c"
+            style={{ stroke: 'rgb(var(--c-accent-hi))' }}
             strokeOpacity={Math.max(0.08, 0.6 - ring * 0.1)}
             strokeWidth={ring < 2 ? 2 : 1.2}
           />
@@ -567,9 +565,9 @@ function ActionCards({ disabled }: { disabled: boolean }) {
           type="button"
           onClick={card.act}
           disabled={disabled}
-          className="group flex h-[68px] items-center gap-2.5 rounded-2xl border border-[#ff3c50]/45 bg-[#16050a]/80 px-3 text-left transition-colors hover:border-[#ff5a6a] hover:bg-[#2a070d]/85 disabled:opacity-50"
+          className="group flex h-[68px] items-center gap-2.5 rounded-2xl border border-glow/45 bg-glow-ink/80 px-3 text-left transition-colors hover:border-glow-hi hover:bg-glow-ink2/85 disabled:opacity-50"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#ff2a40]/15 text-[#ff6b79] group-hover:text-white">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-glow/15 text-glow-hi group-hover:text-white">
             <Icon name={card.icon} className="h-5 w-5" />
           </span>
           <span className="min-w-0">
@@ -598,7 +596,7 @@ function Panel({
 }) {
   return (
     <section
-      className={`relative rounded-2xl border border-[#ff3c50]/45 bg-gradient-to-b from-[#26050a]/85 to-[#130307]/90 px-[18px] py-4 shadow-[0_0_24px_-8px_rgba(255,30,50,0.4)] ${className}`}
+      className={`relative rounded-2xl border border-glow/45 bg-gradient-to-b from-glow-ink2/85 to-glow-ink/90 px-[18px] py-4 shadow-[0_0_24px_-8px_rgb(var(--c-accent)/0.4)] ${className}`}
     >
       <header className="mb-3 flex items-center justify-between gap-2">
         <h3 className="text-[1.08rem] font-semibold tracking-[-0.01em] text-white">{title}</h3>
@@ -614,7 +612,7 @@ function LinkButton({ label, onClick }: { label: string; onClick: () => void }) 
     <button
       type="button"
       onClick={onClick}
-      className="flex items-center gap-1 text-[0.82rem] font-medium text-[#ff4a5c] hover:text-[#ff8a95]"
+      className="flex items-center gap-1 text-[0.82rem] font-medium text-glow-hi hover:text-glow-pale"
     >
       {label}
       <Icon name="arrowRight" className="h-3.5 w-3.5" />
@@ -732,7 +730,7 @@ function NewsPanel() {
             onClick={() => void load(true)}
             aria-label="Refresh headlines"
             title="Refresh headlines"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#ff3a4f] hover:bg-white/[0.05]"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-glow hover:bg-white/[0.05]"
           >
             {busy ? <Spinner className="h-4 w-4" /> : <Icon name="refresh" className="h-5 w-5" />}
           </button>
@@ -776,12 +774,12 @@ function NewsPanel() {
                     type="button"
                     onClick={() => void openExternal(item.url)}
                     className={`relative flex w-full gap-3 rounded-xl px-1.5 py-1.5 text-left transition-colors hover:bg-white/[0.03] ${
-                      current ? 'bg-[#ff2a40]/[0.12]' : ''
+                      current ? 'bg-glow/[0.12]' : ''
                     }`}
                     title={item.summary || item.title}
                   >
                     {current ? (
-                      <span className="absolute left-0 top-2 h-[calc(100%-16px)] w-[3px] rounded-full bg-[#ff3a50]" />
+                      <span className="absolute left-0 top-2 h-[calc(100%-16px)] w-[3px] rounded-full bg-glow" />
                     ) : null}
                     <span
                       className={`flex h-[54px] w-[58px] shrink-0 items-center justify-center rounded-xl ${tile.tile}`}
@@ -820,7 +818,7 @@ function NewsPanel() {
               }
               className="flex items-center gap-2.5 text-white disabled:opacity-50"
             >
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#ff2a40] text-white">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-glow text-white">
                 <Icon
                   name={aloud.reading === null ? 'play' : 'audioLines'}
                   className="h-3.5 w-3.5"
@@ -911,11 +909,14 @@ function Ring({ label, value }: { label: string; value: number | null }) {
             cy="30"
             r={radius}
             fill="none"
-            stroke="#ff2d45"
+            className="stroke-glow"
             strokeWidth="5"
             strokeLinecap="round"
             strokeDasharray={`${(circumference * shown) / 100} ${circumference}`}
-            style={{ filter: 'drop-shadow(0 0 4px #ff2d45)', transition: 'stroke-dasharray 0.6s' }}
+            style={{
+              filter: 'drop-shadow(0 0 4px rgb(var(--c-accent)))',
+              transition: 'stroke-dasharray 0.6s',
+            }}
           />
         </svg>
         <span className="absolute inset-0 flex items-center justify-center text-[0.82rem] font-semibold text-white">

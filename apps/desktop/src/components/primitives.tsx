@@ -468,7 +468,7 @@ export function Logo({ className = 'h-7 w-7' }: { className?: string }) {
       />
       <circle cx="528" cy="420" r="158" fill="none" stroke="#F4F4F5" strokeWidth="64" />
       <rect x="338" y="262" width="64" height="538" rx="32" fill="#F4F4F5" />
-      <circle cx="528" cy="420" r="62" fill="#A83236" />
+      <circle cx="528" cy="420" r="62" style={{ fill: 'rgb(var(--c-brand))' }} />
     </svg>
   );
 }

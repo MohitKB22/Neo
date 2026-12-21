@@ -110,7 +110,7 @@ function createWindow(show: boolean): BrowserWindow {
     minHeight: 680,
     show: false,
     title: 'PRIVIA',
-    backgroundColor: '#08060A',
+    backgroundColor: '#06080C',
     icon: iconPath('icon.png'),
     autoHideMenuBar: true,
     ...(process.platform === 'darwin'

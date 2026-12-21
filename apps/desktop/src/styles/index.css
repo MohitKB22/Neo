@@ -3,8 +3,26 @@
 @tailwind utilities;
 
 @layer base {
+  /*
+   * PRIVIA's theme: blue. Every accent in the app reads these, as RGB channels
+   * so Tailwind can add opacity (bg-glow/15). Change the theme here.
+   * Status colours (ok, caution, danger) are separate and never follow it.
+   */
   :root {
     color-scheme: dark;
+    /* The bright accent: the orb, glows, borders, the send button. */
+    --c-accent: 47 134 255;
+    --c-accent-hi: 110 176 255;
+    --c-accent-pale: 205 227 255;
+    --c-accent-strong: 22 92 222;
+    --c-accent-deep: 12 48 118;
+    /* Near-black, tinted with the accent: card and bar backgrounds. */
+    --c-accent-ink: 4 12 30;
+    --c-accent-ink2: 8 22 48;
+    /* The calmer accent for buttons, the selected item and focus. */
+    --c-brand: 46 98 186;
+    --c-brand-muted: 32 68 132;
+    --c-brand-hover: 70 128 214;
   }
 
   html,
@@ -26,13 +44,13 @@
 
   /* Visible focus for keyboard users, nothing for pointer users. */
   :focus-visible {
-    outline: 2px solid theme('colors.brand.DEFAULT');
+    outline: 2px solid rgb(var(--c-brand));
     outline-offset: 2px;
     border-radius: 6px;
   }
 
   ::selection {
-    background: theme('colors.brand.line');
+    background: rgb(var(--c-brand) / 0.45);
     color: theme('colors.graphite.100');
   }
 
@@ -75,12 +93,12 @@
 }
 
 @layer components {
-  /* The selected navigation item: a filled, muted red pill. */
+  /* The selected navigation item: a filled pill in the theme's calmer accent. */
   .nav-active {
-    background: linear-gradient(90deg, #922f34 0%, #722629 100%);
+    background: linear-gradient(90deg, rgb(var(--c-brand)) 0%, rgb(var(--c-brand-muted)) 100%);
     box-shadow:
       inset 0 0 0 1px rgba(255, 255, 255, 0.07),
-      0 10px 24px -14px rgba(168, 50, 54, 0.9);
+      0 10px 24px -14px rgb(var(--c-brand) / 0.9);
   }
 
   /* On macOS the window's traffic lights sit over the sidebar. */
