@@ -174,7 +174,7 @@ on start. PRIVIA never updates itself or checks for updates in the background.
 From 1.x to 2.0 on Windows, uninstall 1.x first: 2.0 is a rebuilt app
 and installs alongside it otherwise. On macOS, replace it in Applications.
 
-The next version removes Notebook, Memory, Planner and Email. Anything you kept
+2.1 removed Notebook, Memory, Planner and Email. Anything you kept
 in them stays in your database, untouched and unused: the Privacy Center lists
 it, includes it in **Export everything**, and erases it only when you press
 **Erase them**.

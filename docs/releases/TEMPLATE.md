@@ -2,8 +2,8 @@ PRIVIA <version>
 
 ## Downloads
 
-macOS (Apple Silicon and Intel) `.dmg`, Windows `-setup.exe` and `.msi`, Linux
-`.deb`, `.rpm` and `.AppImage`. Check downloads against `SHA256SUMS.txt`.
+macOS (Apple Silicon and Intel) `.dmg`, and Windows `-setup.exe` and `.msi`.
+Check downloads against `SHA256SUMS.txt`.
 Installers are not code-signed; see the README for first-launch steps.
 
 ## Changes
