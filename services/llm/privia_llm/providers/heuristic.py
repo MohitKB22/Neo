@@ -13,14 +13,17 @@ templated answer for anything else.
 from __future__ import annotations
 
 import json
+import re
 import time
 from collections.abc import AsyncIterator, Sequence
+from datetime import datetime
 from typing import Any
 
 from privia_shared.domain import ModelInfo
 
 from ..base import ChatMessage, GenerationOptions, GenerationResult, LLMProvider
 from ..rules import build_plan, classify
+from ..web import WEB_ANSWER_TOOLS, answer_without_model, collect_sources
 
 #: Markers PRIVIA puts in its own prompts so this provider knows the task.
 TASK_MARKER = "PRIVIA_TASK:"
@@ -205,12 +208,11 @@ def _describe(tool: str, data: Any) -> str:
     if tool == "notes.summarize":
         return data.get("summary", "Nothing to summarise.")
 
-    if tool == "browser.search":
-        results = data.get("results", [])
-        if not results:
-            return "The web search returned nothing."
-        listing = "\n".join(f"  - {r['title']}\n    {r['url']}" for r in results[:6])
-        return f"Web results (untrusted, from the open internet):\n{listing}"
+    if tool in WEB_ANSWER_TOOLS:
+        sources = collect_sources([{"tool_name": tool, "success": True, "data": data}])
+        return answer_without_model(
+            str(data.get("query") or ""), sources, news=tool == "news.headlines"
+        )
     if tool == "browser.open_url":
         warning = (
             "\n\nNote: that page contained text aimed at manipulating an assistant. "
@@ -277,11 +279,16 @@ def _conversational(user_text: str, intent: str, context: dict[str, Any]) -> str
         )
     if lowered.startswith(("thanks", "thank you", "cheers")):
         return "Any time."
+    if re.search(r"\bwhat time is it\b|\bwhat'?s the time\b", lowered):
+        return f"It is {datetime.now().astimezone():%H:%M}."
+    if re.search(r"\bwhat day is (it|today)\b|\btoday'?s date\b|\bwhat'?s the date\b", lowered):
+        return f"Today is {datetime.now().astimezone():%A, %d %B %Y}."
     if "what can you do" in lowered or lowered == "help":
         return (
             "I can:\n"
             "  - find, read and summarise files in folders you allow\n"
             "  - create and search notes\n"
+            "  - answer questions from a web search, with sources\n"
             "  - read public web pages and today's headlines\n"
             "  - run allowlisted commands in your project folders\n"
             "  - open installed apps and documents in folders you allow\n\n"
@@ -295,8 +302,8 @@ def _conversational(user_text: str, intent: str, context: dict[str, Any]) -> str
             "replies:  ollama pull llama3.1:8b"
         )
     return (
-        "I did not find a tool that fits that request. Try asking me to find a file, take a "
-        "note, read a web page, check the news, or run a command."
+        "I did not find a tool that fits that request. Try asking me a question about the "
+        "world, to find a file, take a note, read a web page, check the news, or run a command."
     )
 
 

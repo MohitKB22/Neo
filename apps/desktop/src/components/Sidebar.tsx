@@ -131,7 +131,7 @@ function QuickTalk({ collapsed }: { collapsed: boolean }) {
         onClick={requestTalk}
         aria-label="Quick Talk"
         title="Quick Talk: talk to PRIVIA from anywhere"
-        className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-xl border border-brand-line bg-brand-soft text-graphite-100 shadow-[0_0_18px_-8px_rgba(229,72,77,0.9)] transition-colors hover:bg-brand/30"
+        className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-[#ff3c50]/75 bg-[radial-gradient(circle_at_50%_40%,#5a0b14,#2a0409)] text-white shadow-[0_0_16px_rgba(255,40,60,0.45)] transition-colors hover:border-[#ff5a6a]"
       >
         <Icon name="mic" className="h-[18px] w-[18px]" />
       </button>
@@ -184,9 +184,9 @@ function DataStaysLocal({ collapsed }: { collapsed: boolean }) {
         type="button"
         onClick={() => navigate('privacy')}
         title={`${title} · ${detail}`}
-        className="relative mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.06] bg-graphite-850/70 text-graphite-300 hover:border-graphite-700"
+        className="relative mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.08] bg-[#171014] text-graphite-200 hover:border-graphite-700"
       >
-        <Icon name="shield" className="h-4 w-4" />
+        <Icon name="rocket" className="h-[18px] w-[18px]" />
         <span className={`absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full ${dot}`} />
       </button>
     );
@@ -199,7 +199,7 @@ function DataStaysLocal({ collapsed }: { collapsed: boolean }) {
       title={local?.detail ?? title}
       className="mx-3 mb-2 flex items-center gap-3 rounded-xl border border-white/[0.06] bg-graphite-850/70 px-3 py-2.5 text-left transition-colors hover:border-graphite-700"
     >
-      <Icon name="shield" className="h-[18px] w-[18px] shrink-0 text-graphite-300" />
+      <Icon name="rocket" className="h-[18px] w-[18px] shrink-0 text-graphite-300" />
       <span className="min-w-0">
         <span className="flex items-center gap-1.5 text-xs font-medium text-graphite-100">
           <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />

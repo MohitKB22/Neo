@@ -133,6 +133,13 @@ INTENT_RULES: tuple[IntentRule, ...] = (
         0.8,
         "web search",
     ),
+    # "What's the news?" reads the headline feeds, unless it is about notes or files.
+    _r(
+        Intent.WEB_SEARCH,
+        r"^(?!.*\b(notes?|files?|documents?|folders?)\b).*\b(news|headlines?)\b",
+        0.88,
+        "news",
+    ),
     # Conversation
     _r(
         Intent.CHITCHAT,
@@ -484,6 +491,10 @@ def classify(text: str, *, now: datetime | None = None) -> Classification:
         rationale = f"Matched rule: {reasons.get(intent, 'entity signal')}."
         alternatives = tuple(i for i, _s in ranked[1:4])
 
+    if intent is Intent.QUESTION and is_web_lookup(cleaned):
+        intent, confidence = Intent.WEB_SEARCH, 0.6
+        rationale = "A question about the world: look it up on the web."
+
     return Classification(
         intent=intent,
         confidence=round(min(confidence, 0.99), 2),
@@ -590,8 +601,14 @@ def build_plan(
         step(f"Search notes for '{query}'", "notes.search", query=query)
     elif intent is Intent.NOTE_UPDATE:
         step(f"Find the note matching '{query}'", "notes.search", query=query)
-    elif intent is Intent.WEB_SEARCH:
-        step(f"Search the web for '{query}'", "browser.search", query=query)
+    elif intent is Intent.WEB_SEARCH or (intent is Intent.QUESTION and is_web_lookup(text)):
+        if is_news_request(text):
+            topic = news_topic(text)
+            label = "the latest headlines" if topic == "all" else f"the latest {topic} headlines"
+            step(f"Read {label}", "news.headlines", topic=topic, limit=8)
+        else:
+            lookup = web_query(text)
+            step(f"Search the web for '{lookup}'", "browser.search", query=lookup, limit=6)
     elif intent is Intent.WEB_READ:
         if url:
             step(f"Fetch {url}", "browser.open_url", url=url)
@@ -701,6 +718,97 @@ _STOPWORDS = frozenset(
         "want",
     }
 )
+
+
+# -- web lookups ---------------------------------------------------------------
+#
+# A question about the world ("who is the CEO of Infosys?", "bitcoin price today")
+# is answered from a web search, like a search engine would, instead of from a
+# model's memory, which stops at its training date. The search still goes through
+# ToolRuntime, so it needs the browser:read permission like every other web read.
+# Anything about the person, their data or PRIVIA itself is never sent to a search
+# engine.
+
+_POLITE_RE = re.compile(
+    r"^\s*(?:(?:hey|hi|ok|okay|so|please)[\s,]+)?(?:privia[\s,]+)?"
+    r"(?:(?:can|could|would|will) you\s+(?:please\s+)?"
+    r"(?:tell me|find out|look up|check|search(?: for)?|show me)?\s*|"
+    r"(?:please\s+)?(?:tell me|do you know|i want to know|i'?d like to know|let me know)\s+)",
+    re.IGNORECASE,
+)
+_SEARCH_COMMAND_RE = re.compile(
+    r"^\s*(?:please\s+)?(?:search|google|look up|find out)\s+(?:(?:on|in)\s+)?(?:the\s+)?"
+    r"(?:(?:web|internet|online)\s+)?(?:(?:for|about)\s+)?",
+    re.IGNORECASE,
+)
+_TRAILING_WEB_RE = re.compile(r"\s+(?:on|in)\s+(?:the\s+)?(?:web|internet)\s*$|\s+online\s*$", re.I)
+_PERSONAL_RE = re.compile(r"\b(i|i'm|im|i've|i'd|me|my|mine|myself|we|our|ours|us)\b", re.I)
+_ABOUT_PRIVIA_RE = re.compile(r"\b(you|your|yours|yourself|privia)\b", re.IGNORECASE)
+_LOCAL_ANSWER_RE = re.compile(
+    r"\bwhat time is it\b|\bwhat'?s the time\b|\bwhat day is (it|today)\b|"
+    r"\btoday'?s date\b|\bwhat'?s the date\b",
+    re.IGNORECASE,
+)
+_PRIVATE_SHAPE_RE = re.compile(r"https?://|www\.|(^|\s)[~/\\][\w.]|[A-Za-z]:\\|\S+@\S+\.\w")
+_QUESTION_START_RE = re.compile(
+    r"^\s*(what|what's|whats|who|who's|whom|whose|when|where|which|why|how|is|are|was|"
+    r"were|does|do|did|can|could|will|should|has|have|tell me about|define|explain)\b",
+    re.IGNORECASE,
+)
+_LOOKUP_WORD_RE = re.compile(
+    r"\b(latest|current|currently|today|tonight|this (week|month|year)|now|price|cost|"
+    r"weather|forecast|temperature|score|results?|winner|won|ceo|founder|president|"
+    r"prime minister|capital|population|meaning|definition|release date|launch|stock|"
+    r"exchange rate|rate)\b",
+    re.IGNORECASE,
+)
+_NEWS_RE = re.compile(r"\b(news|headlines?)\b", re.IGNORECASE)
+
+
+def _strip_asking(text: str) -> str:
+    body = _SEARCH_COMMAND_RE.sub("", text.strip(), count=1)
+    body = _POLITE_RE.sub("", body, count=1)
+    return _TRAILING_WEB_RE.sub("", body).strip()
+
+
+def is_web_lookup(text: str) -> bool:
+    """Whether a question is about the world, and safe to send to a search engine.
+
+    Questions about the person ("my", "I"), their files, or PRIVIA itself are not.
+    """
+    body = _strip_asking(text)
+    if not body or len(body) > 300:
+        return False
+    if _PERSONAL_RE.search(body) or _ABOUT_PRIVIA_RE.search(body):
+        return False
+    if _LOCAL_ANSWER_RE.search(body) or _PRIVATE_SHAPE_RE.search(body):
+        return False
+    if len(re.findall(r"[^\W_]+", body)) < 2:
+        return False
+    return bool(
+        _QUESTION_START_RE.match(body) or body.endswith("?") or _LOOKUP_WORD_RE.search(body)
+    )
+
+
+def is_news_request(text: str) -> bool:
+    return bool(_NEWS_RE.search(text))
+
+
+def news_topic(text: str) -> str:
+    lowered = text.lower()
+    if re.search(r"\b(tech|technology|ai|gadgets?|startups?|science)\b", lowered):
+        return "technology"
+    if re.search(r"\b(india|indian)\b", lowered):
+        return "india"
+    if re.search(r"\b(world|international|global)\b", lowered):
+        return "world"
+    return "all"
+
+
+def web_query(text: str) -> str:
+    """What to type into the search engine: the question itself, minus the asking."""
+    body = _strip_asking(text).rstrip(" ?!.")
+    return (body or text.strip())[:200]
 
 
 def _search_query(text: str, classification: Classification) -> str:

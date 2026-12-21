@@ -291,6 +291,7 @@ export interface Preferences {
   sidebar_collapsed: boolean;
   reduce_motion: boolean;
   home_news: boolean;
+  home_cards: boolean;
 }
 
 export interface Session {

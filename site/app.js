@@ -15,9 +15,6 @@
     { os: 'macos', match: /-macos-x64\.dmg$/, label: 'Intel (.dmg)' },
     { os: 'windows', match: /-windows-x64-setup\.exe$/, label: 'Installer (.exe)' },
     { os: 'windows', match: /-windows-x64\.msi$/, label: 'MSI package (.msi)' },
-    { os: 'linux', match: /-linux-x64\.AppImage$/, label: 'AppImage' },
-    { os: 'linux', match: /-linux-x64\.deb$/, label: 'Debian / Ubuntu (.deb)' },
-    { os: 'linux', match: /-linux-x64\.rpm$/, label: 'Fedora / openSUSE (.rpm)' },
   ];
 
   const status = document.getElementById('download-status');
@@ -37,7 +34,6 @@
     const ua = navigator.userAgent || '';
     if (/mac/i.test(platform) || /Mac OS X/.test(ua)) return 'macos';
     if (/win/i.test(platform) || /Windows/.test(ua)) return 'windows';
-    if (/linux/i.test(platform) || /Linux/.test(ua)) return 'linux';
     return null;
   }
 
@@ -62,7 +58,6 @@
       primary.textContent = {
         macos: 'Download for Mac (Apple Silicon)',
         windows: 'Download for Windows',
-        linux: 'Download for Linux',
       }[os];
     }
   }
@@ -79,7 +74,7 @@
       const version = String(release.tag_name || '').replace(/^v/, '');
       const date = release.published_at ? new Date(release.published_at).toLocaleDateString() : '';
       status.textContent = `Version ${version}${date ? `, released ${date}` : ''}.`;
-      meta.textContent = `Version ${version} · macOS · Windows · Linux`;
+      meta.textContent = `Version ${version} · macOS · Windows`;
       footer.textContent = `Version ${version} · Apache-2.0`;
 
       const assets = release.assets || [];

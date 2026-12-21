@@ -157,6 +157,8 @@ jobs:
           npm run build:electron
 
       - name: Package (unpacked app, no installers)
+        # Only checks that the app packages; installers are for macOS and
+        # Windows and are built by the release workflow.
         run: npx electron-builder --config electron-builder.config.cjs --linux dir --publish never
 
   security:

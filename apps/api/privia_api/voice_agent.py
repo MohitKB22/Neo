@@ -29,6 +29,7 @@ from collections.abc import Awaitable, Callable, Coroutine, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from privia_llm.web import speakable
 from privia_security.injection import wrap_untrusted
 from privia_shared.enums import (
     IntegrationStatus,
@@ -690,9 +691,13 @@ class LocalVoiceSession(VoiceSession):
             # Either there is no voice, or the person already said something new:
             # do not talk over them. The reply stays on screen.
             return
+        spoken = speakable(text)
+        if not spoken:
+            return
         if self._speech is not None and not self._speech.done():
             await self._barge_in()
-        self._speech = self.spawn(self._speak(text))
+        # Sources stay on screen; reading links aloud helps nobody.
+        self._speech = self.spawn(self._speak(spoken))
 
     async def _speak(self, text: str) -> None:
         try:

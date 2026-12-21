@@ -14,7 +14,7 @@ case "$(uname -s)-$(uname -m)" in
   Darwin-arm64)  label="macos-arm64"; targets="--mac dmg --arm64" ;;
   Darwin-*)      label="macos-x64";   targets="--mac dmg --x64" ;;
   MINGW*|MSYS*|CYGWIN*) label="windows-x64"; targets="--win nsis msi --x64" ;;
-  *)             label="linux-x64";   targets="--linux deb rpm AppImage --x64" ;;
+  *) echo "PRIVIA's installers are built for macOS and Windows only."; exit 1 ;;
 esac
 suffix=""; [[ "$label" == windows* ]] && suffix=".exe"
 

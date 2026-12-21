@@ -16,6 +16,7 @@ every byte it keeps.
 | Database | SQLite at `~/.privia/privia.db` | No |
 | Notes | Local | No |
 | Web pages | Fetched only when you ask | The request itself |
+| Web search | When you ask about the world, after you allow `browser:read` | Your question, to DuckDuckGo. Never questions about you, your files or PRIVIA |
 | Cloud model | Disabled | Only when you enable it |
 | Voice, on this device | Whisper and OS voices, locally | No |
 | Voice, Gemini Live | Off; you start each session | Your voice, for the length of the session, once cloud processing and `cloud:inference` are allowed |

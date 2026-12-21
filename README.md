@@ -19,7 +19,7 @@ until you turn them on.
 | ![AI Workspace](site/assets/screenshot-workspace.webp) | ![Privacy Center](site/assets/screenshot-privacy.webp) |
 
 - **Download:** [GitHub Releases](https://github.com/MohitKB22/Privia/releases/latest) · **Website:** [mohitkb22.github.io/Privia](https://mohitkb22.github.io/Privia/)
-- **Platforms:** macOS 11+ (Apple Silicon and Intel), Windows 10/11 (64-bit), Linux x86-64 (`.deb`, `.rpm`, AppImage)
+- **Platforms:** macOS 11+ (Apple Silicon and Intel), Windows 10/11 (64-bit)
 - **License:** Apache-2.0
 
 ---
@@ -44,7 +44,6 @@ runtime.
 2. **Verify it (optional, recommended).** Each release has `SHA256SUMS.txt`:
    ```bash
    shasum -a 256 PRIVIA-*.dmg            # macOS
-   sha256sum PRIVIA-*                    # Linux
    Get-FileHash PRIVIA-*.exe             # Windows PowerShell
    ```
    The hash must match the line for that file.
@@ -55,9 +54,6 @@ runtime.
    - **Windows:** run `PRIVIA-<version>-windows-x64-setup.exe` (or the `.msi`).
      The installer is not signed with a Microsoft certificate yet, so SmartScreen
      may warn you: choose **More info → Run anyway**.
-   - **Linux:** `sudo apt install ./PRIVIA-<version>-linux-x64.deb`, or
-     `sudo dnf install ./PRIVIA-<version>-linux-x64.rpm`, or
-     `chmod +x PRIVIA-*.AppImage && ./PRIVIA-*.AppImage`.
 
 You do not need Python, Node or a terminal. The installer contains the app and
 its local backend; the app starts and stops the backend itself.
@@ -114,20 +110,40 @@ permission.
 
 ### Home: the agent
 
-Home is PRIVIA's agent: a red orb that listens, thinks and speaks, with live
-headlines, recent activity, quick actions and your computer's CPU, memory and
-storage around it. Press the mic under **Hello, I'm PRIVIA** (or **Quick Talk**
-in the sidebar, or **Cmd/Ctrl+Shift+Space** from any app) and ask. Answers about
-current events use a web search or the news feeds first and show their sources.
-Typing a question opens it in the AI Workspace. The sidebar is a slim icon rail
+Home is PRIVIA's agent: a red orb that listens, thinks and speaks. Under
+**Hello, I'm PRIVIA** is one bar for typing and talking: **+** attaches a file,
+the mic starts a conversation (or **Quick Talk** in the sidebar, or
+**Cmd/Ctrl+Shift+Space** from any app), and while PRIVIA listens, thinks or
+speaks the bar says so and send becomes stop. What PRIVIA says appears right
+under the greeting, with its sources. Typing a question opens it in the AI
+Workspace. Three action cards sit under the bar: Open VS Code, Summarize a
+document and Create a task list. Beside them are the news, recent activity and
+your computer's status (CPU, memory, storage, battery, network); the button at
+the top folds these cards away and back. The sidebar is a slim icon rail
 (Home, AI Workspace, Voice, My Files, Notes and Settings); open it with the
 panel button at its top or **Cmd/Ctrl+B**. AI Model Hub, Integrations, Activity
 and the Privacy Center live in Settings, in its own menu.
 
 Headlines are off until you turn them on: PRIVIA then reads public feeds (BBC,
-TechCrunch, The Verge, The Hindu) and sends nothing about you. Asked to, PRIVIA
+TechCrunch, The Verge, The Hindu) and sends nothing about you. **Read Headlines
+Aloud** uses a voice on your computer. Asked to, PRIVIA
 can also open an installed app or a document in your allowed folders, after you
 grant the `desktop:open` permission once.
+
+### Ask it anything, like a search engine
+
+Ask a question about the world, typed or spoken ("who is the CEO of Infosys?",
+"bitcoin price today", "what's the latest tech news?"), and PRIVIA looks it up
+instead of answering from a model's memory, which stops at its training date.
+It searches the web (DuckDuckGo) or reads the news feeds, answers in a few
+sentences, and lists the pages it used as numbered sources. The sources come from
+the search itself: a citation that does not name a page PRIVIA read is removed.
+Without a model, the best matching passage is quoted with its sources.
+
+Searching needs the `browser:read` permission, asked for once. Only the
+question is sent to the search engine, and only a question about the world:
+anything about you ("my…", "I…"), your files or PRIVIA itself stays on your
+computer.
 
 ### Voice
 
@@ -155,7 +171,7 @@ Download the new version and install it over the old one. Your data lives
 outside the app (see below) and is kept. Database migrations run automatically
 on start. PRIVIA never updates itself or checks for updates in the background.
 
-From 1.x to 2.0 on Windows or Linux, uninstall 1.x first: 2.0 is a rebuilt app
+From 1.x to 2.0 on Windows, uninstall 1.x first: 2.0 is a rebuilt app
 and installs alongside it otherwise. On macOS, replace it in Applications.
 
 The next version removes Notebook, Memory, Planner and Email. Anything you kept
@@ -167,7 +183,6 @@ it, includes it in **Export everything**, and erases it only when you press
 
 - **macOS:** delete PRIVIA from Applications.
 - **Windows:** Settings → Apps → PRIVIA → Uninstall.
-- **Linux:** `sudo apt remove privia-desktop` / `sudo dnf remove privia-desktop`, or delete the AppImage.
 
 To remove your data as well, use **Privacy Center → Delete data** first, or
 delete the `.privia` folder in your home directory (database, logs and
@@ -179,8 +194,8 @@ encrypted credentials).
 
 | Section | What you can do | What it will not do |
 |---|---|---|
-| **Home** | talk to the agent or type; live headlines, recent activity, quick actions, CPU, memory and storage | invent numbers: every card is live data |
-| **AI Workspace** | streaming replies with Markdown and code, stop, copy, regenerate, attach a file, hold-to-talk, choose the model, conversation history | hide where a reply was processed |
+| **Home** | talk to the agent or type; answers with sources; action cards; headlines (read aloud), recent activity, CPU, memory, storage, battery and network, in cards you can fold away | invent numbers: every card is live data |
+| **AI Workspace** | streaming replies with Markdown and code, web answers with numbered sources, stop, copy, regenerate, attach a file, hold-to-talk, choose the model, conversation history | hide where a reply was processed, or cite a page it did not read |
 | **Voice** | talk hands-free, interrupt by talking, approve actions on screen; on-device or Gemini Live | act without your approval, or start Gemini Live without cloud permission |
 | ↳ **AI Model Hub** | add, test and remove keys for Gemini, Groq, OpenRouter, OpenAI, Anthropic; choose models; routing and backups | show a key again, or use a cloud model you did not allow |
 | **My Files** | browse, search, preview, summarize and create files in allowed folders | look outside allowed folders, read `.ssh`/`.env`/keys, delete without approval |

@@ -40,8 +40,7 @@ flowchart LR
     CI --> WEB2["Web assets"]
     WEB2 --> TB["electron-builder"]
     TB --> MAC[".dmg"]
-    TB --> LIN[".AppImage / .deb"]
-    TB --> WIN[".msi"]
+    TB --> WIN[".exe / .msi"]
     PY --> DOCKER["Container<br/>backend only"]
 ```
 

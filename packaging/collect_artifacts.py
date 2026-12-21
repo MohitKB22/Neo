@@ -24,9 +24,6 @@ OUT = ROOT / "release"
 # kind -> (glob in release-build, suffix in the published name)
 KINDS = {
     "dmg": ("*.dmg", ".dmg"),
-    "deb": ("*.deb", ".deb"),
-    "rpm": ("*.rpm", ".rpm"),
-    "appimage": ("*.AppImage", ".AppImage"),
     "msi": ("*.msi", ".msi"),
     "nsis": ("*Setup*.exe", "-setup.exe"),
 }
@@ -34,7 +31,7 @@ KINDS = {
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--label", required=True, help="e.g. macos-arm64, linux-x64, windows-x64")
+    parser.add_argument("--label", required=True, help="e.g. macos-arm64, macos-x64, windows-x64")
     parser.add_argument("--from", dest="source", type=Path, default=BUILT)
     args = parser.parse_args(argv)
 

@@ -240,7 +240,7 @@ then moves to the next backup you ticked, then the local model.
 
 | Method | Path | |
 |---|---|---|
-| `GET` | `/api/v1/preferences` | `onboarding_completed`, `start_screen`, `sidebar_collapsed`, `reduce_motion` |
+| `GET` | `/api/v1/preferences` | `onboarding_completed`, `start_screen`, `sidebar_collapsed`, `reduce_motion`, `home_news`, `home_cards` |
 | `PUT` | `/api/v1/preferences` | Partial update. Unknown keys are rejected with 422, so this cannot change security settings. |
 
 ## Notes, files, sessions

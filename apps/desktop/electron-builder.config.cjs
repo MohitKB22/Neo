@@ -1,9 +1,9 @@
 /**
- * Installers for macOS, Windows and Linux. See docs/RELEASING.md.
+ * Installers for macOS and Windows. See docs/RELEASING.md.
  *
  *   npm run build && npm run build:electron
  *   npx electron-builder --config electron-builder.config.cjs --mac dmg --arm64
- *   (or --win nsis msi --x64, or --linux deb rpm AppImage --x64)
+ *   (or --win nsis msi --x64)
  *
  * packaging/collect_artifacts.py then copies the results to release/ under the
  * stable names the website links to (PRIVIA-<version>-<platform>-<arch>.<ext>).
@@ -62,16 +62,4 @@ module.exports = {
     differentialPackage: false,
   },
   msi: { oneClick: false, perMachine: false },
-
-  linux: {
-    icon: 'assets/icon.png',
-    category: 'Utility',
-    synopsis: 'Your space. Your intelligence.',
-    description:
-      'PRIVIA is a private, local-first AI assistant. It runs on your computer with a local model through Ollama, asks before it acts, and keeps a full record of what it did.',
-    maintainer: 'PRIVIA Contributors',
-    target: ['deb', 'rpm', 'AppImage'],
-    // Lets desktops match the running window to its launcher entry.
-    syncDesktopName: true,
-  },
 };

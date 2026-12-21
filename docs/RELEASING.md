@@ -30,7 +30,7 @@ git push origin main v2.0.0
 The **Release** workflow then:
 
 1. checks the tag matches every version file,
-2. on macOS (Apple Silicon and Intel), Windows and Linux: freezes the backend
+2. on macOS (Apple Silicon and Intel) and Windows: freezes the backend
    with PyInstaller, smoke-tests the frozen binary (start-up, token, migrations,
    Host check, clean exit), builds the Electron app and its installers with
    electron-builder (`apps/desktop/electron-builder.config.cjs`), and names them
@@ -115,8 +115,8 @@ Locally, `make check` runs the Python and UI parts.
 - macOS Intel builds use `macos-15-intel`, GitHub's last Intel runner. GitHub
   plans to retire it in 2027; after that, ship Apple Silicon only or build a
   universal binary.
-- Linux builds run on Ubuntu 22.04 so the result runs on older distributions
-  (glibc 2.35+). The `.rpm` needs `rpmbuild` (`apt-get install rpm`).
+- There are no Linux installers. PRIVIA still runs from source on Linux, and
+  CI tests it there.
 - If a runner label stops working, check GitHub's runner images list and update
   `.github/workflows/release.yml`.
 

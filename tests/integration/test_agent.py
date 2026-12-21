@@ -228,3 +228,67 @@ async def test_closing_the_stream_stops_the_run_and_records_it(
     assert run is not None
     assert run.status is RunStatus.FAILED
     assert run.error_code == "CANCELLED"
+
+
+# ------------------------------------------------------------ web answers
+
+WEB_PAGE = (
+    "<html><head><title>Leadership | Example Corp</title></head>"
+    "<body>Asha Rao is the CEO of Example Corp.</body></html>"
+)
+
+
+async def test_a_question_about_the_world_is_answered_from_the_web(
+    agent: Agent, context: ToolContext, grant_all
+) -> None:
+    context.providers.browser.pages = {"https://www.example.com/leadership": WEB_PAGE}
+    run = await ask(agent, context, "Who is the CEO of Example Corp?")
+    assert run.classification.intent is Intent.WEB_SEARCH
+    assert [c.tool_name for c in run.tool_calls] == ["browser.search"]
+    assert run.tool_calls[0].arguments["query"] == "Who is the CEO of Example Corp"
+    assert "From the web:" in run.response_text
+    assert "(https://www.example.com/leadership)" in run.response_text
+
+
+async def test_a_web_lookup_waits_for_the_browser_permission(
+    agent: Agent, context: ToolContext
+) -> None:
+    run = await ask(agent, context, "Who is the CEO of Example Corp?")
+    assert not run.tool_results[0].success
+    assert "permission" in run.response_text.lower()
+
+
+class _ModelThatAnswersFromMemory(HeuristicProvider):
+    """A model that wants to answer from memory and invents a citation."""
+
+    name = "scripted-model"
+
+    async def structured_output(self, messages, schema, options=None, *, max_attempts=3):  # type: ignore[override]
+        if "intent" in schema.get("properties", {}):
+            return {"intent": "question", "confidence": 0.9}
+        return {"summary": "From memory", "direct_answer": "It was Bob in 2019.", "steps": []}
+
+    async def stream(self, messages, options=None):  # type: ignore[override]
+        self.seen = [m.content for m in messages]
+        yield "Asha Rao leads Example Corp [1], since 2021 [4]."
+
+
+async def test_a_model_answer_is_tied_to_the_pages_it_was_given(
+    runtime, repositories, settings, permissions, context: ToolContext, grant_all
+) -> None:
+    model = _ModelThatAnswersFromMemory()
+    agent = Agent(LLMRouter(settings, permissions, local=model, cloud=None), runtime, repositories)
+    context.providers.browser.pages = {"https://www.example.com/leadership": WEB_PAGE}
+    events: list[dict] = []
+    context.approved_confirmations = set()
+    run = await agent.run(
+        "Who is the CEO of Example Corp?", context, request_id="req_web", emit=events.append
+    )
+    # The plan searched instead of trusting the model's memory.
+    assert [c.tool_name for c in run.tool_calls] == ["browser.search"]
+    # The pages reached the model only inside the untrusted envelope.
+    assert any("<untrusted_content" in m and "example.com/leadership" in m for m in model.seen)
+    assert "example.com/leadership" not in model.seen[0]
+    body, sources = run.response_text.split("Sources:")
+    assert "[4]" not in body and "[1]" in body
+    assert "(https://www.example.com/leadership)" in sources

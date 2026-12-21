@@ -30,6 +30,8 @@ class Preferences(BaseModel):
     #: Live headlines on Home. Off until the person turns them on, because
     #: reading the feeds contacts the news sites.
     home_news: bool = False
+    #: The cards beside the agent on Home (news, activity, system status).
+    home_cards: bool = True
 
 
 class PreferencesPatch(BaseModel):
@@ -40,6 +42,7 @@ class PreferencesPatch(BaseModel):
     sidebar_collapsed: bool | None = None
     reduce_motion: bool | None = None
     home_news: bool | None = None
+    home_cards: bool | None = None
 
 
 def _load(container: ContainerDep) -> Preferences:

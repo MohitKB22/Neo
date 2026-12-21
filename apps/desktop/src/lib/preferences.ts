@@ -10,6 +10,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   sidebar_collapsed: true,
   reduce_motion: false,
   home_news: false,
+  home_cards: true,
 };
 
 export const preferencesStore = createStore<{ loaded: boolean; values: Preferences }>({

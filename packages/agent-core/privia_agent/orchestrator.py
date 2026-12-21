@@ -20,10 +20,17 @@ from contextlib import suppress
 from typing import Any
 
 from privia_llm.base import GenerationOptions, LLMProvider
-from privia_llm.providers.heuristic import compose_response
+from privia_llm.providers.heuristic import HeuristicProvider, compose_response
 from privia_llm.router import LLMRouter
 from privia_llm.rules import build_plan as rule_plan
 from privia_llm.rules import classify as rule_classify
+from privia_llm.web import (
+    WEB_ANSWER_INSTRUCTION,
+    WEB_ANSWER_TOOLS,
+    cite,
+    collect_sources,
+    sources_for_model,
+)
 from privia_security.injection import scan_user_input, wrap_untrusted
 from privia_shared.agent import (
     AgentRun,
@@ -458,6 +465,10 @@ class Agent:
             )
         if not steps and not payload.get("direct_answer"):
             return baseline
+        if _is_web_lookup_plan(baseline) and not any(s.tool_name for s in steps):
+            # A question about the world is answered from the web, not from the
+            # model's memory, which stops at its training date.
+            return baseline
         return Plan(
             steps=tuple(steps),
             summary=str(payload.get("summary", baseline.summary))[:300],
@@ -527,18 +538,19 @@ class Agent:
         degraded: bool,
         on_token: Callable[[str], None] | None = None,
     ) -> str:
-        payload = {
+        entries: list[dict[str, Any]] = [
+            {
+                "tool_name": r.tool_name,
+                "success": r.success,
+                "error": r.error,
+                "data": _trim_for_prompt(r.data),
+            }
+            for r in results
+        ]
+        payload: dict[str, Any] = {
             "intent": str(classification.intent),
             "no_model": degraded,
-            "tool_results": [
-                {
-                    "tool_name": r.tool_name,
-                    "success": r.success,
-                    "error": r.error,
-                    "data": _trim_for_prompt(r.data),
-                }
-                for r in results
-            ],
+            "tool_results": entries,
         }
         if degraded:
             composed = compose_response(text, payload)
@@ -547,6 +559,27 @@ class Agent:
             return composed
 
         untrusted: list[str] = []
+        sources = collect_sources(entries)
+        if sources and provider.name == HeuristicProvider.name:
+            # The rule engine is answering: it builds the search-engine style
+            # answer from the rows themselves.
+            composed = compose_response(text, payload)
+            if on_token:
+                on_token(composed)
+            return composed
+        if sources:
+            # The pages go to the model once, numbered and inside the untrusted
+            # envelope; the raw rows are dropped from the JSON context.
+            untrusted.append(sources_for_model(sources))
+            payload["tool_results"] = [
+                (
+                    {**entry, "data": {"web_sources": len(sources)}}
+                    if entry["tool_name"] in WEB_ANSWER_TOOLS and entry["success"]
+                    else entry
+                )
+                for entry in entries
+            ]
+            payload["instruction"] = WEB_ANSWER_INSTRUCTION
         for result in results:
             if not result.success or not isinstance(result.data, dict):
                 continue
@@ -572,8 +605,26 @@ class Agent:
         except (LLMUnavailableError, LLMInvalidOutputError):
             # The final text in the "done" event replaces anything streamed, so a
             # failure part-way through still ends with a coherent answer.
-            return compose_response(text, payload)
-        return answer or compose_response(text, payload)
+            return self._without_model(text, payload, results)
+        if not answer:
+            return self._without_model(text, payload, results)
+        return cite(answer, sources)
+
+    @staticmethod
+    def _without_model(text: str, payload: dict[str, Any], results: Sequence[ToolResult]) -> str:
+        fallback = {
+            **payload,
+            "tool_results": [
+                {
+                    "tool_name": r.tool_name,
+                    "success": r.success,
+                    "error": r.error,
+                    "data": _trim_for_prompt(r.data),
+                }
+                for r in results
+            ],
+        }
+        return compose_response(text, fallback)
 
     async def stream_response(
         self,
@@ -702,6 +753,10 @@ class Agent:
             return response
         notes = "\n".join(f"- {c.detail}" for c in failures)
         return f"{response}\n\nNote on this run:\n{notes}"
+
+
+def _is_web_lookup_plan(plan: Plan) -> bool:
+    return bool(plan.steps) and plan.steps[0].tool_name in WEB_ANSWER_TOOLS
 
 
 def _first_root(ctx: ToolContext) -> str:

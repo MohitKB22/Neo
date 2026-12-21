@@ -295,9 +295,6 @@ repository ships no binary app assets on purpose.
 backend sidecar first with `make sidecar`, or run `make build-desktop`, which
 does every step.
 
-**Linux build failures**: install the WebKitGTK 4.1 development packages
-listed in `.github/workflows/release.yml`.
-
 ---
 
 ## Getting more detail
