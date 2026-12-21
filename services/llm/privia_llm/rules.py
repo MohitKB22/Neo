@@ -1,12 +1,12 @@
 """The deterministic rule engine.
 
 This is **not** a language model and does not pretend to be one. It is a
-transparent, testable rule engine that PRIVIA uses to classify intent, pull out
+transparent, testable rule engine that Neo uses to classify intent, pull out
 entities and build a plan.
 
 It matters for three reasons:
 
-* PRIVIA is useful on a machine with no model installed and no network.
+* Neo is useful on a machine with no model installed and no network.
 * Every automated test runs against deterministic behaviour rather than a
   sampled distribution, so the security tests actually mean something.
 * When a model *is* available, this engine still supplies the entity extraction
@@ -45,8 +45,8 @@ INTENT_RULES: tuple[IntentRule, ...] = (
     # Privacy / system - checked first because they are unambiguous commands.
     _r(
         Intent.PRIVACY_CONTROL,
-        r"\b(turn|switch)\s+(off|on)\b.{0,20}\b(cloud|local|memory|telemetry)\b|"
-        r"\b(disable|enable)\b.{0,20}\b(cloud|memory|telemetry)\b|"
+        r"\b(turn|switch)\s+(off|on)\b.{0,20}\b(cloud|local|telemetry)\b|"
+        r"\b(disable|enable)\b.{0,20}\b(cloud|telemetry)\b|"
         r"\bprivacy\s+(center|settings|status)\b|\bam i (private|offline)\b",
         0.95,
         "privacy toggle",
@@ -58,70 +58,6 @@ INTENT_RULES: tuple[IntentRule, ...] = (
         r"\bwhich files?\b.{0,20}\b(did|have)\b",
         0.9,
         "activity review",
-    ),
-    _r(
-        Intent.MEMORY_FORGET,
-        r"\b(forget|delete|erase|wipe|clear)\b.{0,30}\b(everything|all)?\b.{0,20}"
-        r"\b(you (remember|know)|memor(y|ies)|about me)\b",
-        0.95,
-        "forget memory",
-    ),
-    _r(
-        Intent.MEMORY_SAVE,
-        r"\b(remember|note that|keep in mind|don'?t forget)\b(?!.{0,20}\bwhat\b)",
-        0.8,
-        "save memory",
-    ),
-    _r(
-        Intent.MEMORY_RECALL,
-        r"\bwhat do you (remember|know) about\b|\b(recall|what did i tell you)\b",
-        0.85,
-        "recall memory",
-    ),
-    # Email
-    _r(
-        Intent.EMAIL_SEND,
-        r"^\s*(yes,?\s*)?(please\s+)?send (it|the (email|message|draft)|that)\b|"
-        r"\bgo ahead and send\b|\bsend the (email|draft|message)\b",
-        0.95,
-        "send email",
-    ),
-    _r(
-        Intent.EMAIL_DRAFT,
-        r"\b(draft|write|compose|prepare)\b.{0,25}\b(email|e-mail|message|reply|note)\b|"
-        r"\breply to\b.{0,30}\b(email|message)\b",
-        0.9,
-        "draft email",
-    ),
-    _r(
-        Intent.EMAIL_SEARCH,
-        r"\b(find|search|look for|show|check|any)\b.{0,25}\b(emails?|inbox|messages? from)\b",
-        0.85,
-        "search email",
-    ),
-    # Calendar
-    _r(
-        Intent.CALENDAR_CANCEL,
-        r"\b(cancel|delete|remove|call off)\b.{0,25}\b(meeting|event|appointment|call)\b",
-        0.9,
-        "cancel event",
-    ),
-    _r(
-        Intent.CALENDAR_CREATE,
-        # The negative lookahead keeps "create a note called interview prep" and
-        # "create a file about the meeting" out of the calendar branch.
-        r"\b(schedule|book|set up|create|add|put)\b(?!.{0,25}\b(note|file|document|reminder note)\b)"
-        r".{0,30}\b(meeting|event|appointment|call|sync|lunch|interview|standup|1:1)\b",
-        0.9,
-        "create event",
-    ),
-    _r(
-        Intent.CALENDAR_VIEW,
-        r"\b(what'?s|show|list|do i have|any)\b.{0,30}"
-        r"\b(on my calendar|meetings?|events?|schedule|agenda|appointments?)\b|"
-        r"\bam i (free|busy)\b",
-        0.85,
-        "view calendar",
     ),
     # Notes
     _r(
@@ -197,6 +133,13 @@ INTENT_RULES: tuple[IntentRule, ...] = (
         0.8,
         "web search",
     ),
+    # "What's the news?" reads the headline feeds, unless it is about notes or files.
+    _r(
+        Intent.WEB_SEARCH,
+        r"^(?!.*\b(notes?|files?|documents?|folders?)\b).*\b(news|headlines?)\b",
+        0.88,
+        "news",
+    ),
     # Conversation
     _r(
         Intent.CHITCHAT,
@@ -233,18 +176,9 @@ TOOL_INTENTS = frozenset(
         Intent.NOTE_CREATE,
         Intent.NOTE_SEARCH,
         Intent.NOTE_UPDATE,
-        Intent.CALENDAR_VIEW,
-        Intent.CALENDAR_CREATE,
-        Intent.CALENDAR_CANCEL,
-        Intent.EMAIL_SEARCH,
-        Intent.EMAIL_DRAFT,
-        Intent.EMAIL_SEND,
         Intent.WEB_SEARCH,
         Intent.WEB_READ,
         Intent.TERMINAL_RUN,
-        Intent.MEMORY_RECALL,
-        Intent.MEMORY_SAVE,
-        Intent.MEMORY_FORGET,
         Intent.PRIVACY_CONTROL,
         Intent.ACTIVITY_REVIEW,
     }
@@ -257,7 +191,9 @@ TOOL_INTENTS = frozenset(
 
 _EMAIL_RE = re.compile(r"[\w.!#$%&'*+/=?^`{|}~-]+@[\w-]+(?:\.[\w-]+)+")
 _URL_RE = re.compile(r"https?://[^\s<>\"']+|(?<![\w.])www\.[^\s<>\"']+")
-_PATH_RE = re.compile(r"(?:~|/)[\w.~/-]{2,}")
+# A path on macOS (/Users/me/notes.txt, ~/notes.txt) or Windows (C:\\Users\\me\\notes.txt,
+# including C:/Users/me/notes.txt and mixed separators).
+_PATH_RE = re.compile(r"(?:~|/|(?<![A-Za-z])[A-Za-z]:[\\/])[\w.~/\\-]{2,}")
 # Typographic quotes are intentional: people paste text from documents.
 _QUOTED_RE = re.compile(r"[\"'“‘]([^\"'”’]{2,120})[\"'”’]")  # noqa: RUF001
 _BACKTICK_RE = re.compile(r"`([^`]{1,200})`")
@@ -539,8 +475,6 @@ def classify(text: str, *, now: datetime | None = None) -> Classification:
     # Entities sharpen otherwise ambiguous phrasing.
     if "url" in types:
         scores[Intent.WEB_READ] = max(scores.get(Intent.WEB_READ, 0.0), 0.75)
-    if "email" in types and scores.get(Intent.EMAIL_DRAFT, 0) == 0:
-        scores[Intent.EMAIL_DRAFT] = max(scores.get(Intent.EMAIL_DRAFT, 0.0), 0.5)
     if "command" in types:
         scores[Intent.TERMINAL_RUN] = max(scores.get(Intent.TERMINAL_RUN, 0.0), 0.8)
     if "extension" in types and not scores:
@@ -558,6 +492,10 @@ def classify(text: str, *, now: datetime | None = None) -> Classification:
         intent, confidence = ranked[0]
         rationale = f"Matched rule: {reasons.get(intent, 'entity signal')}."
         alternatives = tuple(i for i, _s in ranked[1:4])
+
+    if intent is Intent.QUESTION and is_web_lookup(cleaned):
+        intent, confidence = Intent.WEB_SEARCH, 0.6
+        rationale = "A question about the world: look it up on the web."
 
     return Classification(
         intent=intent,
@@ -615,12 +553,8 @@ def build_plan(
     query = _search_query(text, classification)
     title = entity_value(classification, "title")
     path = entity_value(classification, "path")
-    when = entity_value(classification, "datetime")
-    emails = entity_values(classification, "email")
-    people = entity_values(classification, "person")
     url = entity_value(classification, "url")
     command = entity_value(classification, "command")
-    duration = entity_value(classification, "duration_minutes")
 
     if intent is Intent.FILE_SEARCH:
         step(
@@ -669,46 +603,14 @@ def build_plan(
         step(f"Search notes for '{query}'", "notes.search", query=query)
     elif intent is Intent.NOTE_UPDATE:
         step(f"Find the note matching '{query}'", "notes.search", query=query)
-    elif intent is Intent.CALENDAR_VIEW:
-        days = 1 if re.search(r"\btomorrow|today\b", text, re.IGNORECASE) else 7
-        arguments: dict[str, Any] = {"days": days}
-        if when:
-            arguments = {"start": when, "days": 1}
-        step(f"List events for the next {days} day(s)", "calendar.list_events", **arguments)
-    elif intent is Intent.CALENDAR_CREATE:
-        step(
-            "Create the event after you confirm the details",
-            "calendar.create_event",
-            title=title or _event_title(text) or "Meeting",
-            start=when or "",
-            duration_minutes=int(duration) if duration else 60,
-            participants=emails or people,
-        )
-    elif intent is Intent.CALENDAR_CANCEL:
-        step(
-            f"Find the event matching '{query}'",
-            "calendar.search_events",
-            query=query or title or "",
-        )
-    elif intent is Intent.EMAIL_SEARCH:
-        step(f"Search the mailbox for '{query}'", "email.search", query=query)
-    elif intent is Intent.EMAIL_DRAFT:
-        recipients = emails or [f"{p.lower()}@example.com" for p in people[:1]]
-        step(
-            "Write the draft (nothing is sent)",
-            "email.draft",
-            to=recipients,
-            subject=title or _email_subject(text) or "",
-            body=context.get("body", _email_body(text)),
-        )
-    elif intent is Intent.EMAIL_SEND:
-        draft_id = context.get("last_draft_id")
-        if draft_id:
-            step("Send the draft after you confirm", "email.send", draft_id=draft_id)
+    elif intent is Intent.WEB_SEARCH or (intent is Intent.QUESTION and is_web_lookup(text)):
+        if is_news_request(text):
+            topic = news_topic(text)
+            label = "the latest headlines" if topic == "all" else f"the latest {topic} headlines"
+            step(f"Read {label}", "news.headlines", topic=topic, limit=8)
         else:
-            step("List drafts so you can pick one", "email.list_drafts", limit=10)
-    elif intent is Intent.WEB_SEARCH:
-        step(f"Search the web for '{query}'", "browser.search", query=query)
+            lookup = web_query(text)
+            step(f"Search the web for '{lookup}'", "browser.search", query=lookup, limit=6)
     elif intent is Intent.WEB_READ:
         if url:
             step(f"Fetch {url}", "browser.open_url", url=url)
@@ -722,34 +624,13 @@ def build_plan(
             command=command or _guess_command(text),
             cwd=cwd,
         )
-    elif intent is Intent.MEMORY_RECALL:
-        subject = _recall_subject(text)
-        step(
-            (
-                f"Look up what is remembered about '{subject}'"
-                if subject
-                else "List everything remembered"
-            ),
-            "memory.recall",
-            query=subject,
-        )
-    elif intent is Intent.MEMORY_SAVE:
-        step("Store the fact", "memory.remember", content=_memory_content(text))
-    elif intent is Intent.MEMORY_FORGET:
-        everything = bool(re.search(r"\b(everything|all)\b", text, re.IGNORECASE))
-        step("Forget after you confirm the scope", "memory.forget", all_memories=everything)
     elif intent is Intent.PRIVACY_CONTROL:
-        arguments = {}
-        if re.search(r"\b(turn|switch)\s+off\b|\bdisable\b", text, re.IGNORECASE):
-            if re.search(r"\bcloud\b", text, re.IGNORECASE):
+        arguments: dict[str, Any] = {}
+        if re.search(r"\bcloud\b", text, re.IGNORECASE):
+            if re.search(r"\b(turn|switch)\s+off\b|\bdisable\b", text, re.IGNORECASE):
                 arguments["cloud_processing"] = False
-            if re.search(r"\bmemory\b", text, re.IGNORECASE):
-                arguments["memory_enabled"] = False
-        elif re.search(r"\b(turn|switch)\s+on\b|\benable\b", text, re.IGNORECASE):
-            if re.search(r"\bcloud\b", text, re.IGNORECASE):
+            elif re.search(r"\b(turn|switch)\s+on\b|\benable\b", text, re.IGNORECASE):
                 arguments["cloud_processing"] = True
-            if re.search(r"\bmemory\b", text, re.IGNORECASE):
-                arguments["memory_enabled"] = True
         step("Read or change the privacy settings", "system.privacy", **arguments)
     elif intent is Intent.ACTIVITY_REVIEW:
         step("Show recent activity", "system.activity", limit=25)
@@ -841,6 +722,97 @@ _STOPWORDS = frozenset(
 )
 
 
+# -- web lookups ---------------------------------------------------------------
+#
+# A question about the world ("who is the CEO of Infosys?", "bitcoin price today")
+# is answered from a web search, like a search engine would, instead of from a
+# model's memory, which stops at its training date. The search still goes through
+# ToolRuntime, so it needs the browser:read permission like every other web read.
+# Anything about the person, their data or Neo itself is never sent to a search
+# engine.
+
+_POLITE_RE = re.compile(
+    r"^\s*(?:(?:hey|hi|ok|okay|so|please)[\s,]+)?(?:privia[\s,]+)?"
+    r"(?:(?:can|could|would|will) you\s+(?:please\s+)?"
+    r"(?:tell me|find out|look up|check|search(?: for)?|show me)?\s*|"
+    r"(?:please\s+)?(?:tell me|do you know|i want to know|i'?d like to know|let me know)\s+)",
+    re.IGNORECASE,
+)
+_SEARCH_COMMAND_RE = re.compile(
+    r"^\s*(?:please\s+)?(?:search|google|look up|find out)\s+(?:(?:on|in)\s+)?(?:the\s+)?"
+    r"(?:(?:web|internet|online)\s+)?(?:(?:for|about)\s+)?",
+    re.IGNORECASE,
+)
+_TRAILING_WEB_RE = re.compile(r"\s+(?:on|in)\s+(?:the\s+)?(?:web|internet)\s*$|\s+online\s*$", re.I)
+_PERSONAL_RE = re.compile(r"\b(i|i'm|im|i've|i'd|me|my|mine|myself|we|our|ours|us)\b", re.I)
+_ABOUT_PRIVIA_RE = re.compile(r"\b(you|your|yours|yourself|privia)\b", re.IGNORECASE)
+_LOCAL_ANSWER_RE = re.compile(
+    r"\bwhat time is it\b|\bwhat'?s the time\b|\bwhat day is (it|today)\b|"
+    r"\btoday'?s date\b|\bwhat'?s the date\b",
+    re.IGNORECASE,
+)
+_PRIVATE_SHAPE_RE = re.compile(r"https?://|www\.|(^|\s)[~/\\][\w.]|[A-Za-z]:\\|\S+@\S+\.\w")
+_QUESTION_START_RE = re.compile(
+    r"^\s*(what|what's|whats|who|who's|whom|whose|when|where|which|why|how|is|are|was|"
+    r"were|does|do|did|can|could|will|should|has|have|tell me about|define|explain)\b",
+    re.IGNORECASE,
+)
+_LOOKUP_WORD_RE = re.compile(
+    r"\b(latest|current|currently|today|tonight|this (week|month|year)|now|price|cost|"
+    r"weather|forecast|temperature|score|results?|winner|won|ceo|founder|president|"
+    r"prime minister|capital|population|meaning|definition|release date|launch|stock|"
+    r"exchange rate|rate)\b",
+    re.IGNORECASE,
+)
+_NEWS_RE = re.compile(r"\b(news|headlines?)\b", re.IGNORECASE)
+
+
+def _strip_asking(text: str) -> str:
+    body = _SEARCH_COMMAND_RE.sub("", text.strip(), count=1)
+    body = _POLITE_RE.sub("", body, count=1)
+    return _TRAILING_WEB_RE.sub("", body).strip()
+
+
+def is_web_lookup(text: str) -> bool:
+    """Whether a question is about the world, and safe to send to a search engine.
+
+    Questions about the person ("my", "I"), their files, or Neo itself are not.
+    """
+    body = _strip_asking(text)
+    if not body or len(body) > 300:
+        return False
+    if _PERSONAL_RE.search(body) or _ABOUT_PRIVIA_RE.search(body):
+        return False
+    if _LOCAL_ANSWER_RE.search(body) or _PRIVATE_SHAPE_RE.search(body):
+        return False
+    if len(re.findall(r"[^\W_]+", body)) < 2:
+        return False
+    return bool(
+        _QUESTION_START_RE.match(body) or body.endswith("?") or _LOOKUP_WORD_RE.search(body)
+    )
+
+
+def is_news_request(text: str) -> bool:
+    return bool(_NEWS_RE.search(text))
+
+
+def news_topic(text: str) -> str:
+    lowered = text.lower()
+    if re.search(r"\b(tech|technology|ai|gadgets?|startups?|science)\b", lowered):
+        return "technology"
+    if re.search(r"\b(india|indian)\b", lowered):
+        return "india"
+    if re.search(r"\b(world|international|global)\b", lowered):
+        return "world"
+    return "all"
+
+
+def web_query(text: str) -> str:
+    """What to type into the search engine: the question itself, minus the asking."""
+    body = _strip_asking(text).rstrip(" ?!.")
+    return (body or text.strip())[:200]
+
+
 def _search_query(text: str, classification: Classification) -> str:
     quoted = entity_value(classification, "quoted") or entity_value(classification, "title")
     if quoted:
@@ -852,63 +824,6 @@ def _search_query(text: str, classification: Classification) -> str:
 
 def _extensions(classification: Classification) -> list[str]:
     return sorted(set(entity_values(classification, "extension")))
-
-
-def _event_title(text: str) -> str | None:
-    match = re.search(
-        r"\b(?:schedule|book|set up|create|add)\s+(?:a\s+|an\s+)?([\w\s]{3,60}?)"
-        r"(?:\s+(?:with|at|on|for|tomorrow|today)\b|$)",
-        text,
-        re.IGNORECASE,
-    )
-    return match.group(1).strip().title() if match else None
-
-
-def _email_subject(text: str) -> str | None:
-    match = re.search(r"\b(?:saying|about|regarding|re:?)\s+(.{3,80})", text, re.IGNORECASE)
-    if not match:
-        return None
-    subject = match.group(1).strip().rstrip(".")
-    return subject[:60].capitalize()
-
-
-def _email_body(text: str) -> str:
-    match = re.search(
-        r"\b(?:saying|telling (?:them|him|her)|that)\s+(.{3,500})", text, re.IGNORECASE
-    )
-    if match:
-        body = match.group(1).strip().rstrip(".")
-        return body[0].upper() + body[1:] + "."
-    return ""
-
-
-#: Pronouns that mean "the user", so "what do you remember about me" should
-#: list everything rather than search for the literal word "me".
-_SELF_REFERENCES = frozenset({"me", "myself", "i", "us", "everything", "anything", "all"})
-
-
-def _recall_subject(text: str) -> str:
-    """Extract what the user wants recalled, or '' to mean 'everything'."""
-    match = re.search(
-        r"\b(?:remember|know|recall)\b[^.?]*?\babout\s+([\w\s'-]{1,60})", text, re.IGNORECASE
-    )
-    if match:
-        subject = match.group(1).strip().rstrip("?.").strip()
-        if subject.lower() in _SELF_REFERENCES or not subject:
-            return ""
-        return subject[:120]
-    if re.search(r"\bwhat (do|did) you (remember|know)\b", text, re.IGNORECASE):
-        return ""
-    return _search_query(text, classify(text))
-
-
-def _memory_content(text: str) -> str:
-    match = re.search(
-        r"\b(?:remember|note that|keep in mind|don'?t forget)\s+(?:that\s+)?(.{2,400})",
-        text,
-        re.IGNORECASE,
-    )
-    return (match.group(1).strip().rstrip(".") if match else text.strip())[:400]
 
 
 def _guess_command(text: str) -> str:

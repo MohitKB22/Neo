@@ -38,8 +38,8 @@ def test_granted_scope_allows() -> None:
 
 def test_explicit_denial_is_sticky() -> None:
     engine = PermissionEngine()
-    engine.deny(Scope.EMAIL_SEND)
-    result = engine.evaluate(request(Scope.EMAIL_SEND))
+    engine.deny(Scope.TERMINAL_EXEC)
+    result = engine.evaluate(request(Scope.TERMINAL_EXEC))
     assert result.decision is PermissionDecision.DENY
     assert "previously denied" in result.reason
 
@@ -93,12 +93,12 @@ def test_missing_scopes_are_reported() -> None:
     result = engine.evaluate(
         PolicyRequest(
             session_id="s",
-            tool_name="email.reply",
-            scopes=(Scope.EMAIL_READ, Scope.EMAIL_DRAFT),
+            tool_name="notes.update",
+            scopes=(Scope.NOTES_READ, Scope.NOTES_WRITE),
             risk_level=RiskLevel.LOW,
         )
     )
-    assert set(result.missing_scopes) == {Scope.EMAIL_READ, Scope.EMAIL_DRAFT}
+    assert set(result.missing_scopes) == {Scope.NOTES_READ, Scope.NOTES_WRITE}
 
 
 def test_high_risk_always_requires_confirmation() -> None:

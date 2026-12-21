@@ -1,5 +1,5 @@
 /**
- * Integrations: what PRIVIA is connected to, what each connection may do,
+ * Integrations: what Neo is connected to, what each connection may do,
  * and when it last did something. Only integrations that exist are shown.
  */
 
@@ -29,18 +29,6 @@ const META: Record<string, { label: string; icon: IconName; screen?: Screen; abo
     about: 'Folders on this computer that you allowed.',
   },
   notes: { label: 'Notes', icon: 'note', screen: 'notes', about: 'Notes in the local database.' },
-  calendar: {
-    label: 'Calendar',
-    icon: 'calendar',
-    screen: 'planner',
-    about: 'Calendar files (.ics) on this computer.',
-  },
-  email: {
-    label: 'Email',
-    icon: 'mail',
-    screen: 'email',
-    about: 'Local mailbox, or your own SMTP/IMAP account.',
-  },
   browser: {
     label: 'Web reader',
     icon: 'globe',
@@ -54,8 +42,6 @@ const META: Record<string, { label: string; icon: IconName; screen?: Screen; abo
     about: 'An allow-list of commands, run without a shell, inside your folders.',
   },
 };
-
-const PLANNED = ['Google Calendar and CalDAV sync', 'Gmail and Outlook sign-in (OAuth)'];
 
 function statusTone(status: IntegrationInfo['status']): 'ok' | 'warn' | 'bad' {
   if (status === 'ready') return 'ok';
@@ -120,7 +106,7 @@ export function Integrations() {
   }
 
   return (
-    <Page intro="Everything PRIVIA can connect to, and exactly what each connection is allowed to do. Revoking access takes effect immediately.">
+    <Page intro="Everything Neo can connect to, and exactly what each connection is allowed to do. Revoking access takes effect immediately.">
       {integrations.loading ? (
         <SkeletonList rows={5} />
       ) : (
@@ -209,20 +195,6 @@ export function Integrations() {
       )}
 
       <Credentials />
-
-      <Section
-        title="Not built yet"
-        description="Listed so you know they are not hidden somewhere. PRIVIA does not connect to these today."
-      >
-        <ul className="space-y-1.5">
-          {PLANNED.map((item) => (
-            <li key={item} className="flex items-center gap-2 text-sm text-graphite-500">
-              <Chip>Planned</Chip>
-              {item}
-            </li>
-          ))}
-        </ul>
-      </Section>
     </Page>
   );
 }
@@ -254,7 +226,7 @@ function Credentials() {
   return (
     <Section
       title="Credentials"
-      description={`Stored in ${secrets.data?.writable_backend ?? 'secure storage'} on this computer. PRIVIA never displays them again and never sends them anywhere except the service they belong to.`}
+      description={`Stored in ${secrets.data?.writable_backend ?? 'secure storage'} on this computer. Neo never displays them again and never sends them anywhere except the service they belong to.`}
     >
       {secrets.data?.stored_keys.length ? (
         <ul className="mb-4 divide-y divide-graphite-800 rounded-lg border border-graphite-800">

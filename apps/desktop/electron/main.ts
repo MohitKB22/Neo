@@ -1,10 +1,10 @@
 /**
- * PRIVIA desktop shell (Electron).
+ * Neo desktop shell (Electron).
  *
  * One window: Home is the agent (the orb, news, activity and system status)
- * and every other section (Notebook, Files, Model Hub, Privacy Center...) is a
+ * and every other section (Workspace, Files, Notes, Settings...) is a
  * click away in the sidebar. A menu-bar icon and a global shortcut
- * (Cmd/Ctrl+Shift+Space) bring PRIVIA forward and start listening from any app.
+ * (Cmd/Ctrl+Shift+Space) bring Neo forward and start listening from any app.
  *
  * The shell owns what a web page cannot do safely: the backend's lifecycle,
  * the menu-bar icon, the global shortcut, a native folder picker, and opening
@@ -51,6 +51,11 @@ import {
   validShortcut,
   type ShellSettings,
 } from './settings';
+
+// The app is called Neo now (it was PRIVIA). Electron names its own storage
+// folder after the product; keep the old folder so settings such as the global
+// shortcut and start-at-login carry over. Must run before the app is ready.
+app.setPath('userData', join(app.getPath('appData'), 'PRIVIA'));
 
 const DEV = !app.isPackaged && process.env.PRIVIA_RENDERER !== 'dist';
 const APP_ROOT = join(__dirname, '..');
@@ -109,8 +114,8 @@ function createWindow(show: boolean): BrowserWindow {
     minWidth: 1024,
     minHeight: 680,
     show: false,
-    title: 'PRIVIA',
-    backgroundColor: '#08060A',
+    title: 'Neo',
+    backgroundColor: '#06080C',
     icon: iconPath('icon.png'),
     autoHideMenuBar: true,
     ...(process.platform === 'darwin'
@@ -122,7 +127,7 @@ function createWindow(show: boolean): BrowserWindow {
   window.once('ready-to-show', () => {
     if (show) window.show();
   });
-  // Closing the window keeps PRIVIA in the menu bar, ready for the shortcut.
+  // Closing the window keeps Neo in the menu bar, ready for the shortcut.
   window.on('close', (event) => {
     if (!quitting && tray && settings.keepRunning) {
       event.preventDefault();
@@ -153,7 +158,7 @@ function whenLoaded(window: BrowserWindow, run: () => void): void {
   else run();
 }
 
-/** The shortcut and "Talk now": bring PRIVIA forward on Home and start listening. */
+/** The shortcut and "Talk now": bring Neo forward on Home and start listening. */
 function talk(): void {
   const window = showWindow();
   whenLoaded(window, () => window.webContents.send('privia:talk'));
@@ -164,13 +169,13 @@ function talk(): void {
 function trayMenu(): Menu {
   const accelerator = settings.shortcut;
   return Menu.buildFromTemplate([
-    { label: 'Show PRIVIA', click: () => showWindow() },
+    { label: 'Show Neo', click: () => showWindow() },
     { label: 'Talk now', accelerator, click: () => talk() },
     { label: 'Mute microphone', click: () => main?.webContents.send('privia:mute') },
     { type: 'separator' },
     { label: 'Privacy & permissions', click: () => showWindow('privacy') },
     { type: 'separator' },
-    { label: 'Quit PRIVIA', role: 'quit' },
+    { label: 'Quit Neo', role: 'quit' },
   ]);
 }
 
@@ -184,7 +189,7 @@ function createTray(): void {
     tray = null; // some Linux desktops have no tray; the windows still work
     return;
   }
-  tray.setToolTip('PRIVIA');
+  tray.setToolTip('Neo');
   tray.setContextMenu(trayMenu());
   tray.on('click', () => (main?.isVisible() && main.isFocused() ? main.hide() : showWindow()));
 }
@@ -203,7 +208,7 @@ function applicationMenu(): void {
     ...(process.platform === 'darwin'
       ? [
           {
-            label: 'PRIVIA',
+            label: 'Neo',
             submenu: [
               { role: 'about' as const },
               { type: 'separator' as const },
@@ -296,7 +301,7 @@ function serveBundle(): void {
 
 // -- IPC -----------------------------------------------------------------------
 
-/** Every call must come from PRIVIA's own page in one of its own windows. */
+/** Every call must come from Neo's own page in one of its own windows. */
 function trusted(event: IpcMainInvokeEvent): boolean {
   const frame = event.senderFrame;
   return Boolean(frame && frame.parent === null && isAppUrl(frame.url, DEV));
@@ -304,7 +309,7 @@ function trusted(event: IpcMainInvokeEvent): boolean {
 
 function handle(channel: string, fn: (event: IpcMainInvokeEvent, ...args: unknown[]) => unknown) {
   ipcMain.handle(channel, (event, ...args) => {
-    if (!trusted(event)) throw new Error('Refused: not PRIVIA’s own window.');
+    if (!trusted(event)) throw new Error('Refused: not Neo’s own window.');
     return fn(event, ...args);
   });
 }
@@ -322,7 +327,7 @@ function registerIpc(): void {
   handle('privia:pick-folder', async (event) => {
     const owner = BrowserWindow.fromWebContents(event.sender) ?? undefined;
     const options = {
-      title: 'Choose a folder PRIVIA may read',
+      title: 'Choose a folder Neo may read',
       properties: ['openDirectory' as const],
     };
     const result = owner
@@ -397,7 +402,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('before-quit', () => {
     quitting = true;
   });
-  // With a menu-bar icon PRIVIA keeps running when its window closes.
+  // With a menu-bar icon Neo keeps running when its window closes.
   app.on('window-all-closed', () => {
     if (!tray || !settings.keepRunning) app.quit();
   });

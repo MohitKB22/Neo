@@ -67,17 +67,11 @@ async def status(container: ContainerDep) -> dict[str, Any]:
             "local": local.model_dump(mode="json"),
             "cloud": cloud.model_dump(mode="json") if cloud else None,
             "routing": container.router.registry.policy(),
-            "embeddings": {
-                "model": container.embedder.model,
-                "dimensions": container.embedder.dimensions,
-                "local": not container.embedder.sends_data_off_device,
-            },
         },
         "speech": {"stt": stt.model_dump(mode="json"), "tts": tts.model_dump(mode="json")},
         "integrations": [i.model_dump(mode="json") for i in integrations],
         "privacy": {
             "cloud_processing_enabled": container.settings.cloud_processing_enabled,
-            "memory_enabled": container.settings.memory_enabled,
             "telemetry_enabled": container.settings.telemetry_enabled,
             "data_leaving_device": container.router.data_leaves_device(),
         },

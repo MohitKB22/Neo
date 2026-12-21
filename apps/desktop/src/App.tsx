@@ -7,6 +7,8 @@ import { useHotkeys } from '@/hooks/useHotkeys';
 import { BackendGate } from '@/components/BackendGate';
 import { Beams } from '@/components/Decor';
 import { Sidebar } from '@/components/Sidebar';
+import { SettingsLayout } from '@/components/SettingsLayout';
+import { isSettingsScreen } from '@/lib/settings';
 import { Header } from '@/components/Header';
 import { CommandPalette } from '@/components/CommandPalette';
 import { Toasts } from '@/components/Toasts';
@@ -14,14 +16,10 @@ import { ErrorState, Logo, Spinner } from '@/components/primitives';
 import { Home } from '@/screens/Home';
 import { Workspace } from '@/screens/Workspace';
 import { ModelHub } from '@/screens/ModelHub';
-import { NotebookScreen } from '@/screens/Notebook';
 import { Voice } from '@/screens/Voice';
 import { Activity } from '@/screens/Activity';
 import { Files } from '@/screens/Files';
 import { Notes } from '@/screens/Notes';
-import { Memory } from '@/screens/Memory';
-import { Planner } from '@/screens/Planner';
-import { Email } from '@/screens/Email';
 import { Integrations } from '@/screens/Integrations';
 import { Privacy } from '@/screens/Privacy';
 import { Settings } from '@/screens/Settings';
@@ -69,14 +67,10 @@ class ScreenBoundary extends Component<
 const SCREENS: Record<Screen, () => JSX.Element> = {
   home: Home,
   workspace: Workspace,
-  notebook: NotebookScreen,
   voice: Voice,
   models: ModelHub,
   files: Files,
-  memory: Memory,
   notes: Notes,
-  planner: Planner,
-  email: Email,
   integrations: Integrations,
   activity: Activity,
   privacy: Privacy,
@@ -97,12 +91,12 @@ function Shell() {
         'mod+/': () => appStore.setState({ paletteOpen: true }),
         'mod+n': () => appStore.setState({ sessionId: null, screen: 'workspace' }),
         'mod+b': toggleSidebar,
+        // In sidebar order.
         'mod+1': () => navigate('home'),
         'mod+2': () => navigate('workspace'),
-        'mod+3': () => navigate('files'),
-        'mod+4': () => navigate('memory'),
+        'mod+3': () => navigate('voice'),
+        'mod+4': () => navigate('files'),
         'mod+5': () => navigate('notes'),
-        'mod+6': () => navigate('planner'),
         'mod+,': () => navigate('settings'),
         'mod+shift+p': () => navigate('privacy'),
       }),
@@ -143,9 +137,17 @@ function Shell() {
           </div>
         ) : null}
         <main className="min-h-0 flex-1 overflow-hidden">
-          <ScreenBoundary screen={screen}>
-            <Screen />
-          </ScreenBoundary>
+          {isSettingsScreen(screen) ? (
+            <SettingsLayout current={screen}>
+              <ScreenBoundary screen={screen}>
+                <Screen />
+              </ScreenBoundary>
+            </SettingsLayout>
+          ) : (
+            <ScreenBoundary screen={screen}>
+              <Screen />
+            </ScreenBoundary>
+          )}
         </main>
       </div>
       <CommandPalette />

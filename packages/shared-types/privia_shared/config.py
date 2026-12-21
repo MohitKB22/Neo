@@ -1,6 +1,6 @@
 """Application configuration.
 
-Every setting has a safe, local-first default. PRIVIA must boot and be useful
+Every setting has a safe, local-first default. Neo must boot and be useful
 with an empty environment: no API keys, no network, no models installed.
 
 ``Settings.validate_startup()`` is called during application start-up and turns
@@ -62,8 +62,6 @@ class Settings(BaseSettings):
     local_llm_provider: Literal["ollama", "heuristic"] = "ollama"
     local_llm_model: str = "llama3.1:8b"
     ollama_base_url: str = "http://127.0.0.1:11434"
-    local_embedding_provider: Literal["local", "ollama"] = "local"
-    local_embedding_model: str = "nomic-embed-text"
     llm_timeout_seconds: float = Field(default=90.0, gt=0, le=600)
 
     # --- Cloud AI (opt-in) ---------------------------------------------------
@@ -100,28 +98,6 @@ class Settings(BaseSettings):
     browser_allowed_domains: str = ""
     browser_blocked_domains: str = ""
 
-    # --- Email ---------------------------------------------------------------
-    email_provider: Literal["local", "smtp", "mock"] = "local"
-    smtp_host: str = ""
-    smtp_port: int = Field(default=587, ge=1, le=65535)
-    smtp_username: str = ""
-    smtp_password: str = ""
-    smtp_starttls: bool = True
-    imap_host: str = ""
-    imap_port: int = Field(default=993, ge=1, le=65535)
-    imap_username: str = ""
-    imap_password: str = ""
-    email_from: str = ""
-
-    # --- Calendar ------------------------------------------------------------
-    calendar_provider: Literal["local", "mock"] = "local"
-    calendar_ics_dir: str = ""
-
-    # --- Memory --------------------------------------------------------------
-    memory_enabled: bool = True
-    memory_max_records: int = Field(default=5000, ge=0)
-    vector_store: Literal["sqlite", "chroma"] = "sqlite"
-
     # --- Security limits -----------------------------------------------------
     privia_api_token: str = ""
     secrets_backend: Literal["keychain", "file"] = "file"
@@ -150,10 +126,6 @@ class Settings(BaseSettings):
         if not self.database_url:
             db = Path(self.privia_data_dir) / "privia.db"
             object.__setattr__(self, "database_url", f"sqlite:///{db}")
-        if not self.calendar_ics_dir:
-            object.__setattr__(
-                self, "calendar_ics_dir", str(Path(self.privia_data_dir) / "calendar")
-            )
         return self
 
     # -------------------------------------------------------------------------
@@ -171,14 +143,6 @@ class Settings(BaseSettings):
     @property
     def secrets_path(self) -> Path:
         return self.data_dir / "secrets.json"
-
-    @property
-    def email_store_dir(self) -> Path:
-        return self.data_dir / "mail"
-
-    @property
-    def calendar_dir(self) -> Path:
-        return Path(self.calendar_ics_dir).expanduser()
 
     @property
     def database_path(self) -> Path | None:
@@ -289,24 +253,6 @@ class Settings(BaseSettings):
             elif str(path) == os.sep:
                 problems.append("TERMINAL_WORKSPACE_ROOTS must not contain the filesystem root.")
 
-        if self.email_provider == "smtp":
-            missing = [
-                name
-                for name, value in (
-                    ("SMTP_HOST", self.smtp_host),
-                    ("SMTP_USERNAME", self.smtp_username),
-                    ("EMAIL_FROM", self.email_from or self.smtp_username),
-                )
-                if not value
-            ]
-            if missing:
-                problems.append("EMAIL_PROVIDER=smtp requires: " + ", ".join(missing))
-            if not self.smtp_starttls and self.smtp_port not in (465,):
-                warnings.append(
-                    "SMTP_STARTTLS is disabled on a non-implicit-TLS port; credentials would be "
-                    "sent in the clear."
-                )
-
         if self.max_tool_output_bytes > self.max_file_read_bytes:
             warnings.append(
                 "MAX_TOOL_OUTPUT_BYTES exceeds MAX_FILE_READ_BYTES; file reads will be truncated "
@@ -318,7 +264,7 @@ class Settings(BaseSettings):
 
         if self.telemetry_enabled:
             warnings.append(
-                "TELEMETRY_ENABLED is true. PRIVIA ships no telemetry sink; this flag only "
+                "TELEMETRY_ENABLED is true. Neo ships no telemetry sink; this flag only "
                 "affects local metrics retention."
             )
 
@@ -330,14 +276,14 @@ class Settings(BaseSettings):
 
         if problems:
             raise ConfigurationError(
-                "PRIVIA cannot start with the current configuration.",
+                "Neo cannot start with the current configuration.",
                 details={"problems": problems, "warnings": warnings},
             )
         return warnings
 
     def ensure_directories(self) -> None:
-        """Create the local data directories PRIVIA owns (never user folders)."""
-        for path in (self.data_dir, self.logs_dir, self.calendar_dir, self.email_store_dir):
+        """Create the local data directories Neo owns (never user folders)."""
+        for path in (self.data_dir, self.logs_dir):
             path.mkdir(parents=True, exist_ok=True)
         db_path = self.database_path
         if db_path is not None:
@@ -353,8 +299,6 @@ class Settings(BaseSettings):
             "openrouter_api_key",
             "google_client_secret",
             "azure_openai_api_key",
-            "smtp_password",
-            "imap_password",
             "privia_api_token",
         }
         out: dict[str, Any] = {}

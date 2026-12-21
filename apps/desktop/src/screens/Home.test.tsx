@@ -105,7 +105,12 @@ const HEADLINES = {
 function serve() {
   vi.stubGlobal(
     'fetch',
-    vi.fn().mockImplementation((url: string) => {
+    vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
+      if (url.includes('/preferences')) {
+        const patch = init.body ? JSON.parse(String(init.body)) : {};
+        const values = { ...preferencesStore.getState().values, ...patch };
+        return Promise.resolve(new Response(JSON.stringify(values), { status: 200 }));
+      }
       const body = url.includes('/voice/agent')
         ? AGENT
         : url.includes('/system/performance')
@@ -144,9 +149,9 @@ describe('Home, the agent', () => {
   it('greets, keeps the ask bar right under the greeting, and shows the computer’s load', async () => {
     const { Home } = await import('./Home');
     render(<Home />);
-    expect(screen.getByRole('heading', { name: 'Hello, I’m PRIVIA.' })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Ask PRIVIA anything' })).toBeInTheDocument();
-    expect(screen.queryByText(/Hey PRIVIA/)).toBeNull();
+    expect(screen.getByRole('heading', { name: /^Hello, I’m\s*Neo\s*\.$/ })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Ask Neo anything' })).toBeInTheDocument();
+    expect(screen.queryByText(/Hey Neo/)).toBeNull();
     expect(await screen.findByText('42%')).toBeInTheDocument();
     expect(screen.getByText('78%')).toBeInTheDocument();
     expect(screen.getByText('System Online')).toBeInTheDocument();
@@ -178,7 +183,7 @@ describe('Home, the agent', () => {
   it('sends a typed question to the AI Workspace when no conversation is running', async () => {
     const { Home } = await import('./Home');
     render(<Home />);
-    const input = screen.getByRole('textbox', { name: 'Ask PRIVIA anything' });
+    const input = screen.getByRole('textbox', { name: 'Ask Neo anything' });
     fireEvent.change(input, { target: { value: 'Summarize my week' } });
     fireEvent.submit(input.closest('form')!);
     expect(appStore.getState().screen).toBe('workspace');
@@ -205,15 +210,18 @@ describe('Home, the agent', () => {
       });
       socket!.emit({ type: 'state', state: 'listening' });
     });
-    expect(screen.getByRole('heading', { name: 'Listening…' })).toBeInTheDocument();
+    // The greeting stays; the bar says what Neo is doing, and send becomes stop.
+    expect(screen.getByRole('heading', { name: /^Hello, I’m\s*Neo\s*\.$/ })).toBeInTheDocument();
+    const bar = screen.getByRole('textbox', { name: 'Ask Neo anything' });
+    expect(bar).toHaveAttribute('placeholder', 'Listening…');
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
 
     act(() => {
       socket!.emit({ type: 'transcript', role: 'user', text: 'What is new in AI?', final: true });
       socket!.emit({ type: 'state', state: 'processing' });
       socket!.emit({ type: 'tool', name: 'news.headlines', status: 'running' });
     });
-    expect(screen.getByRole('heading', { name: 'Thinking…' })).toBeInTheDocument();
-    expect(screen.getByText('Searching the web')).toBeInTheDocument();
+    expect(bar).toHaveAttribute('placeholder', 'Searching the web…');
 
     act(() => {
       socket!.emit({
@@ -222,11 +230,59 @@ describe('Home, the agent', () => {
         status: 'done',
         accessed_resources: ['https://www.techcrunch.com/a', 'https://bbc.co.uk/b'],
       });
-      socket!.emit({ type: 'transcript', role: 'assistant', text: 'Three things.', final: true });
+      socket!.emit({
+        type: 'transcript',
+        role: 'assistant',
+        text: 'Three things [1].\n\nSources:\n1. [AI story](https://www.techcrunch.com/a) · TechCrunch',
+        final: true,
+      });
     });
-    expect(screen.getByText('“What is new in AI?”')).toBeInTheDocument();
+    // Neo's words appear under the greeting, without the source list or links.
     expect(screen.getByText('Three things.')).toBeInTheDocument();
+    expect(screen.queryByText(/Sources:/)).toBeNull();
     expect(screen.getByRole('button', { name: '1 · techcrunch.com' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '2 · bbc.co.uk' })).toBeInTheDocument();
+  });
+
+  it('folds the cards away and back, and remembers it', async () => {
+    const { Home } = await import('./Home');
+    render(<Home />);
+    expect(screen.getByRole('complementary', { name: 'Home cards' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Hide cards' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('complementary', { name: 'Home cards' })).toBeNull(),
+    );
+    expect(preferencesStore.getState().values.home_cards).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Show cards' }));
+    expect(await screen.findByRole('complementary', { name: 'Home cards' })).toBeInTheDocument();
+  });
+
+  it('has no Quick Actions card; the action cards go through the AI Workspace', async () => {
+    const { Home } = await import('./Home');
+    render(<Home />);
+    expect(screen.queryByText('Quick Actions')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Create a task list/ }));
+    expect(appStore.getState().screen).toBe('workspace');
+    expect(appStore.getState().pendingPrompt?.text).toBe('Create a note called Task list');
+
+    appStore.setState({ screen: 'home', pendingPrompt: null });
+    fireEvent.click(screen.getByRole('button', { name: /Summarize a document/ }));
+    expect(appStore.getState().pendingPrompt).toMatchObject({ send: false, attach: true });
+  });
+
+  it('opens VS Code through the tool runtime, not directly', async () => {
+    const { Home } = await import('./Home');
+    render(<Home />);
+    fireEvent.click(screen.getByRole('button', { name: /Open VS Code/ }));
+    const fetchMock = globalThis.fetch as unknown as ReturnType<typeof vi.fn>;
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([url, init]) =>
+            String(url).includes('/tools/execute') &&
+            String((init as RequestInit).body).includes('"apps.open"'),
+        ),
+      ).toBe(true),
+    );
   });
 });

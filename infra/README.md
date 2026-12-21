@@ -1,6 +1,6 @@
 # Deployment
 
-PRIVIA is desktop software. It is designed to run on the machine whose files it
+Neo is desktop software. It is designed to run on the machine whose files it
 reads, and there is no multi-tenant mode: one instance serves one person.
 
 ## Native (recommended)
@@ -29,7 +29,7 @@ Notes that matter:
   because the container's loopback is not yours. The compose file publishes the
   port on `127.0.0.1` only, and start-up refuses to run without a token.
 * **Mount folders explicitly.** A container cannot see your filesystem. Anything
-  PRIVIA should read must be mounted *and* listed in `ALLOWED_DIRECTORIES`.
+  Neo should read must be mounted *and* listed in `ALLOWED_DIRECTORIES`.
 * **The model runs on the host.** `host.docker.internal` points the container at
   an Ollama instance on your machine, so the model is not duplicated in the image.
 * **Terminal tools are less useful in a container**: they execute inside it, not
@@ -37,7 +37,7 @@ Notes that matter:
 
 ## Reverse proxies and remote access
 
-Don't. PRIVIA executes commands and reads files on behalf of whoever can reach
+Don't. Neo executes commands and reads files on behalf of whoever can reach
 it. If you genuinely need remote access, use an SSH tunnel:
 
 ```bash

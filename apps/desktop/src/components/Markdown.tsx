@@ -82,7 +82,7 @@ const components: Components = {
   ),
 };
 
-/** Citation labels like [S2] become links PRIVIA handles itself. */
+/** Citation labels like [S2] become links Neo handles itself. */
 const CITATION = /\[(S\d{1,3})\](?!\()/g;
 const CITATION_HREF = '#cite-';
 

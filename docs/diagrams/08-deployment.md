@@ -3,11 +3,11 @@
 ```mermaid
 flowchart TB
     subgraph machine["Your machine"]
-        subgraph app["PRIVIA"]
+        subgraph app["Neo"]
             SHELL["Electron window"]
             VITE["Web assets — bundled"]
             API["FastAPI on 127.0.0.1:8756"]
-            DATA[("~/.privia<br/>privia.db · logs<br/>calendar · mail<br/>secrets.enc")]
+            DATA[("~/.privia<br/>privia.db · logs<br/>secrets.enc")]
         end
         OLLAMA["Ollama on 127.0.0.1:11434<br/>optional"]
         KEY["OS keychain"]
@@ -40,8 +40,7 @@ flowchart LR
     CI --> WEB2["Web assets"]
     WEB2 --> TB["electron-builder"]
     TB --> MAC[".dmg"]
-    TB --> LIN[".AppImage / .deb"]
-    TB --> WIN[".msi"]
+    TB --> WIN[".exe / .msi"]
     PY --> DOCKER["Container<br/>backend only"]
 ```
 

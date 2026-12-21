@@ -1,7 +1,7 @@
 """Speech to text.
 
 ``faster-whisper`` is an optional dependency. When it is missing or a model has
-not been downloaded, PRIVIA says so in plain language and the user keeps typing;
+not been downloaded, Neo says so in plain language and the user keeps typing;
 it never guesses at a transcript.
 """
 

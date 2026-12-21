@@ -31,7 +31,7 @@ Every failure uses one envelope. Stack traces never appear.
 {
   "error": {
     "code": "TOOL_PERMISSION_DENIED",
-    "message": "PRIVIA needs your permission for: files:read",
+    "message": "Neo needs your permission for: files:read",
     "request_id": "req_01J...",
     "details": { "missing_scopes": ["files:read"], "resources": ["/home/me/Documents"] }
   }
@@ -70,7 +70,7 @@ Liveness. Never touches the network.
   "checks": { "database": "ok", "tools": 38, "allowed_directories": 1 } }
 ```
 
-`status` is `degraded` when PRIVIA runs but something is limited, for example no
+`status` is `degraded` when Neo runs but something is limited, for example no
 folders allowed yet.
 
 ### `GET /api/v1/status`
@@ -125,19 +125,20 @@ Response:
 ```json
 {
   "id": "cfm_7QK...",
-  "tool_name": "email.send",
-  "title": "Send this email?",
-  "summary": "Send \"Q3 report\" to rahul@example.com.",
+  "tool_name": "files.delete",
+  "title": "Permanently delete this file?",
+  "summary": "Delete /home/me/Documents/old-draft.txt. This cannot be undone.",
   "risk_level": "critical",
-  "details": { "To": "rahul@example.com", "Subject": "Q3 report", "Body": "..." },
-  "destructive": false
+  "details": { "Path": "/home/me/Documents/old-draft.txt", "Size": "2,048 bytes",
+               "Recoverable": "No. The file is removed, not moved to the trash." },
+  "destructive": true
 }
 ```
 
 Resend the **same message** with the id and a decision:
 
 ```json
-{ "message": "Send the email.", "session_id": "ses_...",
+{ "message": "Delete the file /home/me/Documents/old-draft.txt", "session_id": "ses_...",
   "confirmation_id": "cfm_7QK...", "confirm": true }
 ```
 
@@ -195,8 +196,7 @@ from the stored record, so an approval cannot be moved between sessions.
 - `POST /api/v1/permissions/reset` — revoke everything.
 
 Scopes: `files:read|write|delete`, `notes:read|write`,
-`calendar:read|write|delete`, `email:read|draft|send`, `browser:read`,
-`terminal:exec`, `memory:read|write`, `cloud:inference`.
+`browser:read`, `terminal:exec`, `cloud:inference`.
 
 ---
 
@@ -240,20 +240,8 @@ then moves to the next backup you ticked, then the local model.
 
 | Method | Path | |
 |---|---|---|
-| `GET` | `/api/v1/preferences` | `onboarding_completed`, `start_screen`, `sidebar_collapsed`, `reduce_motion` |
+| `GET` | `/api/v1/preferences` | `onboarding_completed`, `start_screen`, `sidebar_collapsed`, `reduce_motion`, `home_news`, `home_cards` |
 | `PUT` | `/api/v1/preferences` | Partial update. Unknown keys are rejected with 422, so this cannot change security settings. |
-
-## Memory
-
-`PUT /api/v1/memory/{id}` edits `content`, `tags` or `pinned`; edited content
-passes the same credential checks as a new memory.
-
-- `GET /api/v1/memory?query=` — list or hybrid search.
-- `GET /api/v1/memory/stats`
-- `POST /api/v1/memory` — refuses credentials with `422`.
-- `DELETE /api/v1/memory/{id}`
-- `POST /api/v1/memory/clear?keep_pinned=true`
-- `POST /api/v1/memory/reindex`
 
 ## Notes, files, sessions
 
@@ -269,30 +257,6 @@ passes the same credential checks as a new memory.
 - `GET /api/v1/audit/stream` — live SSE feed.
 - `DELETE /api/v1/audit` — clearing the log is itself the first new entry.
 
-## Notebooks
-
-Answers come only from a notebook's own sources. Every query is scoped to the
-notebook in the path; another notebook's ids return `404`.
-
-| Method | Path | |
-|---|---|---|
-| `GET` | `/api/v1/notebooks` | Notebooks, plus the document types and which need a model |
-| `POST` | `/api/v1/notebooks` | `{"title": "Thesis"}` |
-| `GET` | `/api/v1/notebooks/{id}` | The notebook, its sources, chat and documents |
-| `PATCH` / `DELETE` | `/api/v1/notebooks/{id}` | Rename, or delete with everything in it |
-| `POST` | `/api/v1/notebooks/{id}/sources/upload` | Multipart `file` (PDF, DOCX, TXT, MD, HTML; content decides the type), optional `title`. `409` if the same text is already there. |
-| `POST` | `/api/v1/notebooks/{id}/sources` | `{"kind": "text", "title", "text"}`, `{"kind": "url", "url"}` (needs `browser:read`) or `{"kind": "path", "path"}` (needs `files:read` and an allowed folder) |
-| `GET` / `DELETE` | `/api/v1/notebooks/{id}/sources/{sid}` | A source with its passages, or remove it |
-| `POST` | `/api/v1/notebooks/{id}/ask` | `{"question"}` → `message` with `content`, `citations` (label, source, page, heading, excerpt), `grounded`, `processing_location`, `model_used`, plus `dropped_citations` |
-| `POST` | `/api/v1/notebooks/{id}/ask/stream` | The same as server-sent events: `status`, `token` (the model's draft), then `done` with the verified answer, which replaces the draft |
-| `DELETE` | `/api/v1/notebooks/{id}/messages` | Clear the chat |
-| `POST` | `/api/v1/notebooks/{id}/documents` | `{"kind": "summary" \| "compare" \| "study_guide" \| "faq" \| "quiz" \| "flashcards" \| "brief", "source_ids": []}`. `503` when a kind needs a model and none is available; `502` if the model's draft could not be tied to the sources. |
-| `GET` / `DELETE` | `/api/v1/notebooks/{id}/documents/{did}` | A document, or delete it |
-| `GET` | `/api/v1/notebooks/{id}/documents/{did}/markdown` | The document as Markdown with its sources listed |
-
-`grounded: false` means the sources did not support an answer; the content then
-says so and there are no citations.
-
 ## Privacy
 
 - `GET /api/v1/privacy` — full posture.
@@ -300,8 +264,11 @@ says so and there are no citations.
   and key is a `400`.
 - `GET /api/v1/privacy/export` — everything stored about you, as JSON.
   Credentials are excluded by design.
-- `POST /api/v1/privacy/purge?conversations=&memories=&notebooks=&audit_log=` —
-  each category is opt-in, so nothing goes by accident.
+- `POST /api/v1/privacy/purge?conversations=&audit_log=&retired=` — each
+  category is opt-in, so nothing goes by accident. `retired` erases what
+  Memory, Email and Notebook left behind; `GET /api/v1/privacy` reports it as
+  `retired_data` (counts, only when there is some), and the export includes it
+  under `retired_features`.
 
 ## Integrations and secrets
 
@@ -403,19 +370,15 @@ SESSION=$(curl -s $BASE/api/v1/sessions -H 'content-type: application/json' \
   -d '{"title":"demo"}' | jq -r .session_id)
 
 curl -s $BASE/api/v1/permissions -H 'content-type: application/json' \
-  -d '{"scope":"email:draft","grant":true}' >/dev/null
-curl -s $BASE/api/v1/permissions -H 'content-type: application/json' \
-  -d '{"scope":"email:send","grant":true}' >/dev/null
+  -d '{"scope":"files:delete","grant":true,"resources":["'"$HOME"'/Documents"]}' >/dev/null
 
-curl -s $BASE/api/v1/chat -H 'content-type: application/json' \
-  -d '{"message":"Draft an email to rahul@example.com saying the report is ready.","session_id":"'"$SESSION"'"}' >/dev/null
-
+ASK='Delete the file '"$HOME"'/Documents/old-draft.txt'
 CFM=$(curl -s $BASE/api/v1/chat -H 'content-type: application/json' \
-  -d '{"message":"Send the email.","session_id":"'"$SESSION"'"}' | jq -r .pending_confirmation.id)
+  -d '{"message":"'"$ASK"'","session_id":"'"$SESSION"'"}' | jq -r .pending_confirmation.id)
 
 # 4. Approve it explicitly.
 curl -s $BASE/api/v1/chat -H 'content-type: application/json' \
-  -d '{"message":"Send the email.","session_id":"'"$SESSION"'","confirmation_id":"'"$CFM"'","confirm":true}' | jq .response
+  -d '{"message":"'"$ASK"'","session_id":"'"$SESSION"'","confirmation_id":"'"$CFM"'","confirm":true}' | jq .response
 
 # 5. See exactly what happened.
 curl -s "$BASE/api/v1/audit?limit=20" | jq -r '.events[] | "\(.timestamp) \(.action) \(.target // "")"'

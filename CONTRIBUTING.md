@@ -36,7 +36,7 @@ allowed" beats "PermissionError: EACCES". Say what happened, and what to do.
 2. Declare an `Args` Pydantic model — it *is* the input schema. Bound every free
    text field.
 3. Declare `scopes`, `risk_level`, `timeout_seconds`.
-4. If it can change anything outside PRIVIA: set `requires_confirmation = True`,
+4. If it can change anything outside Neo: set `requires_confirmation = True`,
    implement `confirmation()` showing the exact target, and set
    `retry_policy = RetryPolicy(max_attempts=1)`.
 5. Implement `resources()` so the permission engine sees what will be touched.

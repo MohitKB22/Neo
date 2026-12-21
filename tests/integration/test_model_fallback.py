@@ -7,10 +7,8 @@ from typing import Any
 from llm_fakes import Fake, FakeRegistry
 
 from privia_agent.orchestrator import Agent
-from privia_embeddings.local import LocalHashEmbedder
 from privia_llm.providers.heuristic import HeuristicProvider
 from privia_llm.router import LLMRouter
-from privia_memory.service import MemoryService
 from privia_security.audit import InMemoryAuditSink
 from privia_shared.enums import ProcessingLocation, RunStatus, Scope
 from privia_shared.errors import ProviderQuotaExhaustedError
@@ -30,10 +28,7 @@ def build_agent(runtime, repositories, settings, permissions, *, fallback: list[
     registry.set_mode("selected")
     registry.set_fallback(fallback)
     router = LLMRouter(settings, permissions, local=HeuristicProvider(), registry=registry)
-    memory = MemoryService(
-        repositories.memories, repositories.messages, LocalHashEmbedder(), settings
-    )
-    return Agent(router, runtime, repositories, memory)
+    return Agent(router, runtime, repositories)
 
 
 async def run(agent: Agent, context: ToolContext) -> tuple[Any, list[dict[str, Any]]]:

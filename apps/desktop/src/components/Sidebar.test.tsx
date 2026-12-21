@@ -8,30 +8,30 @@ vi.mock('@/lib/preferences', async (importOriginal) => {
   return { ...actual, savePreferences: () => Promise.resolve({}) };
 });
 
-const SECTIONS = [
-  'Home',
-  'AI Workspace',
+const SECTIONS = ['Home', 'AI Workspace', 'Voice', 'My Files', 'Notes', 'Settings'];
+/** Removed in 2.1, or moved inside Settings. */
+const NOT_IN_SIDEBAR = [
   'Notebook',
-  'My Files',
   'Memory',
-  'Notes',
   'Planner',
   'Email',
   'AI Model Hub',
   'Integrations',
   'Activity',
   'Privacy Center',
-  'Settings',
 ];
 
 describe('Sidebar', () => {
   it('lists every section and marks the current one', () => {
-    appStore.setState({ screen: 'planner', sidebarCollapsed: false });
+    appStore.setState({ screen: 'notes', sidebarCollapsed: false });
     render(<Sidebar />);
     for (const label of SECTIONS) {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
     }
-    expect(screen.getByRole('button', { name: 'Planner' })).toHaveAttribute('aria-current', 'page');
+    for (const label of NOT_IN_SIDEBAR) {
+      expect(screen.queryByRole('button', { name: label })).not.toBeInTheDocument();
+    }
+    expect(screen.getByRole('button', { name: 'Notes' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('navigates, and opens and closes like a toggle', () => {
@@ -58,12 +58,15 @@ describe('Sidebar', () => {
     expect(appStore.getState().talkRequest).toBe(1);
   });
 
-  it('keeps the parent highlighted on sub-screens', () => {
-    appStore.setState({ screen: 'terminal', sidebarCollapsed: false });
-    render(<Sidebar />);
-    expect(screen.getByRole('button', { name: 'Integrations' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+  it('keeps Settings highlighted on every page inside it', () => {
+    for (const page of ['models', 'integrations', 'activity', 'privacy', 'terminal'] as const) {
+      appStore.setState({ screen: page, sidebarCollapsed: false });
+      const { unmount } = render(<Sidebar />);
+      expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+      unmount();
+    }
   });
 });

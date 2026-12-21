@@ -8,7 +8,7 @@ export type MicState =
  * Push-to-talk recording.
  *
  * The microphone is opened when recording starts and every track is stopped the
- * moment it ends, so the OS indicator reflects reality: PRIVIA is not listening
+ * moment it ends, so the OS indicator reflects reality: Neo is not listening
  * unless the button is held. Audio is encoded to 16-bit PCM WAV in the browser
  * and posted once; nothing is streamed continuously.
  */

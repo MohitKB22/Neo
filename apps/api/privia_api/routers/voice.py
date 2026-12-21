@@ -53,7 +53,7 @@ from ..voice_agent import (
     parse_client_message,
 )
 
-#: The subprotocol PRIVIA's window asks for. Browsers cannot set headers on a
+#: The subprotocol Neo's window asks for. Browsers cannot set headers on a
 #: WebSocket, so the API token travels as a second offered subprotocol,
 #: ``privia-token.<token>``. The server only ever selects ``privia.v1``, so the
 #: token is never echoed back.

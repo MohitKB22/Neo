@@ -1,10 +1,10 @@
 """Turn detection over a live microphone stream, for the on-device voice mode.
 
 The browser sends 16 kHz, 16-bit mono PCM in small frames. :class:`TurnDetector`
-decides when the person started talking and when they finished, so PRIVIA can
+decides when the person started talking and when they finished, so Neo can
 transcribe one utterance at a time. It is energy-based on purpose: it needs no
 model, runs in microseconds per frame, and its behaviour is easy to reason
-about. The browser's echo cancellation keeps PRIVIA's own voice out of it.
+about. The browser's echo cancellation keeps Neo's own voice out of it.
 """
 
 from __future__ import annotations

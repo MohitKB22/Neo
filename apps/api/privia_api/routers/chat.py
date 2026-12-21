@@ -21,7 +21,7 @@ from ..deps import ContainerDep, RequestIdDep
 
 router = APIRouter(prefix="/api/v1", tags=["chat"])
 
-#: What PRIVIA says when the user declines a confirmation.
+#: What Neo says when the user declines a confirmation.
 REJECTED_REPLY = "Understood, I have not done it."
 
 

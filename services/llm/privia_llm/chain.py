@@ -39,7 +39,7 @@ from .base import ChatMessage, GenerationOptions, GenerationResult, LLMProvider
 T = TypeVar("T")
 Listener = Callable[[dict[str, Any]], None]
 
-#: Longest PRIVIA waits before its one retry after a rate limit.
+#: Longest Neo waits before its one retry after a rate limit.
 MAX_RETRY_WAIT_SECONDS = 8.0
 DEFAULT_RETRY_WAIT_SECONDS = 2.0
 

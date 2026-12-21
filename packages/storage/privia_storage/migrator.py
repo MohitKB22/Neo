@@ -156,7 +156,7 @@ def _split_statements(sql: str) -> list[str]:
 
 
 def reset(db: Database) -> None:
-    """Drop every PRIVIA object. Used by ``make db-reset`` and by tests."""
+    """Drop every Neo object. Used by ``make db-reset`` and by tests."""
     rows = db.fetch_all(
         "SELECT name, type FROM sqlite_master WHERE type IN ('table','view','trigger','index') "
         "AND name NOT LIKE 'sqlite_%'"

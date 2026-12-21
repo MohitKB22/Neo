@@ -33,12 +33,9 @@ SOURCE_ROOTS = [
     "packages/security",
     "packages/storage",
     "packages/observability",
-    "packages/memory",
     "packages/tool-runtime",
     "packages/agent-core",
-    "packages/notebook",
     "services/llm",
-    "services/embeddings",
     "services/speech",
     "services/integrations",
     "apps/api",
@@ -51,9 +48,7 @@ COLLECT_SUBMODULES = [
     "privia_tools",
     "privia_integrations",
     "privia_llm",
-    "privia_notebook",
     "privia_speech",
-    "privia_embeddings",
     "keyring",
     # uvicorn picks its WebSocket implementation at run time, and the voice
     # agent's Gemini Live client imports websockets.asyncio lazily.
@@ -68,7 +63,7 @@ EXCLUDE = ["faster_whisper", "ctranslate2", "torch", "chromadb", "tkinter", "pyt
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Build the PRIVIA backend executable")
+    parser = argparse.ArgumentParser(description="Build the Neo backend executable")
     parser.parse_args(argv)
     suffix = ".exe" if sys.platform == "win32" else ""
 

@@ -204,7 +204,7 @@ describe('Voice', () => {
     expect(screen.getByText('Two meetings.')).toBeInTheDocument();
     expect(player.play).toHaveBeenCalledTimes(1);
 
-    // Barge-in: the person talks over PRIVIA and the speaker goes quiet.
+    // Barge-in: the person talks over Neo and the speaker goes quiet.
     act(() => socket.emit({ type: 'speech_started' }));
     expect(player.flush).toHaveBeenCalled();
   });

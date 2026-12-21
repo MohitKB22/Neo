@@ -9,7 +9,7 @@ if ! curl -fsS --max-time 3 "${BASE}/api/tags" >/dev/null 2>&1; then
   cat <<MSG
 Ollama is not reachable at ${BASE}.
 
-PRIVIA still works: it falls back to a deterministic offline planner that can
+Neo still works: it falls back to a deterministic offline planner that can
 run every tool. You lose conversational phrasing, not capability.
 
 To install a local model:

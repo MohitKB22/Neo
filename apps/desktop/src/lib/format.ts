@@ -90,3 +90,22 @@ export const OUTCOME_STYLES: Record<string, string> = {
   denied: 'text-caution',
   pending: 'text-graphite-400',
 };
+
+/**
+ * A reply as it reads in a caption or aloud: no source list, links, citation
+ * numbers or Markdown. The full reply, sources included, stays in the
+ * conversation.
+ */
+export function spokenText(text: string): string {
+  let out = text;
+  const sources = out.indexOf('Sources:');
+  if (sources !== -1) out = out.slice(0, sources);
+  return out
+    .replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g, '$1')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/\s?\[\d{1,2}\]/g, '')
+    .replace(/[*_`#>]+/g, '')
+    .replace(/^\s*\d+\.\s+/gm, '')
+    .replace(/[ \t]+/g, ' ')
+    .trim();
+}

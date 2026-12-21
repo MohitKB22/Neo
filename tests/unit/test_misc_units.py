@@ -1,4 +1,4 @@
-"""Identifiers, errors, tool specs, embeddings, speech and the ICS calendar."""
+"""Identifiers, errors, tool specs, speech, secrets and audit."""
 
 from __future__ import annotations
 
@@ -10,16 +10,11 @@ from pathlib import Path
 
 import pytest
 
-from privia_embeddings.base import cosine_similarity, normalize
-from privia_embeddings.local import LocalHashEmbedder
-from privia_integrations.calendar.ics import IcsCalendarProvider
-from privia_integrations.email.base import parse_address, parse_addresses, validate_subject
 from privia_integrations.files.local import summarize_text
 from privia_security.audit import AuditLogger, InMemoryAuditSink
 from privia_security.secrets import SecretStore
-from privia_shared.domain import CalendarEvent
 from privia_shared.enums import ErrorCode, RiskLevel, Scope
-from privia_shared.errors import PathNotAllowedError, PriviaError, ValidationError
+from privia_shared.errors import PathNotAllowedError, PriviaError
 from privia_shared.ids import new_id, ulid, utcnow
 from privia_speech import EnergyVad, decode_wav, normalise_transcript
 from privia_speech.audio import AudioError
@@ -75,16 +70,9 @@ def test_base_error_defaults() -> None:
 def test_registry_contains_every_family() -> None:
     registry = build_registry()
     families = {spec.family for spec in registry.specs()}
-    assert {
-        "files",
-        "notes",
-        "calendar",
-        "email",
-        "browser",
-        "terminal",
-        "memory",
-        "system",
-    } <= families
+    assert {"files", "notes", "browser", "news", "terminal", "apps", "system"} <= families
+    # Removed in 2.1.
+    assert not families & {"calendar", "email", "memory"}
 
 
 def test_every_tool_declares_a_coherent_spec() -> None:
@@ -93,20 +81,19 @@ def test_every_tool_declares_a_coherent_spec() -> None:
         assert len(spec.description) >= 10
         assert spec.timeout_seconds > 0
         assert "properties" in spec.input_schema or spec.input_schema.get("type") == "object"
-        # Anything that can change the world outside PRIVIA must confirm.
+        # Anything that can change the world outside Neo must confirm.
         if spec.risk_level >= RiskLevel.HIGH:
             assert spec.requires_confirmation, f"{spec.name} is high risk but does not confirm"
 
 
 def test_destructive_tools_never_retry() -> None:
     for spec in build_registry().specs():
-        if spec.name in {"email.send", "files.delete", "calendar.cancel_event", "memory.forget"}:
+        if spec.name in {"files.delete", "terminal.run"}:
             assert spec.retry_policy.max_attempts == 1, spec.name
 
 
-def test_send_and_delete_require_the_right_scopes() -> None:
+def test_delete_and_run_require_the_right_scopes() -> None:
     registry = build_registry()
-    assert Scope.EMAIL_SEND in registry.get("email.send").spec().scopes
     assert Scope.FILES_DELETE in registry.get("files.delete").spec().scopes
     assert Scope.TERMINAL_EXEC in registry.get("terminal.run").spec().scopes
 
@@ -124,36 +111,6 @@ def test_unknown_tool_lookup() -> None:
 
     with pytest.raises(ToolNotFoundError):
         build_registry().get("nope.nope")
-
-
-# --- embeddings -------------------------------------------------------------
-
-
-async def test_local_embeddings_are_deterministic_and_normalised() -> None:
-    embedder = LocalHashEmbedder()
-    first = await embedder.embed_one("the quarterly revenue report")
-    second = await embedder.embed_one("the quarterly revenue report")
-    assert first == second
-    assert math.isclose(math.sqrt(sum(v * v for v in first)), 1.0, rel_tol=1e-6)
-
-
-async def test_related_text_scores_higher_than_unrelated() -> None:
-    embedder = LocalHashEmbedder()
-    query = await embedder.embed_one("quarterly revenue report")
-    related = await embedder.embed_one("the revenue report for this quarter")
-    unrelated = await embedder.embed_one("recipe for banana bread")
-    assert cosine_similarity(query, related) > cosine_similarity(query, unrelated)
-
-
-def test_cosine_similarity_edges() -> None:
-    assert cosine_similarity([], []) == 0.0
-    assert cosine_similarity([0, 0], [1, 1]) == 0.0
-    assert math.isclose(cosine_similarity([1, 0], [1, 0]), 1.0)
-    assert math.isclose(cosine_similarity([1, 0], [-1, 0]), -1.0)
-
-
-def test_normalize_handles_a_zero_vector() -> None:
-    assert normalize([0.0, 0.0]) == [0.0, 0.0]
 
 
 # --- speech -----------------------------------------------------------------
@@ -211,99 +168,6 @@ def test_vad_distinguishes_speech_from_silence() -> None:
 )
 def test_transcript_normalisation(raw: str, expected: str) -> None:
     assert normalise_transcript(raw) == expected
-
-
-# --- email helpers ----------------------------------------------------------
-
-
-def test_address_parsing() -> None:
-    parsed = parse_address("Rahul Kumar <rahul@example.com>")
-    assert parsed.address == "rahul@example.com"
-    assert parsed.name == "Rahul Kumar"
-    assert parse_address("a@b.co").name is None
-
-
-@pytest.mark.parametrize("bad", ["not-an-email", "@example.com", "a@", "a b@c.com", "a@b", ""])
-def test_invalid_addresses_are_refused(bad: str) -> None:
-    with pytest.raises(ValidationError):
-        parse_address(bad)
-
-
-def test_header_injection_via_address_is_refused() -> None:
-    with pytest.raises(ValidationError, match="newline"):
-        parse_address("a@b.com\nBcc: victim@evil.test")
-
-
-def test_header_injection_via_subject_is_refused() -> None:
-    with pytest.raises(ValidationError, match="newline"):
-        validate_subject("Hello\nBcc: victim@evil.test")
-
-
-def test_recipient_cap() -> None:
-    with pytest.raises(ValidationError, match="at most"):
-        parse_addresses([f"user{i}@example.com" for i in range(30)])
-
-
-# --- calendar ---------------------------------------------------------------
-
-
-async def test_ics_round_trip_preserves_fields(tmp_path: Path) -> None:
-    provider = IcsCalendarProvider(tmp_path)
-    event = CalendarEvent(
-        id="evt_1",
-        title="Sync; with, Rahul",
-        start=utcnow(),
-        end=utcnow(),
-        location="Room 2, Floor 3",
-        description="Line one\nLine two",
-        participants=("rahul@example.com",),
-    )
-    event = event.model_copy(update={"end": event.start.replace(microsecond=0)})
-    event = event.model_copy(
-        update={"end": event.start + __import__("datetime").timedelta(hours=1)}
-    )
-    await provider.create_event(event)
-
-    reread = await provider.list_events()
-    assert len(reread) == 1
-    stored = reread[0]
-    assert stored.title == "Sync; with, Rahul"
-    assert stored.location == "Room 2, Floor 3"
-    assert stored.description == "Line one\nLine two"
-    assert stored.participants == ("rahul@example.com",)
-
-
-async def test_ics_file_is_valid_icalendar(tmp_path: Path) -> None:
-    provider = IcsCalendarProvider(tmp_path)
-    now = utcnow()
-    await provider.create_event(
-        CalendarEvent(
-            id="evt_2",
-            title="Standup",
-            start=now,
-            end=now + __import__("datetime").timedelta(minutes=15),
-        )
-    )
-    # Read bytes: read_text() applies universal newlines and would hide the
-    # CRLF line endings RFC 5545 requires.
-    raw = next(tmp_path.glob("*.ics")).read_bytes()  # noqa: ASYNC240
-    assert raw.startswith(b"BEGIN:VCALENDAR")
-    assert b"VERSION:2.0" in raw
-    assert raw.rstrip().endswith(b"END:VCALENDAR")
-    assert b"\r\n" in raw
-
-
-async def test_cancelled_events_are_hidden_by_default(tmp_path: Path) -> None:
-    provider = IcsCalendarProvider(tmp_path)
-    now = utcnow()
-    await provider.create_event(
-        CalendarEvent(
-            id="evt_3", title="X", start=now, end=now + __import__("datetime").timedelta(hours=1)
-        )
-    )
-    await provider.cancel_event("evt_3")
-    assert await provider.list_events() == []
-    assert len(await provider.list_events(include_cancelled=True)) == 1
 
 
 # --- summarisation ----------------------------------------------------------
@@ -364,7 +228,7 @@ def test_audit_redacts_and_truncates() -> None:
     logger = AuditLogger([sink])
     logger.record(
         "tool.invoked",
-        tool_name="email.draft",
+        tool_name="notes.create",
         detail={"api_key": "sk-abcdefghijklmnopqrst", "body": "x" * 5000},
     )
     event = sink.events[0]

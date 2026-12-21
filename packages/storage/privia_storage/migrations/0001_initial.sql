@@ -1,4 +1,4 @@
--- PRIVIA initial schema.
+-- Neo initial schema.
 -- Every table is local to the user's machine. No secret material is stored in
 -- plaintext here: credentials live in the OS keychain or the encrypted secrets
 -- file managed by privia_security.secrets.

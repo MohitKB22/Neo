@@ -3,7 +3,7 @@
 # The redaction and secret-store tests need realistic-looking fake credentials.
 # Only these exact fixture strings are allowed; any other match, anywhere in the
 # repository, still fails the build. Never add a real credential here: rotate it.
-title = "PRIVIA"
+title = "Neo"
 
 [extend]
 useDefault = true

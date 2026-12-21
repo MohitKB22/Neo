@@ -13,7 +13,7 @@ from privia_shared.errors import ConfigurationError
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="privia-api", description="Run the PRIVIA backend")
+    parser = argparse.ArgumentParser(prog="privia-api", description="Run the Neo backend")
     parser.add_argument("--host", default=None)
     parser.add_argument("--port", type=int, default=None)
     parser.add_argument("--reload", action="store_true", help="Auto-reload on code changes")
@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         warnings = settings.validate_startup()
     except ConfigurationError as exc:
-        print("PRIVIA cannot start:\n", file=sys.stderr)
+        print("Neo cannot start:\n", file=sys.stderr)
         for problem in exc.details.get("problems", []):
             print(f"  - {problem}", file=sys.stderr)
         return 2
@@ -48,7 +48,7 @@ def main(argv: list[str] | None = None) -> int:
 
     host = args.host or settings.privia_host
     port = args.port or settings.privia_port
-    print(f"PRIVIA listening on http://{host}:{port}  (docs at /docs)", file=sys.stderr)
+    print(f"Neo listening on http://{host}:{port}  (docs at /docs)", file=sys.stderr)
     if args.reload:
         uvicorn.run(
             "privia_api.app:create_app",
@@ -76,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
 def check_tls() -> int:
     """Used by the release smoke test on the frozen backend.
 
-    Exit 0 only when PRIVIA's TLS context trusts some CA certificates, so a
+    Exit 0 only when Neo's TLS context trusts some CA certificates, so a
     packaged app can never again ship unable to verify Gemini Live or a mail
     server (2.0.0 on macOS). Prints a count, never certificate contents.
     """

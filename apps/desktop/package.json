@@ -1,13 +1,13 @@
 {
   "name": "privia-desktop",
   "private": true,
-  "version": "2.0.1",
-  "description": "PRIVIA desktop client - Your space. Your intelligence.",
+  "version": "2.1.0",
+  "description": "Neo desktop client - Your space. Your intelligence.",
   "author": {
-    "name": "PRIVIA Contributors",
+    "name": "Neo Contributors",
     "email": "privia@users.noreply.github.com"
   },
-  "homepage": "https://mohitkb22.github.io/Privia/",
+  "homepage": "https://mohitkb22.github.io/Neo/",
   "license": "Apache-2.0",
   "main": "dist-electron/main.js",
   "desktopName": "privia-desktop.desktop",

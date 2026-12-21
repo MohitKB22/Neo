@@ -1,6 +1,6 @@
 """Identifier helpers.
 
-PRIVIA uses prefixed, sortable identifiers so that a raw id in a log line is
+Neo uses prefixed, sortable identifiers so that a raw id in a log line is
 self-describing (``run_01J...``) without needing a lookup.
 """
 
@@ -33,7 +33,7 @@ def ulid() -> str:
 
     Plain ULIDs only sort correctly across milliseconds: two generated in the
     same millisecond carry independent random suffixes and can come out in
-    either order. PRIVIA sorts messages, runs and audit rows by id, and those
+    either order. Neo sorts messages, runs and audit rows by id, and those
     are routinely created in the same millisecond, so the random component is
     made monotonic within a millisecond (the behaviour the ULID spec calls
     "monotonic mode").
@@ -84,28 +84,16 @@ def tool_call_id() -> str:
     return new_id("tc")
 
 
-def memory_id() -> str:
-    return new_id("mem")
-
-
 def note_id() -> str:
     return new_id("note")
-
-
-def event_id() -> str:
-    return new_id("evt")
 
 
 def audit_id() -> str:
     return new_id("aud")
 
 
-def draft_id() -> str:
-    return new_id("draft")
-
-
 def utcnow() -> datetime:
-    """Timezone-aware UTC now. Never use ``datetime.utcnow()`` in PRIVIA."""
+    """Timezone-aware UTC now. Never use ``datetime.utcnow()`` in Neo."""
     return datetime.now(timezone.utc)
 
 

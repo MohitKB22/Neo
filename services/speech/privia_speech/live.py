@@ -1,6 +1,6 @@
 """Gemini Live: real-time spoken conversation over Google's WebSocket API.
 
-PRIVIA's backend holds this connection, never the desktop window, so the API
+Neo's backend holds this connection, never the desktop window, so the API
 key stays in the backend. The desktop streams microphone audio to the backend;
 the backend relays it here and relays the spoken reply back.
 
@@ -42,7 +42,7 @@ LIVE_URL = (
 )
 MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models"
 #: Free-tier Live models on the Gemini Developer API (Google's pricing page,
-#: Dec 2026). The first is the default; PRIVIA lists what a key can really use.
+#: Dec 2026). The first is the default; Neo lists what a key can really use.
 FREE_LIVE_MODELS = (
     "gemini-3.1-flash-live-preview",
     "gemini-2.5-flash-native-audio-preview-12-2025",
@@ -81,7 +81,7 @@ async def default_connector(url: str) -> LiveConnection:
     from websockets.asyncio.client import connect
 
     try:
-        # proxy=None: PRIVIA's own HTTP clients ignore environment proxies too, so
+        # proxy=None: Neo's own HTTP clients ignore environment proxies too, so
         # nothing silently interposes itself on a connection the user opted into.
         # The packaged macOS app has no usable system certificate store, so wss://
         # gets a context that carries its own (privia_shared.tls). websockets
@@ -302,7 +302,7 @@ class GeminiLiveClient:
         await self._send({"realtimeInput": {"text": text}})
 
     async def send_context(self, text: str) -> None:
-        """A turn from PRIVIA itself (a confirmation outcome) for the model to speak about."""
+        """A turn from Neo itself (a confirmation outcome) for the model to speak about."""
         await self._send(
             {
                 "clientContent": {

@@ -23,7 +23,7 @@ from privia_shared.errors import IntegrationUnavailableError, ToolError, UrlNotA
 from ..base import BrowserProvider
 from .extract import extract_text, strip_tags
 
-USER_AGENT = "PRIVIA/1.0 (local personal assistant; +https://github.com/MohitKB22/Privia)"
+USER_AGENT = "Neo/1.0 (local personal assistant; +https://github.com/MohitKB22/Neo)"
 #: Content types we will read as text.
 READABLE_TYPES = (
     "text/html",
@@ -109,7 +109,7 @@ class HttpBrowserProvider(BrowserProvider):
             content_type = response.headers.get("content-type", "").split(";")[0].strip().lower()
             if content_type and not any(content_type.startswith(t) for t in READABLE_TYPES):
                 raise ToolError(
-                    f"'{content_type}' is not readable as text. PRIVIA only reads web pages.",
+                    f"'{content_type}' is not readable as text. Neo only reads web pages.",
                     details={"url": final_url, "content_type": content_type},
                 )
             body = response.content[: self.max_bytes]
@@ -231,7 +231,7 @@ class HttpBrowserProvider(BrowserProvider):
             return self._parse_results(response.text, limit)
         except httpx.HTTPError as exc:
             raise IntegrationUnavailableError(
-                "Web search is unavailable right now. PRIVIA works offline; only web lookups "
+                "Web search is unavailable right now. Neo works offline; only web lookups "
                 "need a connection.",
                 details={"reason": type(exc).__name__},
             ) from exc

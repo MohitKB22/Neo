@@ -1,4 +1,4 @@
-"""The single exception hierarchy used across PRIVIA.
+"""The single exception hierarchy used across Neo.
 
 Every error that can reach a user is a :class:`PriviaError` carrying a stable
 :class:`~privia_shared.enums.ErrorCode`, a human-safe message, and structured
@@ -14,7 +14,7 @@ from .enums import ErrorCode
 
 
 class PriviaError(Exception):
-    """Base class for all PRIVIA errors."""
+    """Base class for all Neo errors."""
 
     code: ErrorCode = ErrorCode.INTERNAL_ERROR
     http_status: int = 500
@@ -99,7 +99,7 @@ class PayloadTooLargeError(PriviaError):
 class ConfigurationError(PriviaError):
     code = ErrorCode.CONFIGURATION_ERROR
     http_status = 500
-    default_message = "PRIVIA is misconfigured."
+    default_message = "Neo is misconfigured."
 
 
 # --- Tools -------------------------------------------------------------------

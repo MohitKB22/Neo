@@ -1,4 +1,4 @@
-"""Enumerations shared across every PRIVIA layer.
+"""Enumerations shared across every Neo layer.
 
 These values are part of the public API contract (they are serialised over the
 REST API and consumed by the desktop client), so they are stable strings rather
@@ -13,7 +13,7 @@ from enum import Enum
 class StrEnum(str, Enum):
     """A ``str``-backed enum that serialises to its value.
 
-    Python 3.11 ships ``enum.StrEnum``; PRIVIA supports 3.10 so we define a
+    Python 3.11 ships ``enum.StrEnum``; Neo supports 3.10 so we define a
     minimal equivalent instead of branching on the interpreter version.
     """
 
@@ -73,16 +73,8 @@ class Scope(StrEnum):
     FILES_DELETE = "files:delete"
     NOTES_READ = "notes:read"
     NOTES_WRITE = "notes:write"
-    CALENDAR_READ = "calendar:read"
-    CALENDAR_WRITE = "calendar:write"
-    CALENDAR_DELETE = "calendar:delete"
-    EMAIL_READ = "email:read"
-    EMAIL_DRAFT = "email:draft"
-    EMAIL_SEND = "email:send"
     BROWSER_READ = "browser:read"
     TERMINAL_EXEC = "terminal:exec"
-    MEMORY_READ = "memory:read"
-    MEMORY_WRITE = "memory:write"
     CLOUD_INFERENCE = "cloud:inference"
     DESKTOP_OPEN = "desktop:open"
 
@@ -141,18 +133,9 @@ class Intent(StrEnum):
     NOTE_CREATE = "note_create"
     NOTE_SEARCH = "note_search"
     NOTE_UPDATE = "note_update"
-    CALENDAR_VIEW = "calendar_view"
-    CALENDAR_CREATE = "calendar_create"
-    CALENDAR_CANCEL = "calendar_cancel"
-    EMAIL_SEARCH = "email_search"
-    EMAIL_DRAFT = "email_draft"
-    EMAIL_SEND = "email_send"
     WEB_SEARCH = "web_search"
     WEB_READ = "web_read"
     TERMINAL_RUN = "terminal_run"
-    MEMORY_RECALL = "memory_recall"
-    MEMORY_SAVE = "memory_save"
-    MEMORY_FORGET = "memory_forget"
     PRIVACY_CONTROL = "privacy_control"
     ACTIVITY_REVIEW = "activity_review"
     UNKNOWN = "unknown"
@@ -163,14 +146,6 @@ class MessageRole(StrEnum):
     ASSISTANT = "assistant"
     SYSTEM = "system"
     TOOL = "tool"
-
-
-class MemoryKind(StrEnum):
-    SHORT_TERM = "short_term"
-    PREFERENCE = "preference"
-    FACT = "fact"
-    NOTE_REF = "note_ref"
-    TASK_STATE = "task_state"
 
 
 class ProcessingLocation(StrEnum):
@@ -196,22 +171,13 @@ class AuditAction(StrEnum):
     FILE_ACCESSED = "file.accessed"
     FILE_MODIFIED = "file.modified"
     FILE_DELETED = "file.deleted"
-    EMAIL_DRAFTED = "email.drafted"
-    EMAIL_SENT = "email.sent"
-    CALENDAR_EVENT_CREATED = "calendar.event_created"
-    CALENDAR_EVENT_CANCELLED = "calendar.event_cancelled"
     COMMAND_EXECUTED = "command.executed"
     URL_FETCHED = "url.fetched"
     APP_OPENED = "desktop.app_opened"
     DOCUMENT_OPENED = "desktop.document_opened"
-    MEMORY_WRITTEN = "memory.written"
-    MEMORY_DELETED = "memory.deleted"
     SETTINGS_CHANGED = "settings.changed"
     CLOUD_REQUEST = "cloud.request"
     MODEL_SWITCHED = "model.switched"
-    NOTEBOOK_SOURCE_ADDED = "notebook.source_added"
-    NOTEBOOK_SOURCE_REMOVED = "notebook.source_removed"
-    NOTEBOOK_DELETED = "notebook.deleted"
     INJECTION_DETECTED = "security.injection_detected"
     POLICY_VIOLATION = "security.policy_violation"
     DATA_EXPORTED = "data.exported"

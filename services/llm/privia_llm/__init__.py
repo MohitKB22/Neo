@@ -1,4 +1,4 @@
-"""PRIVIA language-model layer.
+"""Neo language-model layer.
 
 Everything above this package talks to :class:`LLMProvider`. Which vendor (or
 whether there is a model at all) is a configuration detail.

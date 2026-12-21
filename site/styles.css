@@ -1,5 +1,5 @@
-/* PRIVIA website. Same tokens as the desktop app: near-black surfaces, fine
-   borders, red only for the primary action and small indicators. */
+/* Neo website. Same tokens as the desktop app: near-black surfaces, fine
+   borders, blue only for the primary action and small indicators. */
 
 :root {
   --bg: #08090b;
@@ -8,8 +8,9 @@
   --raised: #1c1d21;
   --line: #303034;
   --line-soft: #232327;
-  --red: #a83236;
-  --red-hover: #c4474c;
+  /* Neo's colour, the same blue as the app. */
+  --accent: #2e62ba;
+  --accent-hover: #4680d6;
   --text: #f4f4f5;
   --text-2: #a1a1aa;
   --text-3: #71717a;
@@ -30,16 +31,16 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-a { color: var(--text); text-decoration-color: rgba(168, 50, 54, 0.6); text-underline-offset: 3px; }
-a:hover { text-decoration-color: var(--red); }
-:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; border-radius: 6px; }
+a { color: var(--text); text-decoration-color: rgba(46, 98, 186, 0.6); text-underline-offset: 3px; }
+a:hover { text-decoration-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 
 code, pre { font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace; font-size: 0.85em; }
 code { background: var(--raised); padding: 0.1em 0.35em; border-radius: 4px; }
 pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 
-/* The same red light as the app's window corner, kept to the top-left. */
+/* The same blue light as the app's window corner, kept to the top-left. */
 body::before {
   content: "";
   position: absolute;
@@ -49,8 +50,8 @@ body::before {
   pointer-events: none;
   z-index: -1;
   background:
-    linear-gradient(135deg, rgba(212, 73, 79, 0.55) 0%, rgba(140, 42, 47, 0.25) 22%, transparent 42%),
-    linear-gradient(122deg, transparent 30%, rgba(224, 87, 92, 0.22) 38%, transparent 47%);
+    linear-gradient(135deg, rgba(47, 134, 255, 0.5) 0%, rgba(12, 48, 118, 0.25) 22%, transparent 42%),
+    linear-gradient(122deg, transparent 30%, rgba(110, 176, 255, 0.2) 38%, transparent 47%);
   filter: blur(6px);
   -webkit-mask-image: radial-gradient(ellipse at top left, #000 35%, transparent 75%);
   mask-image: radial-gradient(ellipse at top left, #000 35%, transparent 75%);
@@ -71,7 +72,7 @@ body { position: relative; isolation: isolate; }
 
 .hero { padding: 88px 24px 40px; text-align: center; }
 .eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 22px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--text-2); font-size: 13px; }
-.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--red); }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 h1 { margin: 0; font-size: clamp(40px, 6vw, 64px); line-height: 1.05; letter-spacing: -0.03em; font-weight: 650; }
 .lead { max-width: 640px; margin: 22px auto 0; font-size: 18px; color: var(--text-2); }
 .cta { display: flex; gap: 12px; justify-content: center; margin-top: 32px; flex-wrap: wrap; }
@@ -79,8 +80,8 @@ h1 { margin: 0; font-size: clamp(40px, 6vw, 64px); line-height: 1.05; letter-spa
 
 .button { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 20px; border-radius: 10px; border: 1px solid var(--line); color: var(--text); text-decoration: none; font-weight: 500; font-size: 14px; transition: background 150ms, border-color 150ms; }
 .button:hover { background: var(--raised); border-color: #52525b; }
-.button.primary { background: var(--red); border-color: var(--red); }
-.button.primary:hover { background: var(--red-hover); border-color: var(--red-hover); }
+.button.primary { background: var(--accent); border-color: var(--accent); }
+.button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 .button.small { height: 34px; padding: 0 14px; font-size: 13px; }
 
 .shot { margin: 56px auto 0; max-width: 1060px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.9); }
@@ -93,6 +94,7 @@ h3 { font-size: 15px; margin: 0 0 6px; font-weight: 600; }
 
 .grid { display: grid; gap: 16px; margin-top: 28px; }
 .grid.three { grid-template-columns: repeat(3, 1fr); }
+.grid.two { grid-template-columns: repeat(2, 1fr); }
 .card { background: var(--card); border: 1px solid var(--line-soft); border-radius: 12px; padding: 20px; }
 .card p { margin: 0 0 8px; color: var(--text-2); font-size: 14px; }
 .card.link { text-decoration: none; transition: border-color 150ms; }
@@ -122,7 +124,7 @@ details p { color: var(--text-2); margin: 10px 0 0; }
 .footer-inner #footer-version { margin-right: auto; }
 
 @media (max-width: 900px) {
-  .grid.three { grid-template-columns: 1fr; }
+  .grid.three, .grid.two { grid-template-columns: 1fr; }
   .split { grid-template-columns: 1fr; }
   .nav nav a:not(:last-child):not([href="#download"]) { display: none; }
 }

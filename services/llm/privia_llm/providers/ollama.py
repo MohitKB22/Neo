@@ -87,7 +87,7 @@ class OllamaProvider(LLMProvider):
         except httpx.ConnectError as exc:
             raise LLMUnavailableError(
                 f"Ollama is not reachable at {self.base_url}. Start it with `ollama serve`, "
-                "or PRIVIA will fall back to its offline planner.",
+                "or Neo will fall back to its offline planner.",
                 details={"base_url": self.base_url},
             ) from exc
         except httpx.HTTPStatusError as exc:
@@ -154,7 +154,7 @@ class OllamaProvider(LLMProvider):
                 location=self.location,
                 detail=(
                     f"Ollama is not running at {self.base_url}. "
-                    f"({type(exc).__name__}) PRIVIA still works with its offline planner."
+                    f"({type(exc).__name__}) Neo still works with its offline planner."
                 ),
             )
         latency = int((time.perf_counter() - started) * 1000)

@@ -1,4 +1,4 @@
-"""PRIVIA HTTP API."""
+"""Neo HTTP API."""
 
 from __future__ import annotations
 

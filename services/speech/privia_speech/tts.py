@@ -1,6 +1,6 @@
 """Text to speech.
 
-Optional and off by default. PRIVIA never speaks unless the user asks it to, and
+Optional and off by default. Neo never speaks unless the user asks it to, and
 never records unless push-to-talk is held.
 """
 

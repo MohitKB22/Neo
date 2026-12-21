@@ -1,4 +1,4 @@
-"""The audit log: what PRIVIA did, and when."""
+"""The audit log: what Neo did, and when."""
 
 from __future__ import annotations
 

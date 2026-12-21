@@ -1,6 +1,6 @@
-"""PRIVIA shared types.
+"""Neo shared types.
 
-Every cross-boundary payload in PRIVIA is defined here exactly once, so the
+Every cross-boundary payload in Neo is defined here exactly once, so the
 backend, the agent, the tools and the desktop client cannot drift apart.
 """
 
@@ -21,19 +21,13 @@ from .agent import (
 from .base import OpenModel, PriviaModel
 from .domain import (
     AuditEvent,
-    CalendarEvent,
     CommandInspection,
     CommandResult,
-    EmailAddress,
-    EmailAttachment,
-    EmailDraft,
-    EmailMessage,
     FileContent,
     FileEntry,
     FileMetadata,
     HealthReport,
     IntegrationInfo,
-    MemoryRecord,
     ModelInfo,
     Note,
     PageContent,
@@ -46,7 +40,6 @@ from .enums import (
     ErrorCode,
     IntegrationStatus,
     Intent,
-    MemoryKind,
     MessageRole,
     PermissionDecision,
     PermissionGrantState,
@@ -104,7 +97,7 @@ from .tools import (
     ToolSpec,
 )
 
-__version__ = "2.0.1"
+__version__ = "2.1.0"
 
 __all__ = [
     "__version__",
@@ -117,7 +110,6 @@ __all__ = [
     "ErrorCode",
     "Intent",
     "IntegrationStatus",
-    "MemoryKind",
     "MessageRole",
     "PermissionDecision",
     "PermissionGrantState",
@@ -189,16 +181,10 @@ __all__ = [
     "FileMetadata",
     "FileContent",
     "Note",
-    "CalendarEvent",
-    "EmailAddress",
-    "EmailAttachment",
-    "EmailMessage",
-    "EmailDraft",
     "SearchResult",
     "PageContent",
     "CommandInspection",
     "CommandResult",
-    "MemoryRecord",
     "AuditEvent",
     "IntegrationInfo",
     "ModelInfo",

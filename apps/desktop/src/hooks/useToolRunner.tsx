@@ -42,7 +42,7 @@ export function useToolRunner(onDone?: (result: ToolResult) => void) {
               missing_scopes: (details.missing_scopes as string[]) ?? [],
               resources: (details.resources as string[]) ?? [],
               out_of_scope_resources: (details.out_of_scope_resources as string[]) ?? [],
-              rationale: result.error ?? 'PRIVIA needs your permission for this.',
+              rationale: result.error ?? 'Neo needs your permission for this.',
             });
           } else if (!options.quiet) {
             pushToast({ kind: 'error', title: result.error ?? 'That did not work' });

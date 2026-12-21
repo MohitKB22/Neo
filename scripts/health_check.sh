@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check a running PRIVIA instance. Exits non-zero if it is unhealthy.
+# Check a running Neo instance. Exits non-zero if it is unhealthy.
 set -euo pipefail
 
 HOST="${PRIVIA_HOST:-127.0.0.1}"

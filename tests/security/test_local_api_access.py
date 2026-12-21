@@ -1,4 +1,4 @@
-"""The local API must only answer PRIVIA's own client.
+"""The local API must only answer Neo's own client.
 
 Loopback binding keeps other machines out but not other web pages in a browser
 on this machine. These tests reproduce the two browser attacks that matter
@@ -35,15 +35,15 @@ def test_foreign_host_header_is_refused(api_client, host: str) -> None:
     assert response.json()["error"]["code"] == "FORBIDDEN"
 
 
-def test_rebound_page_cannot_write_memory(api_client) -> None:
-    before = api_client.get("/api/v1/memory").json()["count"]
+def test_rebound_page_cannot_write_a_note(api_client) -> None:
+    before = api_client.get("/api/v1/notes").json()["count"]
     response = api_client.post(
-        "/api/v1/memory",
-        json={"content": "attacker planted this"},
+        "/api/v1/notes",
+        json={"title": "attacker planted this"},
         headers={"host": "evil.example:8756"},
     )
     assert response.status_code == 403
-    assert api_client.get("/api/v1/memory").json()["count"] == before
+    assert api_client.get("/api/v1/notes").json()["count"] == before
 
 
 @pytest.mark.parametrize("host", ["127.0.0.1:8756", "localhost:8756", "[::1]:8756", "LOCALHOST"])
@@ -82,7 +82,7 @@ def test_simple_request_without_content_type_is_refused(api_client) -> None:
     """A `fetch(..., {mode: 'no-cors', body: new Blob([...])})` sends no Content-Type."""
     request = api_client.build_request(
         "POST",
-        "/api/v1/memory",
+        "/api/v1/notes",
         content=json.dumps({"content": "planted via no-cors"}).encode(),
         headers={"origin": "https://evil.example"},
     )
@@ -98,7 +98,7 @@ def test_simple_request_without_content_type_is_refused(api_client) -> None:
     ],
 )
 def test_desktop_and_dev_origins_are_accepted(api_client, origin: str) -> None:
-    response = api_client.get("/api/v1/memory", headers={"origin": origin})
+    response = api_client.get("/api/v1/notes", headers={"origin": origin})
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == origin
 
@@ -129,13 +129,13 @@ def token_client(settings: Settings):
 
 
 def test_token_is_required_when_set(token_client) -> None:
-    assert token_client.get("/api/v1/memory").status_code == 401
+    assert token_client.get("/api/v1/notes").status_code == 401
     assert (
-        token_client.get("/api/v1/memory", headers={"authorization": "Bearer wrong"}).status_code
+        token_client.get("/api/v1/notes", headers={"authorization": "Bearer wrong"}).status_code
         == 401
     )
     assert (
-        token_client.get("/api/v1/memory", headers={"authorization": f"Bearer {TOKEN}"}).status_code
+        token_client.get("/api/v1/notes", headers={"authorization": f"Bearer {TOKEN}"}).status_code
         == 200
     )
 
@@ -149,7 +149,7 @@ def test_status_is_not_public_when_a_token_is_set(token_client) -> None:
 
 def test_token_does_not_bypass_the_host_check(token_client) -> None:
     response = token_client.get(
-        "/api/v1/memory",
+        "/api/v1/notes",
         headers={"authorization": f"Bearer {TOKEN}", "host": "evil.example"},
     )
     assert response.status_code == 403

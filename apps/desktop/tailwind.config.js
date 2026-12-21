@@ -1,13 +1,14 @@
 /** @type {import('tailwindcss').Config} */
 
-// PRIVIA design tokens.
+// Neo design tokens.
 //
-// The foundation is near-black, charcoal and graphite. Red is an accent, used
-// only for the active item, the primary action, selection and focus. Status
-// colours are never red-on-success: "ok" is a muted green.
+// The foundation is near-black, charcoal and graphite. The theme colour (blue,
+// defined as CSS variables in src/styles/index.css) is an accent, used for the
+// active item, the primary action, selection, focus and the agent's glow.
+// Status colours never follow the theme: "ok" is a muted green, danger is red.
 //
 // `graphite` is the neutral scale every screen uses. Its stops are mapped onto
-// the PRIVIA surfaces and text colours so the whole interface stays consistent:
+// the Neo surfaces and text colours so the whole interface stays consistent:
 //   950 main background   900 sidebar   850 card   800 elevated surface
 //   700 border            500 muted text 400 secondary text 100 primary text
 export default {
@@ -30,17 +31,27 @@ export default {
           100: '#F4F4F5',
         },
         brand: {
-          DEFAULT: '#A83236',
-          muted: '#702629',
-          hover: '#C4474C',
-          soft: 'rgba(168, 50, 54, 0.12)',
-          line: 'rgba(168, 50, 54, 0.45)',
+          DEFAULT: 'rgb(var(--c-brand) / <alpha-value>)',
+          muted: 'rgb(var(--c-brand-muted) / <alpha-value>)',
+          hover: 'rgb(var(--c-brand-hover) / <alpha-value>)',
+          soft: 'rgb(var(--c-brand) / 0.12)',
+          line: 'rgb(var(--c-brand) / 0.45)',
         },
         // Kept as an alias so focus rings and selection read "brand" everywhere.
         accent: {
-          DEFAULT: '#A83236',
-          soft: 'rgba(168, 50, 54, 0.12)',
-          line: 'rgba(168, 50, 54, 0.45)',
+          DEFAULT: 'rgb(var(--c-brand) / <alpha-value>)',
+          soft: 'rgb(var(--c-brand) / 0.12)',
+          line: 'rgb(var(--c-brand) / 0.45)',
+        },
+        // The bright accent of the agent: orb, glows, the ask bar, Home's cards.
+        glow: {
+          DEFAULT: 'rgb(var(--c-accent) / <alpha-value>)',
+          hi: 'rgb(var(--c-accent-hi) / <alpha-value>)',
+          pale: 'rgb(var(--c-accent-pale) / <alpha-value>)',
+          strong: 'rgb(var(--c-accent-strong) / <alpha-value>)',
+          deep: 'rgb(var(--c-accent-deep) / <alpha-value>)',
+          ink: 'rgb(var(--c-accent-ink) / <alpha-value>)',
+          ink2: 'rgb(var(--c-accent-ink2) / <alpha-value>)',
         },
         ok: { DEFAULT: '#70A88A', soft: 'rgba(112, 168, 138, 0.12)' },
         caution: { DEFAULT: '#D4A45F', soft: 'rgba(212, 164, 95, 0.12)' },

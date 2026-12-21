@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "privia"
-version = "2.0.1"
-description = "PRIVIA - Private Personal AI. A local-first, permission-aware desktop assistant."
+version = "2.1.0"
+description = "Neo - Private Personal AI. A local-first, permission-aware desktop assistant."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
-authors = [{ name = "PRIVIA Contributors" }]
+authors = [{ name = "Neo Contributors" }]
 keywords = ["local-first", "privacy", "assistant", "agent", "llm"]
 classifiers = [
   "Development Status :: 4 - Beta",
@@ -28,15 +28,13 @@ dependencies = [
   "pydantic-settings>=2.3,<3.0",
   "sqlalchemy>=2.0,<3.0",
   "httpx>=0.27,<1.0",
-  # Mozilla's CA bundle for TLS connections made outside httpx (Gemini Live,
-  # IMAP, SMTP); the packaged macOS app has no usable system store. httpx
-  # already depends on it. MPL-2.0 data, used unmodified.
+  # Mozilla's CA bundle for TLS connections made outside httpx (Gemini Live);
+  # the packaged macOS app has no usable system store. httpx already depends on
+  # it. MPL-2.0 data, used unmodified.
   "certifi>=2024.2.2",
   "python-multipart>=0.0.9,<1.0",
   "typing-extensions>=4.10",
   "cryptography>=42.0",
-  # PDF text extraction for Notebook sources. Pure Python, BSD licence.
-  "pypdf>=6.1,<8.0",
   # WebSocket client for the voice agent's Gemini Live connection (the server
   # side already comes with uvicorn[standard]).
   "websockets>=15.0,<18.0",
@@ -53,7 +51,6 @@ dependencies = [
 
 [project.optional-dependencies]
 speech = ["faster-whisper>=1.0,<2.0", "pyttsx3>=2.90,<3.0"]
-vector = ["chromadb>=0.5,<2.0"]
 keychain = ["keyring>=25.0,<26.0"]
 dev = [
   "pytest>=8.0,<9.0",
@@ -68,9 +65,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/MohitKB22/Privia"
-Documentation = "https://github.com/MohitKB22/Privia/tree/main/docs"
-Issues = "https://github.com/MohitKB22/Privia/issues"
+Homepage = "https://github.com/MohitKB22/Neo"
+Documentation = "https://github.com/MohitKB22/Neo/tree/main/docs"
+Issues = "https://github.com/MohitKB22/Neo/issues"
 
 [project.scripts]
 privia-api = "privia_api.__main__:main"
@@ -85,12 +82,9 @@ privia_shared = "packages/shared-types/privia_shared"
 privia_security = "packages/security/privia_security"
 privia_storage = "packages/storage/privia_storage"
 privia_observability = "packages/observability/privia_observability"
-privia_memory = "packages/memory/privia_memory"
 privia_tools = "packages/tool-runtime/privia_tools"
 privia_agent = "packages/agent-core/privia_agent"
-privia_notebook = "packages/notebook/privia_notebook"
 privia_llm = "services/llm/privia_llm"
-privia_embeddings = "services/embeddings/privia_embeddings"
 privia_speech = "services/speech/privia_speech"
 privia_integrations = "services/integrations/privia_integrations"
 privia_api = "apps/api/privia_api"
@@ -101,12 +95,9 @@ where = [
   "packages/security",
   "packages/storage",
   "packages/observability",
-  "packages/memory",
   "packages/tool-runtime",
   "packages/agent-core",
-  "packages/notebook",
   "services/llm",
-  "services/embeddings",
   "services/speech",
   "services/integrations",
   "apps/api",
@@ -131,12 +122,9 @@ pythonpath = [
   "packages/security",
   "packages/storage",
   "packages/observability",
-  "packages/memory",
   "packages/tool-runtime",
   "packages/agent-core",
-  "packages/notebook",
   "services/llm",
-  "services/embeddings",
   "services/speech",
   "services/integrations",
   "apps/api",
@@ -152,8 +140,8 @@ filterwarnings = ["error::DeprecationWarning:privia_.*"]
 [tool.coverage.run]
 branch = true
 source = ["privia_shared", "privia_security", "privia_storage", "privia_observability",
-          "privia_memory", "privia_tools", "privia_agent", "privia_notebook", "privia_llm",
-          "privia_embeddings", "privia_speech", "privia_integrations", "privia_api"]
+          "privia_tools", "privia_agent", "privia_llm", "privia_speech",
+          "privia_integrations", "privia_api"]
 omit = ["*/__main__.py"]
 
 [tool.coverage.report]
@@ -197,14 +185,13 @@ ignore = [
 
 [tool.ruff.lint.isort]
 known-first-party = ["privia_shared", "privia_security", "privia_storage",
-                     "privia_observability", "privia_memory", "privia_tools",
-                     "privia_agent", "privia_notebook", "privia_llm", "privia_embeddings",
+                     "privia_observability", "privia_tools", "privia_agent", "privia_llm",
                      "privia_speech", "privia_integrations", "privia_api"]
 
 [tool.mypy]
 python_version = "3.10"
 plugins = ["pydantic.mypy"]
-mypy_path = "packages/shared-types:packages/security:packages/storage:packages/observability:packages/memory:packages/tool-runtime:packages/agent-core:packages/notebook:services/llm:services/embeddings:services/speech:services/integrations:apps/api"
+mypy_path = "packages/shared-types:packages/security:packages/storage:packages/observability:packages/tool-runtime:packages/agent-core:services/llm:services/speech:services/integrations:apps/api"
 warn_unused_configs = true
 warn_redundant_casts = true
 warn_unused_ignores = false
@@ -216,13 +203,13 @@ ignore_missing_imports = true
 exclude = "(apps/desktop|build|dist|\\.venv)"
 
 [[tool.mypy.overrides]]
-module = ["faster_whisper.*", "pyttsx3.*", "chromadb.*", "keyring.*", "defusedxml.*", "psutil.*"]
+module = ["faster_whisper.*", "pyttsx3.*", "keyring.*", "defusedxml.*", "psutil.*"]
 ignore_missing_imports = true
 
 [tool.bandit]
 exclude_dirs = ["tests", "apps/desktop", ".venv", "build", "dist"]
 # B101  assert_used: asserts are used for invariants, not for validation.
-# B110  try_except_pass and B112 try_except_continue: PRIVIA deliberately
+# B110  try_except_pass and B112 try_except_continue: Neo deliberately
 #       swallows exceptions in exactly three places - the logger, the audit
 #       sink loop, and the secret-backend loop. In all three, failing the
 #       user's request because observability or one of several backends broke

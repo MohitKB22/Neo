@@ -1,6 +1,6 @@
 """Audio decoding and voice activity detection, standard library only.
 
-PRIVIA accepts WAV directly. Other container formats are rejected with a clear
+Neo accepts WAV directly. Other container formats are rejected with a clear
 message rather than silently mis-decoded, because a wrong sample rate produces
 plausible-sounding nonsense from a speech model, which is worse than an error.
 """
@@ -62,7 +62,7 @@ class AudioClip:
 
 
 class AudioError(ValueError):
-    """Raised for audio PRIVIA cannot safely decode."""
+    """Raised for audio Neo cannot safely decode."""
 
 
 def decode_wav(data: bytes, *, target_rate: int = TARGET_SAMPLE_RATE) -> AudioClip:
@@ -115,7 +115,7 @@ class EnergyVad:
     """Frame-energy voice activity detection.
 
     Deliberately simple: its job is to answer "did the microphone actually pick
-    anything up?" so PRIVIA can say "I did not hear anything" instead of sending
+    anything up?" so Neo can say "I did not hear anything" instead of sending
     silence to a speech model and inventing a transcript.
     """
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build PRIVIA's installers for this computer's platform.
+# Build Neo's installers for this computer's platform.
 #
 # Steps: freeze the backend, smoke-test it, draw the icons, build the Electron
 # app with electron-builder, and copy the installers into ./release with stable
@@ -14,7 +14,7 @@ case "$(uname -s)-$(uname -m)" in
   Darwin-arm64)  label="macos-arm64"; targets="--mac dmg --arm64" ;;
   Darwin-*)      label="macos-x64";   targets="--mac dmg --x64" ;;
   MINGW*|MSYS*|CYGWIN*) label="windows-x64"; targets="--win nsis msi --x64" ;;
-  *)             label="linux-x64";   targets="--linux deb rpm AppImage --x64" ;;
+  *) echo "Neo's installers are built for macOS and Windows only."; exit 1 ;;
 esac
 suffix=""; [[ "$label" == windows* ]] && suffix=".exe"
 

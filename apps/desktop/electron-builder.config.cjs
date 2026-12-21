@@ -1,12 +1,12 @@
 /**
- * Installers for macOS, Windows and Linux. See docs/RELEASING.md.
+ * Installers for macOS and Windows. See docs/RELEASING.md.
  *
  *   npm run build && npm run build:electron
  *   npx electron-builder --config electron-builder.config.cjs --mac dmg --arm64
- *   (or --win nsis msi --x64, or --linux deb rpm AppImage --x64)
+ *   (or --win nsis msi --x64)
  *
  * packaging/collect_artifacts.py then copies the results to release/ under the
- * stable names the website links to (PRIVIA-<version>-<platform>-<arch>.<ext>).
+ * stable names the website links to (Neo-<version>-<platform>-<arch>.<ext>).
  *
  * macOS: signed ad hoc unless APPLE_SIGNING_IDENTITY (with CSC_LINK and
  * CSC_KEY_PASSWORD) is set, in which case the app is signed with that identity
@@ -19,8 +19,8 @@ const identity = (process.env.APPLE_SIGNING_IDENTITY || '')
 
 module.exports = {
   appId: 'app.privia.desktop',
-  productName: 'PRIVIA',
-  copyright: 'Copyright PRIVIA Contributors. Apache-2.0.',
+  productName: 'Neo',
+  copyright: 'Copyright Neo Contributors. Apache-2.0.',
   directories: { output: 'release-build', buildResources: 'assets' },
   files: ['dist/**/*', 'dist-electron/**/*', 'package.json', '!**/*.map'],
   extraResources: [
@@ -49,7 +49,7 @@ module.exports = {
     entitlementsInherit: 'packaging/entitlements.mac.plist',
     extendInfo: {
       NSMicrophoneUsageDescription:
-        'PRIVIA listens only while you talk to it (the mic button, Quick Talk or the shortcut), so you can speak to your assistant.',
+        'Neo listens only while you talk to it (the mic button, Quick Talk or the shortcut), so you can speak to your assistant.',
     },
   },
   dmg: { writeUpdateInfo: false },
@@ -62,16 +62,4 @@ module.exports = {
     differentialPackage: false,
   },
   msi: { oneClick: false, perMachine: false },
-
-  linux: {
-    icon: 'assets/icon.png',
-    category: 'Utility',
-    synopsis: 'Your space. Your intelligence.',
-    description:
-      'PRIVIA is a private, local-first AI assistant. It runs on your computer with a local model through Ollama, asks before it acts, and keeps a full record of what it did.',
-    maintainer: 'PRIVIA Contributors',
-    target: ['deb', 'rpm', 'AppImage'],
-    // Lets desktops match the running window to its launcher entry.
-    syncDesktopName: true,
-  },
 };

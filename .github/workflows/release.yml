@@ -1,6 +1,6 @@
 name: Release
 
-# Builds the desktop installers for macOS, Windows and Linux when a version tag
+# Builds the desktop installers for macOS and Windows when a version tag
 # is pushed, and attaches them to a *draft* GitHub Release with SHA-256 sums.
 # The draft is the approval step: download, test, then press "Publish release".
 #
@@ -63,10 +63,6 @@ jobs:
           - os: windows-latest
             label: windows-x64
             builder: --win nsis msi --x64
-          # 22.04 rather than 24.04: an older glibc runs on more distributions.
-          - os: ubuntu-22.04
-            label: linux-x64
-            builder: --linux deb rpm AppImage --x64
     steps:
       - uses: actions/checkout@v7
         with:
@@ -88,13 +84,6 @@ jobs:
         run: |
           suffix=""; [[ "$RUNNER_OS" == "Windows" ]] && suffix=".exe"
           python packaging/backend/smoke_test.py "apps/desktop/resources/backend/privia-backend${suffix}"
-
-      - name: Linux build dependencies
-        if: startsWith(matrix.os, 'ubuntu')
-        # rpmbuild for the .rpm; electron-builder fetches its other tools itself.
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y rpm
 
       - uses: actions/setup-node@v7
         with:
@@ -150,7 +139,7 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          app="$(ls -d apps/desktop/release-build/mac*/PRIVIA.app | head -n 1)"
+          app="$(ls -d apps/desktop/release-build/mac*/Neo.app | head -n 1)"
           codesign --verify --deep --strict --verbose=2 "$app"
           backend="$app/Contents/Resources/backend/privia-backend"
           codesign --display --verbose=2 --entitlements - "$backend"
@@ -194,7 +183,7 @@ jobs:
       - name: Checksums
         working-directory: release
         run: |
-          sha256sum PRIVIA-* > SHA256SUMS.txt
+          sha256sum Neo-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Create the draft release, or attach to an existing one
@@ -214,5 +203,5 @@ jobs:
           prerelease=""; [[ "$TAG" == *-* ]] && prerelease="--prerelease"
           gh release create "$TAG" release/* \
             --draft $prerelease \
-            --title "PRIVIA ${TAG#v}" \
+            --title "Neo ${TAG#v}" \
             --notes-file "$notes"

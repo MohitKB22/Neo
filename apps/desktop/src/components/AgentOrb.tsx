@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { themePalette, type OrbPalette } from '@/lib/theme';
 
 export type OrbState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'muted' | 'offline';
 
@@ -43,15 +44,15 @@ function particles(count: number): Particle[] {
 }
 
 /** A small soft dot, drawn once and stamped for every particle (cheaper than blur). */
-function glowSprite(): HTMLCanvasElement {
+function glowSprite(c: OrbPalette): HTMLCanvasElement {
   const sprite = document.createElement('canvas');
   sprite.width = sprite.height = 32;
   const g = sprite.getContext('2d');
   if (g) {
     const gradient = g.createRadialGradient(16, 16, 0, 16, 16, 16);
-    gradient.addColorStop(0, 'rgba(255,214,216,1)');
-    gradient.addColorStop(0.25, 'rgba(255,140,145,0.65)');
-    gradient.addColorStop(1, 'rgba(229,72,77,0)');
+    gradient.addColorStop(0, `rgba(${c.pale},1)`);
+    gradient.addColorStop(0.25, `rgba(${c.hi},0.65)`);
+    gradient.addColorStop(1, `rgba(${c.accent},0)`);
     g.fillStyle = gradient;
     g.fillRect(0, 0, 32, 32);
   }
@@ -59,7 +60,7 @@ function glowSprite(): HTMLCanvasElement {
 }
 
 /**
- * PRIVIA's face: a red core inside HUD rings and orbits.
+ * Neo's face: a glowing core in the theme colour, inside HUD rings and orbits.
  *
  * It breathes when idle, pulses with the voice while listening or speaking,
  * and spins up while thinking. With reduced motion it is drawn once and holds
@@ -90,7 +91,8 @@ export function AgentOrb({
     if (!canvas || !g) return;
 
     const dots = particles(150);
-    const sprite = glowSprite();
+    const c = themePalette();
+    const sprite = glowSprite(c);
     let width = 0;
     let height = 0;
     let frame: number | null = null;
@@ -123,7 +125,7 @@ export function AgentOrb({
       g.rotate(rotation);
       g.beginPath();
       g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-      g.strokeStyle = `rgba(255,120,125,${alpha})`;
+      g.strokeStyle = `rgba(${c.hi},${alpha})`;
       g.lineWidth = lineWidth;
       if (dash) g.setLineDash(dash);
       g.stroke();
@@ -166,15 +168,15 @@ export function AgentOrb({
 
       // Glow behind everything.
       const glow = g.createRadialGradient(cx, cy, R * 0.5, cx, cy, R * 3.4);
-      glow.addColorStop(0, `rgba(229,72,77,${(0.42 + energy * 0.25) * dim})`);
-      glow.addColorStop(1, 'rgba(229,72,77,0)');
+      glow.addColorStop(0, `rgba(${c.accent},${(0.42 + energy * 0.25) * dim})`);
+      glow.addColorStop(1, `rgba(${c.accent},0)`);
       g.fillStyle = glow;
       g.fillRect(0, 0, width, height);
 
       const spin = SPIN[current] * (reduceMotion ? 0 : 1);
       g.save();
       g.globalAlpha = dim;
-      g.shadowColor = '#e5484d';
+      g.shadowColor = `rgb(${c.accent})`;
       g.shadowBlur = 12;
 
       // HUD rings and ticks.
@@ -190,7 +192,7 @@ export function AgentOrb({
       g.save();
       g.translate(cx, cy);
       g.rotate(-t * spin * 0.15);
-      g.strokeStyle = 'rgba(255,140,145,0.28)';
+      g.strokeStyle = `rgba(${c.hi},0.28)`;
       g.lineWidth = 1.2;
       g.shadowBlur = 0;
       g.beginPath();
@@ -203,11 +205,11 @@ export function AgentOrb({
       g.restore();
 
       g.shadowBlur = 16;
-      arc(cx, cy, R * 2.05, t * spin * 1.4, 1.2, 'rgba(255,150,155,0.9)', 3);
-      arc(cx, cy, R * 2.05, t * spin * 1.4 + 3.2, 0.8, 'rgba(255,150,155,0.7)', 3);
+      arc(cx, cy, R * 2.05, t * spin * 1.4, 1.2, `rgba(${c.hi},0.9)`, 3);
+      arc(cx, cy, R * 2.05, t * spin * 1.4 + 3.2, 0.8, `rgba(${c.hi},0.7)`, 3);
       if (current === 'thinking') {
-        arc(cx, cy, R * 1.72, t * 3.4, 2, '#ff8a8f', 3);
-        arc(cx, cy, R * 2.4, -t * 2.4, 1.3, 'rgba(255,200,120,0.8)', 2.4);
+        arc(cx, cy, R * 1.72, t * 3.4, 2, `rgb(${c.pale})`, 3);
+        arc(cx, cy, R * 2.4, -t * 2.4, 1.3, `rgba(${c.pale},0.8)`, 2.4);
       }
       if (voice && !reduceMotion) {
         for (let k = 0; k < 3; k++) {
@@ -242,22 +244,22 @@ export function AgentOrb({
       // The core.
       const core = g.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.05, cx, cy, R);
       if (current === 'offline') {
-        core.addColorStop(0, '#d8cfd0');
-        core.addColorStop(0.4, '#6b5a5c');
-        core.addColorStop(1, '#120b0d');
+        core.addColorStop(0, '#cfd3da');
+        core.addColorStop(0.4, '#596170');
+        core.addColorStop(1, '#0b0d12');
       } else {
-        core.addColorStop(0, '#fff4f4');
-        core.addColorStop(0.14, '#ffb3b6');
-        core.addColorStop(0.38, '#ef5a60');
-        core.addColorStop(0.66, '#a8323a');
-        core.addColorStop(0.9, '#4a0f16');
-        core.addColorStop(1, '#12050a');
+        core.addColorStop(0, '#f4f8ff');
+        core.addColorStop(0.14, `rgb(${c.pale})`);
+        core.addColorStop(0.38, `rgb(${c.accent})`);
+        core.addColorStop(0.66, `rgb(${c.strong})`);
+        core.addColorStop(0.9, `rgb(${c.deep})`);
+        core.addColorStop(1, `rgb(${c.ink})`);
       }
       g.save();
       g.beginPath();
       g.arc(cx, cy, R, 0, Math.PI * 2);
       g.fillStyle = core;
-      g.shadowColor = 'rgba(229,72,77,1)';
+      g.shadowColor = `rgba(${c.accent},1)`;
       g.shadowBlur = (50 + energy * 50) * dim;
       g.fill();
       g.restore();

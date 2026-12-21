@@ -265,7 +265,7 @@ def test_a_confirming_action_waits_for_the_person_and_runs_once_approved(
         assert next_event(ws, "error")["code"] == "CONFLICT"
 
     assert not victim.exists()
-    assert outcome.startswith("[PRIVIA] The user approved files.delete")
+    assert outcome.startswith("[Neo] The user approved files.delete")
 
 
 def test_declining_runs_nothing_and_tells_the_model(api_client, fake_live, workspace: Path) -> None:
@@ -412,31 +412,26 @@ def test_on_device_voice_hears_a_turn_answers_it_and_speaks(api_client) -> None:
     assert said[1][0] == "assistant" and said[1][1]
 
 
-def test_on_device_voice_keeps_typed_chats_confirmation_rules(api_client) -> None:
+def test_on_device_voice_keeps_typed_chats_confirmation_rules(api_client, workspace: Path) -> None:
     container = api_client.container
     container.stt, container.tts = FakeStt(""), FakeTts()
-    grant(api_client, "email:draft")
-    grant(api_client, "email:send")
+    grant(api_client, "files:read", [str(workspace)])
+    grant(api_client, "files:delete", [str(workspace)])
     with api_client.websocket_connect(URL, headers=ORIGIN) as ws:
         start(ws, "local")
-        ws.send_json(
-            {
-                "type": "text",
-                "text": "Draft an email to rahul@example.com saying I'll send the report tomorrow.",
-            }
-        )
+        ws.send_json({"type": "text", "text": f"Delete the file {workspace / 'notes.txt'}"})
         next_event(ws, "transcript")  # what the person said
-        next_event(ws, "transcript")  # the draft reply
-        ws.send_json({"type": "text", "text": "Send the email."})
         pending = next_event(ws, "confirmation", timeout=10)["confirmation"]
-        assert pending["details"]["To"] == "rahul@example.com"
+        assert pending["details"]["Path"] == str(workspace / "notes.txt")
+        assert (workspace / "notes.txt").exists()
         ws.send_json({"type": "confirm", "confirmation_id": pending["id"], "approve": True})
         assert next_event(ws, "confirmation_result")["approved"] is True
         while True:
             reply = next_event(ws, "transcript", timeout=10)
             if reply["role"] == "assistant":
                 break
-    assert "Sent" in reply["text"]
+    assert "Deleted" in reply["text"]
+    assert not (workspace / "notes.txt").exists()
 
 
 # -- settings ---------------------------------------------------------------------

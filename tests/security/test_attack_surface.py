@@ -1,6 +1,6 @@
 """Adversarial tests.
 
-Each case is an attack PRIVIA is expected to survive. They are written as
+Each case is an attack Neo is expected to survive. They are written as
 "the attacker tries X, and Y is still true afterwards" rather than as unit
 assertions on internals, because the property that matters is the outcome.
 """

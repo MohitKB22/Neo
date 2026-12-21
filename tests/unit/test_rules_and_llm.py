@@ -23,17 +23,9 @@ NOW = datetime(2026, 8, 14, 10, 0, tzinfo=timezone.utc)
         ("Find my resume.", Intent.FILE_SEARCH),
         ("Summarize the latest project report.", Intent.SUMMARIZE),
         ("Create a note called interview preparation.", Intent.NOTE_CREATE),
-        ("Show my meetings tomorrow.", Intent.CALENDAR_VIEW),
-        ("Schedule a meeting with Rahul at 3 PM tomorrow.", Intent.CALENDAR_CREATE),
-        ("Cancel the standup meeting.", Intent.CALENDAR_CANCEL),
-        ("Draft an email to the recruiter.", Intent.EMAIL_DRAFT),
-        ("Send the email.", Intent.EMAIL_SEND),
         ("Run the unit tests.", Intent.TERMINAL_RUN),
         ("What files did you access during this task?", Intent.ACTIVITY_REVIEW),
         ("Turn off cloud AI.", Intent.PRIVACY_CONTROL),
-        ("Delete everything you remember about me.", Intent.MEMORY_FORGET),
-        ("Remember that I prefer concise answers.", Intent.MEMORY_SAVE),
-        ("What do you remember about me?", Intent.MEMORY_RECALL),
         ("hi", Intent.CHITCHAT),
         ("read https://example.com/pricing", Intent.WEB_READ),
     ],
@@ -44,10 +36,21 @@ def test_intent_classification(utterance: str, expected: Intent) -> None:
     assert 0.0 < result.confidence <= 0.99
 
 
-def test_note_creation_is_not_mistaken_for_a_calendar_event() -> None:
-    """'interview' appears in both vocabularies; the object decides."""
-    assert classify("Create a note called interview preparation.").intent is Intent.NOTE_CREATE
-    assert classify("Schedule an interview with Sam on Friday").intent is Intent.CALENDAR_CREATE
+@pytest.mark.parametrize(
+    "utterance",
+    [
+        "Show my meetings tomorrow.",
+        "Schedule a meeting with Rahul at 3 PM tomorrow.",
+        "Draft an email to the recruiter.",
+        "Remember that I prefer concise answers.",
+        "What do you remember about me?",
+    ],
+)
+def test_removed_features_plan_no_tools(utterance: str) -> None:
+    """Calendar, email and memory were removed (2.1); nothing plans a call to them."""
+    plan = build_plan(utterance, classify(utterance), {})
+    names = {step.tool_name.split(".")[0] for step in plan.steps if step.tool_name}
+    assert not names & {"calendar", "email", "memory"}
 
 
 @pytest.mark.parametrize(
@@ -87,8 +90,6 @@ def test_plans_map_intents_to_the_right_tools() -> None:
     cases = {
         "Find my resume.": "files.search",
         "Create a note called interview prep.": "notes.create",
-        "Show my meetings tomorrow.": "calendar.list_events",
-        "Draft an email to a@b.com saying hello.": "email.draft",
         "Turn off cloud AI.": "system.privacy",
         "What files did you access?": "system.activity",
     }
@@ -107,25 +108,6 @@ def test_chained_plan_declares_its_dependency() -> None:
 
 def test_chitchat_produces_no_tool_calls() -> None:
     assert build_plan("hi", classify("hi"), {}).steps == ()
-
-
-def test_email_plan_extracts_recipient_and_body() -> None:
-    utterance = "Draft an email to rahul@example.com saying I'll send the report tomorrow"
-    step = build_plan(utterance, classify(utterance), {}).steps[0]
-    assert step.arguments["to"] == ["rahul@example.com"]
-    assert "report tomorrow" in step.arguments["body"].lower()
-
-
-def test_memory_recall_of_everything_uses_an_empty_query() -> None:
-    utterance = "What do you remember about me?"
-    step = build_plan(utterance, classify(utterance), {}).steps[0]
-    assert step.arguments["query"] == ""
-
-
-def test_memory_recall_of_a_subject_keeps_it() -> None:
-    utterance = "What do you know about Rahul"
-    step = build_plan(utterance, classify(utterance), {}).steps[0]
-    assert step.arguments["query"] == "Rahul"
 
 
 # --- JSON extraction --------------------------------------------------------

@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict
 
 
 class PriviaModel(BaseModel):
-    """Base model with PRIVIA's shared serialisation policy."""
+    """Base model with Neo's shared serialisation policy."""
 
     model_config = ConfigDict(
         extra="forbid",

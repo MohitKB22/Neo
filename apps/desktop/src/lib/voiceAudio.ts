@@ -7,7 +7,7 @@
  *
  * Playback: 16-bit PCM chunks from the backend are queued back to back. `flush`
  * drops everything queued at once, which is what barge-in needs: the moment the
- * person talks over PRIVIA, PRIVIA goes quiet.
+ * person talks over Neo, Neo goes quiet.
  */
 
 export interface MicCapture {
@@ -45,7 +45,7 @@ export async function startMicCapture(
     const denied = (caught as DOMException)?.name === 'NotAllowedError';
     throw new MicUnavailableError(
       denied
-        ? 'Microphone access was denied. Allow it for PRIVIA in your system settings.'
+        ? 'Microphone access was denied. Allow it for Neo in your system settings.'
         : 'No microphone is available.',
       denied,
     );

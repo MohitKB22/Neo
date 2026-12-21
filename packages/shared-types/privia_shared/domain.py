@@ -12,7 +12,7 @@ from typing import Any, Literal
 from pydantic import Field
 
 from .base import PriviaModel
-from .enums import IntegrationStatus, MemoryKind
+from .enums import IntegrationStatus
 
 # --- Files -------------------------------------------------------------------
 
@@ -62,74 +62,6 @@ class Note(PriviaModel):
     pinned: bool = False
 
 
-# --- Calendar ----------------------------------------------------------------
-
-
-class CalendarEvent(PriviaModel):
-    id: str
-    title: str
-    start: datetime
-    end: datetime
-    timezone: str = "UTC"
-    all_day: bool = False
-    location: str | None = None
-    description: str | None = None
-    participants: tuple[str, ...] = ()
-    calendar: str = "default"
-    cancelled: bool = False
-
-
-# --- Email -------------------------------------------------------------------
-
-
-class EmailAddress(PriviaModel):
-    address: str
-    name: str | None = None
-
-    def __str__(self) -> str:
-        return f"{self.name} <{self.address}>" if self.name else self.address
-
-
-class EmailAttachment(PriviaModel):
-    filename: str
-    size_bytes: int
-    mime_type: str
-    #: Absolute path inside an allowed directory. Content is never inlined.
-    path: str | None = None
-
-
-class EmailMessage(PriviaModel):
-    id: str
-    thread_id: str | None = None
-    folder: str = "INBOX"
-    subject: str = ""
-    sender: EmailAddress | None = None
-    to: tuple[EmailAddress, ...] = ()
-    cc: tuple[EmailAddress, ...] = ()
-    bcc: tuple[EmailAddress, ...] = ()
-    date: datetime | None = None
-    snippet: str = ""
-    body: str | None = None
-    unread: bool = False
-    has_attachments: bool = False
-    attachments: tuple[EmailAttachment, ...] = ()
-
-
-class EmailDraft(PriviaModel):
-    id: str
-    to: tuple[EmailAddress, ...] = ()
-    cc: tuple[EmailAddress, ...] = ()
-    bcc: tuple[EmailAddress, ...] = ()
-    subject: str = ""
-    body: str = ""
-    in_reply_to: str | None = None
-    attachments: tuple[EmailAttachment, ...] = ()
-    created_at: datetime
-    updated_at: datetime
-    sent_at: datetime | None = None
-    status: Literal["draft", "sent", "failed"] = "draft"
-
-
 # --- Browser -----------------------------------------------------------------
 
 
@@ -177,25 +109,6 @@ class CommandResult(PriviaModel):
     truncated: bool = False
 
 
-# --- Memory ------------------------------------------------------------------
-
-
-class MemoryRecord(PriviaModel):
-    id: str
-    kind: MemoryKind
-    content: str
-    tags: tuple[str, ...] = ()
-    #: Where this memory came from: "user:explicit", "run:<id>", "note:<id>".
-    provenance: str = "user:explicit"
-    session_id: str | None = None
-    created_at: datetime
-    updated_at: datetime
-    last_used_at: datetime | None = None
-    use_count: int = 0
-    score: float | None = None
-    pinned: bool = False
-
-
 # --- Audit / privacy ---------------------------------------------------------
 
 
@@ -232,7 +145,7 @@ class ModelInfo(PriviaModel):
     detail: str = ""
     latency_ms: int | None = None
     #: Quota or rate-limit figures the provider itself reported, when it does.
-    #: Never estimated by PRIVIA.
+    #: Never estimated by Neo.
     quota: dict[str, Any] | None = None
 
 
@@ -242,11 +155,9 @@ class PrivacyState(PriviaModel):
     cloud_provider: str | None = None
     cloud_consent_given: bool = False
     current_llm: ModelInfo | None = None
-    current_embedding_model: str = ""
     stt_available: bool = False
     tts_available: bool = False
     telemetry_enabled: bool = False
-    memory_enabled: bool = True
     data_leaving_device: bool = False
     data_retention_days: int | None = None
     allowed_directories: tuple[str, ...] = ()
@@ -255,6 +166,9 @@ class PrivacyState(PriviaModel):
     grants: tuple[dict[str, Any], ...] = ()
     recent_activity: tuple[AuditEvent, ...] = ()
     database_path: str = ""
+    #: Items left by removed features (memories, email drafts, notebooks), by kind.
+    #: Empty when there are none. They can be exported or erased, nothing else.
+    retired_data: dict[str, int] = Field(default_factory=dict)
 
 
 class HealthReport(PriviaModel):

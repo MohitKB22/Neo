@@ -1,6 +1,6 @@
 """Secret storage.
 
-PRIVIA keeps credentials out of the database and out of the repository. Three
+Neo keeps credentials out of the database and out of the repository. Three
 backends are supported, tried in this order:
 
 1. **OS keychain** (``keyring``) - macOS Keychain, Windows Credential Manager,

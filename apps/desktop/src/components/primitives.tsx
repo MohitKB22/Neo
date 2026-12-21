@@ -5,6 +5,9 @@ import {
   Activity,
   AlertTriangle,
   ArrowRight,
+  AudioLines,
+  BatteryCharging,
+  BatteryMedium,
   BookOpen,
   Brain,
   CalendarDays,
@@ -12,7 +15,9 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CircleCheck,
   Cloud,
+  CodeXml,
   Copy,
   Cpu,
   Database,
@@ -26,24 +31,32 @@ import {
   Home,
   Info,
   KeyRound,
+  Landmark,
   Link,
+  ListChecks,
   Loader2,
   Lock,
   Mail,
   MessageSquare,
   Mic,
+  MicOff,
   PanelLeftClose,
   PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
   Paperclip,
   Pin,
+  Play,
   Plug,
   Plus,
   RefreshCw,
+  Rocket,
   RotateCcw,
-  SendHorizontal,
   Search,
+  SendHorizontal,
   Settings,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Square,
   SquarePen,
@@ -51,6 +64,9 @@ import {
   Terminal,
   Trash2,
   Upload,
+  Volume2,
+  Wifi,
+  WifiOff,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -76,6 +92,7 @@ const ICONS = {
   brain: Brain,
   shield: ShieldCheck,
   settings: Settings,
+  sliders: SlidersHorizontal,
   mic: Mic,
   send: SendHorizontal,
   database: Database,
@@ -108,6 +125,21 @@ const ICONS = {
   collapse: PanelLeftClose,
   expand: PanelLeftOpen,
   spinner: Loader2,
+  audioLines: AudioLines,
+  battery: BatteryMedium,
+  charging: BatteryCharging,
+  circleCheck: CircleCheck,
+  code: CodeXml,
+  landmark: Landmark,
+  listChecks: ListChecks,
+  micOff: MicOff,
+  cardsHide: PanelRightClose,
+  cardsShow: PanelRightOpen,
+  play: Play,
+  rocket: Rocket,
+  speaker: Volume2,
+  wifi: Wifi,
+  wifiOff: WifiOff,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;
@@ -420,10 +452,10 @@ export function Segmented<T extends string>({
   );
 }
 
-/** The PRIVIA mark, drawn inline so it needs no asset request. */
+/** The Neo mark, drawn inline so it needs no asset request. */
 export function Logo({ className = 'h-7 w-7' }: { className?: string }) {
   return (
-    <svg viewBox="100 100 824 824" className={className} role="img" aria-label="PRIVIA">
+    <svg viewBox="100 100 824 824" className={className} role="img" aria-label="Neo">
       <rect
         x="100"
         y="100"
@@ -436,7 +468,7 @@ export function Logo({ className = 'h-7 w-7' }: { className?: string }) {
       />
       <circle cx="528" cy="420" r="158" fill="none" stroke="#F4F4F5" strokeWidth="64" />
       <rect x="338" y="262" width="64" height="538" rx="32" fill="#F4F4F5" />
-      <circle cx="528" cy="420" r="62" fill="#A83236" />
+      <circle cx="528" cy="420" r="62" style={{ fill: 'rgb(var(--c-brand))' }} />
     </svg>
   );
 }

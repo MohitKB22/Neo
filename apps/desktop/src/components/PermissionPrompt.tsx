@@ -16,16 +16,8 @@ const SCOPE_TEXT: Record<string, string> = {
   'files:delete': 'delete files (it will still ask before each one)',
   'notes:read': 'read your notes',
   'notes:write': 'create and edit your notes',
-  'calendar:read': 'see your calendar',
-  'calendar:write': 'create and update events',
-  'calendar:delete': 'cancel events (it will still ask first)',
-  'email:read': 'read your email',
-  'email:draft': 'write drafts (it cannot send them)',
-  'email:send': 'send email (it will still ask before every send)',
   'browser:read': 'fetch and read public web pages',
   'terminal:exec': 'run allowlisted commands in your project folders',
-  'memory:read': 'use what it remembers about you',
-  'memory:write': 'remember new things you approve',
   'cloud:inference': 'send this request to a cloud AI provider',
   'desktop:open': 'open installed apps, and documents in the folders you allow',
 };
@@ -52,7 +44,7 @@ export function PermissionPrompt({ prompt, busy, onAllow, onDeny }: Props) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-graphite-100">
-            {cloud ? 'Send this to the cloud?' : 'PRIVIA needs your permission'}
+            {cloud ? 'Send this to the cloud?' : 'Neo needs your permission'}
           </p>
           <ul className="mt-2 space-y-1">
             {prompt.missing_scopes.map((scope) => (

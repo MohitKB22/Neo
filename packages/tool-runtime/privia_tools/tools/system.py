@@ -1,4 +1,4 @@
-"""System tools: the ones that let the user interrogate and control PRIVIA itself."""
+"""System tools: the ones that let the user interrogate and control Neo itself."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ class SystemActivityTool(Tool[ActivityArgs]):
     name = "system.activity"
     family = "system"
     description = (
-        "Show what PRIVIA has done recently: which files it read, which commands it ran, "
+        "Show what Neo has done recently: which files it read, which commands it ran, "
         "which pages it fetched, and every permission decision."
     )
     scopes = ()
@@ -45,7 +45,6 @@ class SystemActivityTool(Tool[ActivityArgs]):
 
 class PrivacyArgs(BaseModel):
     cloud_processing: bool | None = Field(default=None, description="Turn cloud AI on or off.")
-    memory_enabled: bool | None = Field(default=None, description="Turn memory on or off.")
 
 
 class SystemPrivacyTool(Tool[PrivacyArgs]):
@@ -90,9 +89,6 @@ class SystemPrivacyTool(Tool[PrivacyArgs]):
         if args.cloud_processing is not None:
             ctx.repositories.settings.set("cloud_processing_enabled", args.cloud_processing)
             changed["cloud_processing_enabled"] = args.cloud_processing
-        if args.memory_enabled is not None:
-            ctx.repositories.settings.set("memory_enabled", args.memory_enabled)
-            changed["memory_enabled"] = args.memory_enabled
         if changed:
             ctx.audit.record(
                 AuditAction.SETTINGS_CHANGED,
@@ -108,9 +104,6 @@ class SystemPrivacyTool(Tool[PrivacyArgs]):
                 "changed": changed,
                 "cloud_processing_enabled": bool(
                     overrides.get("cloud_processing_enabled", ctx.settings.cloud_processing_enabled)
-                ),
-                "memory_enabled": bool(
-                    overrides.get("memory_enabled", ctx.settings.memory_enabled)
                 ),
                 "local_llm": f"{ctx.settings.local_llm_provider}:{ctx.settings.local_llm_model}",
                 "telemetry_enabled": ctx.settings.telemetry_enabled,

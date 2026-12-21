@@ -10,20 +10,9 @@ import { getConnection } from './connection';
 import { readEventStream } from './sse';
 import type {
   AuditEvent,
-  CalendarEvent,
   ChatResponse,
-  EmailDraft,
   FileEntry,
-  MemoryRecord,
   ModelHubState,
-  DocumentType,
-  Notebook,
-  NotebookDetail,
-  NotebookDocument,
-  NotebookMessage,
-  NotebookPassage,
-  NotebookSource,
-  NotebookStreamEvent,
   ModelsResponse,
   PendingApproval,
   Note,
@@ -43,7 +32,7 @@ import type {
 } from './types';
 
 const OFFLINE_MESSAGE =
-  'PRIVIA cannot reach its backend. If you run from source, start it with `make dev-api`.';
+  'Neo cannot reach its backend. If you run from source, start it with `make dev-api`.';
 
 export class ApiRequestError extends Error {
   constructor(
@@ -68,7 +57,7 @@ export class ApiRequestError extends Error {
   }
 }
 
-/** True when an error means "PRIVIA has not been allowed to do this yet". */
+/** True when an error means "Neo has not been allowed to do this yet". */
 export function isPermissionError(error: ApiRequestError | null | undefined): boolean {
   return Boolean(error && (error.code === 'TOOL_PERMISSION_DENIED' || error.isPermission));
 }
@@ -161,42 +150,6 @@ async function chatStream(
   await readEventStream(response, (data) => onEvent(data as unknown as StreamEvent), signal);
 }
 
-/** Ask a notebook question; tokens are a draft, `done` carries the verified answer. */
-async function askNotebookStream(
-  notebookId: string,
-  question: string,
-  onEvent: (event: NotebookStreamEvent) => void,
-  signal?: AbortSignal,
-): Promise<void> {
-  const response = await send(`/api/v1/notebooks/${encodeURIComponent(notebookId)}/ask/stream`, {
-    method: 'POST',
-    body: JSON.stringify({ question }),
-    signal,
-  });
-  if (!response.ok) throw await failure(response);
-  await readEventStream(
-    response,
-    (data) => onEvent(data as unknown as NotebookStreamEvent),
-    signal,
-  );
-}
-
-async function uploadNotebookSource(notebookId: string, file: File): Promise<NotebookSource> {
-  const form = new FormData();
-  form.append('file', file, file.name);
-  return request<NotebookSource>(
-    `/api/v1/notebooks/${encodeURIComponent(notebookId)}/sources/upload`,
-    { method: 'POST', body: form },
-  );
-}
-
-/** Text endpoints (Markdown export) return the body as a string. */
-async function getText(path: string): Promise<string> {
-  const response = await send(path);
-  if (!response.ok) throw await failure(response);
-  return response.text();
-}
-
 const get = <T>(path: string) => request<T>(path);
 const post = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) });
@@ -254,59 +207,6 @@ export const api = {
     patch: Partial<Omit<RoutingPolicy, 'cloud_provider'>> & { cloud_provider?: string },
   ) => put<ModelHubState>('/api/v1/models/routing', patch),
 
-  // Notebooks
-  notebooks: () =>
-    get<{ notebooks: Notebook[]; document_types: DocumentType[] }>('/api/v1/notebooks'),
-  createNotebook: (title: string) => post<Notebook>('/api/v1/notebooks', { title }),
-  notebook: (id: string) => get<NotebookDetail>(`/api/v1/notebooks/${encodeURIComponent(id)}`),
-  renameNotebook: (id: string, title: string) =>
-    request<Notebook>(`/api/v1/notebooks/${encodeURIComponent(id)}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ title }),
-    }),
-  deleteNotebook: (id: string) =>
-    del<{ deleted: string }>(`/api/v1/notebooks/${encodeURIComponent(id)}`),
-  uploadNotebookSource,
-  addNotebookSource: (
-    id: string,
-    body: {
-      kind: 'text' | 'url' | 'path';
-      title?: string;
-      text?: string;
-      url?: string;
-      path?: string;
-    },
-  ) => post<NotebookSource>(`/api/v1/notebooks/${encodeURIComponent(id)}/sources`, body),
-  notebookSource: (id: string, sourceId: string) =>
-    get<{ source: NotebookSource; passages: NotebookPassage[] }>(
-      `/api/v1/notebooks/${encodeURIComponent(id)}/sources/${encodeURIComponent(sourceId)}`,
-    ),
-  removeNotebookSource: (id: string, sourceId: string) =>
-    del<{ deleted: string }>(
-      `/api/v1/notebooks/${encodeURIComponent(id)}/sources/${encodeURIComponent(sourceId)}`,
-    ),
-  askNotebook: (id: string, question: string) =>
-    post<{ message: NotebookMessage; dropped_citations: number }>(
-      `/api/v1/notebooks/${encodeURIComponent(id)}/ask`,
-      { question },
-    ),
-  askNotebookStream,
-  clearNotebookChat: (id: string) =>
-    del<{ deleted: number }>(`/api/v1/notebooks/${encodeURIComponent(id)}/messages`),
-  createNotebookDocument: (id: string, kind: string, sourceIds: string[] = []) =>
-    post<NotebookDocument>(`/api/v1/notebooks/${encodeURIComponent(id)}/documents`, {
-      kind,
-      source_ids: sourceIds,
-    }),
-  deleteNotebookDocument: (id: string, documentId: string) =>
-    del<{ deleted: string }>(
-      `/api/v1/notebooks/${encodeURIComponent(id)}/documents/${encodeURIComponent(documentId)}`,
-    ),
-  notebookDocumentMarkdown: (id: string, documentId: string) =>
-    getText(
-      `/api/v1/notebooks/${encodeURIComponent(id)}/documents/${encodeURIComponent(documentId)}/markdown`,
-    ),
-
   approvals: () => get<{ count: number; approvals: PendingApproval[] }>('/api/v1/approvals'),
 
   preferences: () => get<Preferences>('/api/v1/preferences'),
@@ -340,19 +240,6 @@ export const api = {
   removeDirectory: (path: string) =>
     del<{ allowed_directories: string[] }>('/api/v1/permissions/directories', { path }),
   resetPermissions: () => post<{ revoked: number }>('/api/v1/permissions/reset'),
-
-  memories: (query = '') =>
-    get<{ count: number; enabled: boolean; memories: MemoryRecord[] }>(
-      `/api/v1/memory?query=${encodeURIComponent(query)}`,
-    ),
-  memoryStats: () => get<Record<string, unknown>>('/api/v1/memory/stats'),
-  remember: (content: string, kind = 'fact', pinned = false) =>
-    post<MemoryRecord>('/api/v1/memory', { content, kind, pinned }),
-  updateMemory: (id: string, patch: { content?: string; pinned?: boolean; tags?: string[] }) =>
-    put<MemoryRecord>(`/api/v1/memory/${id}`, patch),
-  forget: (id: string) => del<{ deleted: string }>(`/api/v1/memory/${id}`),
-  forgetAll: (keepPinned: boolean) =>
-    post<{ deleted: number }>(`/api/v1/memory/clear?keep_pinned=${keepPinned}`),
 
   notes: (query = '') =>
     get<{ count: number; notes: Note[] }>(`/api/v1/notes?query=${encodeURIComponent(query)}`),
@@ -392,15 +279,10 @@ export const api = {
   setPrivacy: (patch: Record<string, unknown>) =>
     post<{ changed: Record<string, unknown> }>('/api/v1/privacy', patch),
   exportData: () => get<Record<string, unknown>>('/api/v1/privacy/export'),
-  purge: (options: {
-    conversations?: boolean;
-    memories?: boolean;
-    notebooks?: boolean;
-    audit_log?: boolean;
-  }) => {
+  purge: (options: { conversations?: boolean; audit_log?: boolean; retired?: boolean }) => {
     // Name every category, so a button only ever deletes what its label says.
     const search = new URLSearchParams();
-    const all = { conversations: false, memories: false, notebooks: false, audit_log: false };
+    const all = { conversations: false, audit_log: false, retired: false };
     Object.entries({ ...all, ...options }).forEach(([k, v]) => search.set(k, String(Boolean(v))));
     return post<{ deleted: Record<string, number> }>(`/api/v1/privacy/purge?${search.toString()}`);
   },
@@ -435,29 +317,6 @@ export const api = {
       message?: string;
       latency_ms: number;
     }>('/api/v1/voice/transcribe', { method: 'POST', body: form });
-  },
-
-  // Convenience wrappers used by the Calendar and Email screens. They go
-  // through the tool runtime, so the permission engine still applies.
-  calendarEvents: async (days = 7) => {
-    const result = await api.execute('calendar.list_events', { days });
-    if (!result.success)
-      throw new ApiRequestError(
-        result.error_code ?? 'TOOL_EXECUTION_FAILED',
-        result.error ?? 'Failed',
-        400,
-      );
-    return (result.data as { events: CalendarEvent[] }).events;
-  },
-  emailDrafts: async () => {
-    const result = await api.execute('email.list_drafts', { limit: 50 });
-    if (!result.success)
-      throw new ApiRequestError(
-        result.error_code ?? 'TOOL_EXECUTION_FAILED',
-        result.error ?? 'Failed',
-        400,
-      );
-    return (result.data as { drafts: EmailDraft[] }).drafts;
   },
 };
 

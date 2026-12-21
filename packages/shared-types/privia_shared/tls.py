@@ -1,4 +1,4 @@
-"""Certificate checking for PRIVIA's own TLS connections.
+"""Certificate checking for Neo's own TLS connections.
 
 httpx brings Mozilla's CA bundle (certifi) with it. Connections made with the
 standard library or the websockets package rely on ``ssl.create_default_context``

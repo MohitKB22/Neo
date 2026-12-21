@@ -3,36 +3,21 @@ import { appStore, navigate, requestTalk, SCREEN_TITLES, type Screen } from '@/l
 import { toggleSidebar } from '@/lib/preferences';
 import { statusStore } from '@/lib/status';
 import { Wordmark } from './Decor';
+import { isSettingsScreen } from '@/lib/settings';
 import { Icon, Kbd, type IconName } from './primitives';
 
 const GROUPS: { screen: Screen; icon: IconName }[][] = [
   [
     { screen: 'home', icon: 'home' },
     { screen: 'workspace', icon: 'chat' },
-    { screen: 'notebook', icon: 'notebook' },
     { screen: 'voice', icon: 'mic' },
   ],
   [
     { screen: 'files', icon: 'files' },
-    { screen: 'memory', icon: 'brain' },
     { screen: 'notes', icon: 'note' },
-    { screen: 'planner', icon: 'calendar' },
-    { screen: 'email', icon: 'mail' },
   ],
-  [
-    { screen: 'models', icon: 'cpu' },
-    { screen: 'integrations', icon: 'plug' },
-    { screen: 'activity', icon: 'activity' },
-    { screen: 'privacy', icon: 'shield' },
-    { screen: 'settings', icon: 'settings' },
-  ],
+  [{ screen: 'settings', icon: 'settings' }],
 ];
-
-/** Sub-screens that belong to a sidebar item. */
-const PARENT: Partial<Record<Screen, Screen>> = {
-  browser: 'integrations',
-  terminal: 'integrations',
-};
 
 /**
  * The sidebar works like a toggle: a slim icon rail by default, opened to full
@@ -41,13 +26,14 @@ const PARENT: Partial<Record<Screen, Screen>> = {
 export function Sidebar() {
   const current = appStore.useStore((state) => state.screen);
   const collapsed = appStore.useStore((state) => state.sidebarCollapsed);
-  const active = PARENT[current] ?? current;
+  // AI Model Hub, Integrations, Activity and Privacy Center live inside Settings.
+  const active: Screen = isSettingsScreen(current) ? 'settings' : current;
   const toggleLabel = collapsed ? 'Open sidebar' : 'Close sidebar';
 
   return (
     <nav
       aria-label="Main"
-      className={`relative z-20 flex shrink-0 flex-col border-r border-white/[0.06] bg-[#0c0809]/85 backdrop-blur-xl transition-[width] duration-200 ${
+      className={`relative z-20 flex shrink-0 flex-col border-r border-white/[0.06] bg-[#080a0e]/85 backdrop-blur-xl transition-[width] duration-200 ${
         collapsed ? 'w-[68px]' : 'w-[232px]'
       }`}
     >
@@ -129,7 +115,7 @@ export function Sidebar() {
   );
 }
 
-/** Talk to PRIVIA from any screen; the shortcut does the same from any app. */
+/** Talk to Neo from any screen; the shortcut does the same from any app. */
 function QuickTalk({ collapsed }: { collapsed: boolean }) {
   const shortcut = (
     <span className="flex gap-0.5">
@@ -144,8 +130,8 @@ function QuickTalk({ collapsed }: { collapsed: boolean }) {
         type="button"
         onClick={requestTalk}
         aria-label="Quick Talk"
-        title="Quick Talk: talk to PRIVIA from anywhere"
-        className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-xl border border-brand-line bg-brand-soft text-graphite-100 shadow-[0_0_18px_-8px_rgba(229,72,77,0.9)] transition-colors hover:bg-brand/30"
+        title="Quick Talk: talk to Neo from anywhere"
+        className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-glow/75 bg-[radial-gradient(circle_at_50%_40%,rgb(var(--c-accent-deep)),rgb(var(--c-accent-ink2)))] text-white shadow-[0_0_16px_rgb(var(--c-accent)/0.45)] transition-colors hover:border-glow-hi"
       >
         <Icon name="mic" className="h-[18px] w-[18px]" />
       </button>
@@ -155,7 +141,7 @@ function QuickTalk({ collapsed }: { collapsed: boolean }) {
     <button
       type="button"
       onClick={requestTalk}
-      className="mx-3 mb-2 rounded-xl border border-brand-line bg-brand-soft px-3 py-2.5 text-left shadow-[0_0_22px_-10px_rgba(229,72,77,0.9)] transition-colors hover:bg-brand/25"
+      className="mx-3 mb-2 rounded-xl border border-brand-line bg-brand-soft px-3 py-2.5 text-left shadow-[0_0_22px_-10px_rgb(var(--c-accent)/0.9)] transition-colors hover:bg-brand/25"
     >
       <span className="flex items-center gap-2 text-sm font-medium text-white">
         <Icon name="mic" className="h-4 w-4" />
@@ -198,9 +184,9 @@ function DataStaysLocal({ collapsed }: { collapsed: boolean }) {
         type="button"
         onClick={() => navigate('privacy')}
         title={`${title} · ${detail}`}
-        className="relative mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.06] bg-graphite-850/70 text-graphite-300 hover:border-graphite-700"
+        className="relative mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.08] bg-[#10131a] text-graphite-200 hover:border-graphite-700"
       >
-        <Icon name="shield" className="h-4 w-4" />
+        <Icon name="rocket" className="h-[18px] w-[18px]" />
         <span className={`absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full ${dot}`} />
       </button>
     );
@@ -213,7 +199,7 @@ function DataStaysLocal({ collapsed }: { collapsed: boolean }) {
       title={local?.detail ?? title}
       className="mx-3 mb-2 flex items-center gap-3 rounded-xl border border-white/[0.06] bg-graphite-850/70 px-3 py-2.5 text-left transition-colors hover:border-graphite-700"
     >
-      <Icon name="shield" className="h-[18px] w-[18px] shrink-0 text-graphite-300" />
+      <Icon name="rocket" className="h-[18px] w-[18px] shrink-0 text-graphite-300" />
       <span className="min-w-0">
         <span className="flex items-center gap-1.5 text-xs font-medium text-graphite-100">
           <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />

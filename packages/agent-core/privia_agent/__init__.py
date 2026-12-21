@@ -1,4 +1,4 @@
-"""PRIVIA agent orchestration."""
+"""Neo agent orchestration."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ from .prompts import (
     CLASSIFY_SCHEMA,
     PLAN_SCHEMA,
     classify_prompt,
-    memory_block,
     plan_prompt,
     respond_prompt,
 )
@@ -26,7 +25,6 @@ __all__ = [
     "ReferenceError",
     "classify_prompt",
     "has_reference",
-    "memory_block",
     "plan_prompt",
     "resolve_arguments",
     "respond_prompt",

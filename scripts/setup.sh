@@ -51,5 +51,5 @@ Optional, for a local language model:
   ollama pull llama3.1:8b
   ollama serve
 
-PRIVIA works without it, using a deterministic offline planner.
+Neo works without it, using a deterministic offline planner.
 NEXT

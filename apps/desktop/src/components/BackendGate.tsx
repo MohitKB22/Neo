@@ -90,7 +90,7 @@ export function BackendGate({ children }: { children: ReactNode }) {
         <Logo className="mx-auto h-12 w-12" />
         {state.phase === 'starting' ? (
           <>
-            <p className="mt-5 text-sm font-medium text-graphite-100">Starting PRIVIA</p>
+            <p className="mt-5 text-sm font-medium text-graphite-100">Starting Neo</p>
             <p className="mt-1 flex items-center justify-center gap-2 text-sm text-graphite-500">
               <Spinner className="h-3.5 w-3.5" />
               Preparing your private workspace on this computer
@@ -99,7 +99,7 @@ export function BackendGate({ children }: { children: ReactNode }) {
         ) : (
           <div className="mt-5 text-left">
             <p className="text-center text-sm font-medium text-graphite-100">
-              PRIVIA could not start its assistant
+              Neo could not start its assistant
             </p>
             <p className="mt-1 text-center text-sm text-graphite-400">{state.reason}</p>
             {state.process?.log_tail.length ? (

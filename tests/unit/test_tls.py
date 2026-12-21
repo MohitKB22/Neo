@@ -1,22 +1,18 @@
-"""PRIVIA's own TLS connections carry their CA bundle and never relax checks.
+"""Neo's own TLS connections carry their CA bundle and never relax checks.
 
 Regression: the packaged macOS app refused every certificate on Gemini Live
-and IMAP/SMTP (SSLCertVerificationError) because those connections used the
+(SSLCertVerificationError) because those connections used the
 system store, which a frozen Python on macOS does not have.
 """
 
 from __future__ import annotations
 
-import imaplib
-import smtplib
 import ssl
-from pathlib import Path
 from typing import Any
 
 import certifi
 import pytest
 
-from privia_integrations.email.smtp import SmtpEmailProvider
 from privia_shared.tls import client_context
 from privia_speech import live
 
@@ -75,83 +71,6 @@ async def test_gemini_live_certificate_failure_names_no_key(
     assert "secret-key-value" not in str(caught.value)
     assert caught.value.__cause__ is None
     assert caught.value.__context__ is None
-
-
-def _provider(tmp_path: Path, **overrides: Any) -> SmtpEmailProvider:
-    options: dict[str, Any] = {
-        "smtp_host": "smtp.example.invalid",
-        "smtp_port": 465,
-        "smtp_username": "me@example.invalid",
-        "smtp_password": "app-password",
-        "imap_host": "imap.example.invalid",
-    }
-    options.update(overrides)
-    return SmtpEmailProvider(None, tmp_path, **options)  # type: ignore[arg-type]
-
-
-def test_smtp_ssl_uses_the_bundled_context(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    seen: dict[str, Any] = {}
-
-    class FakeSmtpSsl:
-        def __init__(self, host: str, port: int, **kwargs: Any) -> None:
-            seen.update(kwargs)
-
-        def login(self, user: str, password: str) -> None:
-            pass
-
-    monkeypatch.setattr(smtplib, "SMTP_SSL", FakeSmtpSsl)
-    _provider(tmp_path, smtp_port=465)._smtp_connection()
-    assert seen["context"] is client_context()
-
-
-def test_smtp_starttls_uses_the_bundled_context(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    seen: dict[str, Any] = {}
-
-    class FakeSmtp:
-        def __init__(self, host: str, port: int, **kwargs: Any) -> None:
-            pass
-
-        def ehlo(self) -> None:
-            pass
-
-        def starttls(self, **kwargs: Any) -> None:
-            seen.update(kwargs)
-
-        def login(self, user: str, password: str) -> None:
-            pass
-
-    monkeypatch.setattr(smtplib, "SMTP", FakeSmtp)
-    _provider(tmp_path, smtp_port=587)._smtp_connection()
-    assert seen["context"] is client_context()
-
-
-def test_imap_uses_the_bundled_context(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    seen: dict[str, Any] = {}
-
-    class FakeImap:
-        def __init__(self, host: str, port: int, **kwargs: Any) -> None:
-            seen.update(kwargs)
-
-        def __enter__(self) -> FakeImap:
-            return self
-
-        def __exit__(self, *exc: object) -> None:
-            return None
-
-        def login(self, user: str, password: str) -> None:
-            pass
-
-        def select(self, folder: str, readonly: bool = False) -> None:
-            pass
-
-        def fetch(self, message_id: str, parts: str) -> tuple[str, list[object]]:
-            return "NO", []
-
-    monkeypatch.setattr(imaplib, "IMAP4_SSL", FakeImap)
-    assert _provider(tmp_path)._imap_fetch_one("1", "INBOX") is None
-    assert seen["ssl_context"] is client_context()
 
 
 def test_check_tls_flag_reports_trusted_certificates(capsys: pytest.CaptureFixture[str]) -> None:

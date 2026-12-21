@@ -1,5 +1,5 @@
 /*
- * PRIVIA microphone capture, run on the audio thread.
+ * Neo microphone capture, run on the audio thread.
  *
  * Takes the microphone at whatever rate the system runs (usually 44.1 or 48 kHz),
  * averages it down to 16 kHz mono, converts to 16-bit PCM and posts 20 ms frames

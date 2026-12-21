@@ -2,7 +2,7 @@
  * AI Workspace: conversation history, streaming replies, tools in context.
  *
  * The permission and confirmation flow lives here because it is a property of
- * the conversation: PRIVIA asks in context, the user answers in context, and
+ * the conversation: Neo asks in context, the user answers in context, and
  * the action resumes in context. Approval is bound by the backend to this
  * session, this tool and these exact arguments.
  */
@@ -33,7 +33,7 @@ import { Chip, Dot, Icon, Logo, Spinner, Toggle } from '@/components/primitives'
 
 const SUGGESTIONS = [
   { title: 'Summarize a document', prompt: 'Find the project report and summarize it' },
-  { title: 'Plan my day', prompt: 'What is on my calendar today?' },
+  { title: "Today's news", prompt: "What's the latest in tech news today?" },
   { title: 'Capture a note', prompt: 'Create a note called interview preparation' },
   { title: 'Review access', prompt: 'What files did you access in this session?' },
 ];
@@ -199,7 +199,7 @@ export function Workspace() {
           case 'status':
             update(replyId, { activity: event.message });
             if (event.phase === 'model') {
-              // A cloud model failed mid-reply and PRIVIA moved on. Say so plainly.
+              // A cloud model failed mid-reply and Neo moved on. Say so plainly.
               pushToast({ kind: 'warning', title: 'Model switched', detail: event.message });
             }
             break;
@@ -687,7 +687,7 @@ function ModelPicker({
             ) : models.installed.length === 0 ? (
               <p className="px-2.5 py-2 text-xs text-graphite-400">
                 {models.local_provider === 'ollama'
-                  ? 'Ollama is not running or has no models. PRIVIA is using its offline planner.'
+                  ? 'Ollama is not running or has no models. Neo is using its offline planner.'
                   : 'The offline planner is in use.'}{' '}
                 <button
                   type="button"
@@ -802,25 +802,7 @@ function ModelPicker({
 function ContextControls({ speak, onSpeak }: { speak: boolean; onSpeak: (next: boolean) => void }) {
   const status = statusStore.useStore((state) => state.status);
   const [open, setOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const memoryOn = status?.privacy.memory_enabled ?? true;
   const ttsReady = status?.speech.tts.status === 'ready';
-
-  const setMemory = async (next: boolean) => {
-    setSaving(true);
-    try {
-      await api.setPrivacy({ memory_enabled: next });
-      await refreshStatus();
-    } catch (caught) {
-      pushToast({
-        kind: 'error',
-        title: 'Could not change memory',
-        detail: (caught as Error).message,
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
 
   return (
     <div className="relative">
@@ -830,8 +812,8 @@ function ContextControls({ speak, onSpeak }: { speak: boolean; onSpeak: (next: b
         aria-expanded={open}
         className="flex h-7 items-center gap-1.5 rounded-lg px-2 text-xs text-graphite-400 hover:bg-graphite-850 hover:text-graphite-200"
       >
-        <Icon name="brain" className="h-3.5 w-3.5" />
-        Memory {memoryOn ? 'on' : 'off'}
+        <Icon name="mic" className="h-3.5 w-3.5" />
+        Replies {speak && ttsReady ? 'spoken' : 'silent'}
       </button>
       {open ? (
         <>
@@ -843,13 +825,6 @@ function ContextControls({ speak, onSpeak }: { speak: boolean; onSpeak: (next: b
           />
           <div className="panel-raised absolute left-0 top-9 z-30 w-80 animate-fade-in px-4 py-1">
             <Toggle
-              checked={memoryOn}
-              disabled={saving}
-              onChange={(next) => void setMemory(next)}
-              label="Use personal memory"
-              description="PRIVIA recalls saved facts and recent turns to answer. Nothing is stored silently, and credentials are never stored."
-            />
-            <Toggle
               checked={speak}
               disabled={!ttsReady}
               onChange={onSpeak}
@@ -860,14 +835,6 @@ function ContextControls({ speak, onSpeak }: { speak: boolean; onSpeak: (next: b
                   : 'Local text-to-speech is not installed.'
               }
             />
-            <button
-              type="button"
-              className="btn-quiet mb-2 w-full justify-start px-0 text-xs"
-              onClick={() => navigate('memory')}
-            >
-              Manage memories
-              <Icon name="arrowRight" className="h-3.5 w-3.5" />
-            </button>
           </div>
         </>
       ) : null}
@@ -1103,7 +1070,7 @@ function Composer({
                 }
               }}
               rows={1}
-              placeholder="Ask PRIVIA anything..."
+              placeholder="Ask Neo anything..."
               aria-label="Message"
               className="mb-1.5 block max-h-[200px] min-w-0 flex-1 resize-none bg-transparent py-1.5 text-[0.95rem] text-graphite-100 placeholder:text-graphite-500 focus:outline-none"
             />
@@ -1156,7 +1123,7 @@ function Composer({
                 disabled={!input.trim()}
                 aria-label="Send"
                 title="Send"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-[0_8px_24px_-10px_rgba(168,50,54,0.9)] transition-colors hover:bg-brand-hover disabled:bg-brand-muted disabled:text-white/60 disabled:shadow-none"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-[0_8px_24px_-10px_rgb(var(--c-brand)/0.9)] transition-colors hover:bg-brand-hover disabled:bg-brand-muted disabled:text-white/60 disabled:shadow-none"
               >
                 <Icon name="send" className="h-[18px] w-[18px]" />
               </button>
@@ -1177,7 +1144,7 @@ function Composer({
         <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-2xs text-graphite-600">
           <Icon name={location === 'cloud' ? 'cloud' : 'lock'} className="h-3 w-3" />
           {location === 'cloud' ? 'Will be sent to your cloud provider' : 'Stays on this computer'}
-          <span>· Enter to send · PRIVIA can make mistakes, so check important results.</span>
+          <span>· Enter to send · Neo can make mistakes, so check important results.</span>
         </p>
       </div>
     </div>
@@ -1240,7 +1207,7 @@ function AttachPicker({
             <p className="px-2 py-2 text-xs text-caution">{error}</p>
           ) : results === null ? (
             <p className="px-2 py-2 text-xs text-graphite-500">
-              PRIVIA can attach files only from folders you allowed in the Privacy Center.
+              Neo can attach files only from folders you allowed in the Privacy Center.
             </p>
           ) : results.length === 0 ? (
             <p className="px-2 py-2 text-xs text-graphite-500">No files match.</p>

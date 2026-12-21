@@ -1,4 +1,4 @@
-"""Repositories: the only place in PRIVIA that writes SQL.
+"""Repositories: the only place in Neo that writes SQL.
 
 Every repository takes a :class:`~privia_storage.engine.Database` so tests can
 run against an isolated temporary database with zero patching.
@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import builtins
 import re
-import struct
 from collections.abc import Iterable, Sequence
 from datetime import datetime, timedelta
 from typing import Any
@@ -16,24 +15,17 @@ from typing import Any
 from privia_shared.agent import AgentRun
 from privia_shared.domain import (
     AuditEvent,
-    EmailAddress,
-    EmailAttachment,
-    EmailDraft,
     IntegrationInfo,
-    MemoryRecord,
     Note,
 )
 from privia_shared.enums import (
     IntegrationStatus,
-    MemoryKind,
     MessageRole,
     PermissionGrantState,
     Scope,
 )
 from privia_shared.errors import NotFoundError
 from privia_shared.ids import (
-    draft_id,
-    memory_id,
     message_id,
     new_id,
     note_id,
@@ -486,7 +478,10 @@ class PermissionRepository(BaseRepository):
                 "ORDER BY scope",
                 {"sid": session_id},
             )
-        return [self._to_grant(r) for r in rows]
+        # Grants for scopes of removed features (email, calendar, memory) stay in
+        # the table but are no longer loaded.
+        known = {s.value for s in Scope}
+        return [self._to_grant(r) for r in rows if r["scope"] in known]
 
     def revoke(self, scope: Scope, session_id: str | None = None) -> None:
         self.db.execute(
@@ -524,195 +519,6 @@ class PermissionRepository(BaseRepository):
             expires_at=_parse_dt(row.get("expires_at")),
             session_only=bool(row.get("session_only")),
             note=row.get("note"),
-        )
-
-
-# ---------------------------------------------------------------------------
-# Memory
-# ---------------------------------------------------------------------------
-
-
-def pack_vector(vector: Sequence[float]) -> bytes:
-    return struct.pack(f"<{len(vector)}f", *vector)
-
-
-def unpack_vector(blob: bytes) -> list[float]:
-    count = len(blob) // 4
-    return list(struct.unpack(f"<{count}f", blob[: count * 4]))
-
-
-class MemoryRepository(BaseRepository):
-    def add(
-        self,
-        kind: MemoryKind,
-        content: str,
-        *,
-        tags: Sequence[str] = (),
-        provenance: str = "user:explicit",
-        session_id: str | None = None,
-        pinned: bool = False,
-    ) -> MemoryRecord:
-        mid = memory_id()
-        now = utcnow()
-        self.db.execute(
-            "INSERT INTO memories (id, kind, content, tags_json, provenance, session_id, "
-            "pinned, use_count, created_at, updated_at) "
-            "VALUES (:id, :kind, :content, :tags, :prov, :sid, :pin, 0, :now, :now)",
-            {
-                "id": mid,
-                "kind": str(kind),
-                "content": content,
-                "tags": json_dumps(list(tags)),
-                "prov": provenance,
-                "sid": session_id,
-                "pin": int(pinned),
-                "now": now.isoformat(),
-            },
-        )
-        return MemoryRecord(
-            id=mid,
-            kind=kind,
-            content=content,
-            tags=tuple(tags),
-            provenance=provenance,
-            session_id=session_id,
-            created_at=now,
-            updated_at=now,
-            pinned=pinned,
-        )
-
-    def get(self, mid: str) -> MemoryRecord | None:
-        row = self.db.fetch_one("SELECT * FROM memories WHERE id = :id", {"id": mid})
-        return self._to_record(row) if row else None
-
-    # `builtins.list` because the method below is itself named `list`, which
-    # shadows the builtin inside this class body. Renaming the method would make
-    # `repositories.memories.list()` read worse for the sake of the annotation.
-    def list(
-        self,
-        *,
-        kind: MemoryKind | None = None,
-        session_id: str | None = None,
-        limit: int = 200,
-    ) -> builtins.list[MemoryRecord]:
-        clauses: builtins.list[str] = []
-        params: dict[str, Any] = {"limit": limit}
-        if kind is not None:
-            clauses.append("kind = :kind")
-            params["kind"] = str(kind)
-        if session_id is not None:
-            clauses.append("session_id = :sid")
-            params["sid"] = session_id
-        where = _where(clauses)
-        sql = f"SELECT * FROM memories {where} {_MEMORY_ORDER}"  # noqa: S608  # nosec
-        rows = self.db.fetch_all(sql, params)
-        return [self._to_record(r) for r in rows]
-
-    def search_text(self, query: str, limit: int = 20) -> builtins.list[MemoryRecord]:
-        rows = self.db.fetch_all(
-            "SELECT * FROM memories WHERE content LIKE :q ESCAPE '\\' "
-            "ORDER BY pinned DESC, updated_at DESC LIMIT :limit",
-            {"q": f"%{_escape_like(query)}%", "limit": limit},
-        )
-        return [self._to_record(r) for r in rows]
-
-    def update(self, mid: str, **fields: Any) -> MemoryRecord:
-        record = self.get(mid)
-        if record is None:
-            raise NotFoundError(f"No memory with id {mid}.")
-        updates: dict[str, Any] = {}
-        if "content" in fields:
-            updates["content"] = fields["content"]
-        if "tags" in fields:
-            updates["tags_json"] = json_dumps(list(fields["tags"]))
-        if "pinned" in fields:
-            updates["pinned"] = int(bool(fields["pinned"]))
-        if not updates:
-            return record
-        assignments = _assignments(updates)
-        updates.update({"id": mid, "now": utcnow().isoformat()})
-        sql = f"UPDATE memories SET {assignments}, updated_at = :now WHERE id = :id"  # noqa: S608  # nosec
-        self.db.execute(sql, updates)
-        updated = self.get(mid)
-        assert updated is not None
-        return updated
-
-    def mark_used(self, mid: str) -> None:
-        self.db.execute(
-            "UPDATE memories SET use_count = use_count + 1, last_used_at = :now WHERE id = :id",
-            {"id": mid, "now": utcnow().isoformat()},
-        )
-
-    def delete(self, mid: str) -> bool:
-        existing = self.db.fetch_one("SELECT id FROM memories WHERE id = :id", {"id": mid})
-        if not existing:
-            return False
-        self.db.execute("DELETE FROM memories WHERE id = :id", {"id": mid})
-        return True
-
-    def delete_all(self, *, keep_pinned: bool = False) -> int:
-        # `where` is one of two code-authored literals selected by a boolean.
-        # No caller input reaches the statement.
-        where = "WHERE pinned = 0" if keep_pinned else ""
-        count_sql = f"SELECT COUNT(*) FROM memories {where}"  # noqa: S608  # nosec
-        delete_sql = f"DELETE FROM memories {where}"  # noqa: S608  # nosec
-        count = int(self.db.scalar(count_sql) or 0)
-        self.db.execute(delete_sql)
-        return count
-
-    def count(self) -> int:
-        return int(self.db.scalar("SELECT COUNT(*) FROM memories") or 0)
-
-    # -- vectors --
-
-    def set_vector(self, mid: str, model: str, vector: Sequence[float]) -> None:
-        self.db.execute(
-            "INSERT INTO memory_vectors (memory_id, model, dim, vector_blob, created_at) "
-            "VALUES (:id, :model, :dim, :blob, :now) "
-            "ON CONFLICT(memory_id) DO UPDATE SET model = excluded.model, dim = excluded.dim, "
-            "vector_blob = excluded.vector_blob, created_at = excluded.created_at",
-            {
-                "id": mid,
-                "model": model,
-                "dim": len(vector),
-                "blob": pack_vector(vector),
-                "now": utcnow().isoformat(),
-            },
-        )
-
-    def all_vectors(
-        self, model: str | None = None
-    ) -> builtins.list[tuple[str, builtins.list[float]]]:
-        if model:
-            rows = self.db.fetch_all(
-                "SELECT memory_id, vector_blob FROM memory_vectors WHERE model = :m", {"m": model}
-            )
-        else:
-            rows = self.db.fetch_all("SELECT memory_id, vector_blob FROM memory_vectors")
-        return [(r["memory_id"], unpack_vector(r["vector_blob"])) for r in rows]
-
-    def missing_vectors(self, model: str, limit: int = 200) -> builtins.list[MemoryRecord]:
-        rows = self.db.fetch_all(
-            "SELECT m.* FROM memories m LEFT JOIN memory_vectors v ON v.memory_id = m.id "
-            "AND v.model = :model WHERE v.memory_id IS NULL LIMIT :limit",
-            {"model": model, "limit": limit},
-        )
-        return [self._to_record(r) for r in rows]
-
-    @staticmethod
-    def _to_record(row: dict[str, Any]) -> MemoryRecord:
-        return MemoryRecord(
-            id=row["id"],
-            kind=MemoryKind(row["kind"]),
-            content=row["content"],
-            tags=tuple(json_loads(row["tags_json"], []) or []),
-            provenance=row["provenance"],
-            session_id=row.get("session_id"),
-            created_at=_parse_dt(row["created_at"]) or utcnow(),
-            updated_at=_parse_dt(row["updated_at"]) or utcnow(),
-            last_used_at=_parse_dt(row.get("last_used_at")),
-            use_count=int(row.get("use_count") or 0),
-            pinned=bool(row.get("pinned")),
         )
 
 
@@ -842,128 +648,79 @@ def _fts_query(raw: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Email drafts
+# Data from retired features
 # ---------------------------------------------------------------------------
 
 
-class EmailDraftRepository(BaseRepository):
-    def create(
-        self,
-        to: Sequence[EmailAddress],
-        subject: str,
-        body: str,
-        *,
-        cc: Sequence[EmailAddress] = (),
-        bcc: Sequence[EmailAddress] = (),
-        in_reply_to: str | None = None,
-        attachments: Sequence[EmailAttachment] = (),
-    ) -> EmailDraft:
-        did = draft_id()
-        now = utcnow()
-        self.db.execute(
-            "INSERT INTO email_drafts (id, to_json, cc_json, bcc_json, subject, body, "
-            "in_reply_to, attachments_json, status, created_at, updated_at) "
-            "VALUES (:id, :to, :cc, :bcc, :subj, :body, :irt, :att, 'draft', :now, :now)",
-            {
-                "id": did,
-                "to": json_dumps([a.model_dump() for a in to]),
-                "cc": json_dumps([a.model_dump() for a in cc]),
-                "bcc": json_dumps([a.model_dump() for a in bcc]),
-                "subj": subject,
-                "body": body,
-                "irt": in_reply_to,
-                "att": json_dumps([a.model_dump() for a in attachments]),
-                "now": now.isoformat(),
-            },
-        )
-        return EmailDraft(
-            id=did,
-            to=tuple(to),
-            cc=tuple(cc),
-            bcc=tuple(bcc),
-            subject=subject,
-            body=body,
-            in_reply_to=in_reply_to,
-            attachments=tuple(attachments),
-            created_at=now,
-            updated_at=now,
-        )
+class RetiredDataRepository(BaseRepository):
+    """What Memory, Email drafts and Notebook stored before they were removed (2.1).
 
-    def get(self, did: str) -> EmailDraft | None:
-        row = self.db.fetch_one("SELECT * FROM email_drafts WHERE id = :id", {"id": did})
-        return self._to_draft(row) if row else None
+    Nothing reads these tables any more. They stay on disk, untouched, until the
+    person exports or erases them in the Privacy Center: removing a feature must
+    never delete someone's data behind their back. Embedding vectors are left out
+    of the export; they are derived data, not something a person wrote.
+    """
 
-    def list(self, status: str | None = None, limit: int = 100) -> builtins.list[EmailDraft]:
-        if status:
-            rows = self.db.fetch_all(
-                "SELECT * FROM email_drafts WHERE status = :s ORDER BY updated_at DESC LIMIT :n",
-                {"s": status, "n": limit},
+    #: Export label -> table. Order matters for erasing (children first).
+    TABLES: tuple[tuple[str, str], ...] = (
+        ("memories", "memories"),
+        ("email_drafts", "email_drafts"),
+        ("notebook_messages", "notebook_messages"),
+        ("notebook_documents", "notebook_artifacts"),
+        ("notebook_passages", "notebook_chunks"),
+        ("notebook_sources", "notebook_sources"),
+        ("notebooks", "notebooks"),
+    )
+    #: Derived tables erased along with them.
+    DERIVED = ("memory_vectors", "notebook_chunk_vectors")
+
+    def _exists(self, table: str) -> bool:
+        # Table names in this class come from the fixed tuples above, never from
+        # input; the pattern check keeps it that way if someone edits them.
+        if not _IDENTIFIER_RE.match(table):
+            raise ValueError(f"not a table name: {table!r}")
+        return bool(
+            self.db.scalar(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = :t",
+                {"t": table},
             )
-        else:
-            rows = self.db.fetch_all(
-                "SELECT * FROM email_drafts ORDER BY updated_at DESC LIMIT :n", {"n": limit}
-            )
-        return [self._to_draft(r) for r in rows]
-
-    def update_body(self, did: str, subject: str | None, body: str | None) -> EmailDraft:
-        draft = self.get(did)
-        if draft is None:
-            raise NotFoundError(f"No draft with id {did}.")
-        self.db.execute(
-            "UPDATE email_drafts SET subject = :s, body = :b, updated_at = :now WHERE id = :id",
-            {
-                "id": did,
-                "s": subject if subject is not None else draft.subject,
-                "b": body if body is not None else draft.body,
-                "now": utcnow().isoformat(),
-            },
-        )
-        result = self.get(did)
-        assert result is not None
-        return result
-
-    def mark_sent(self, did: str) -> None:
-        now = utcnow().isoformat()
-        self.db.execute(
-            "UPDATE email_drafts SET status = 'sent', sent_at = :now, updated_at = :now "
-            "WHERE id = :id",
-            {"id": did, "now": now},
         )
 
-    def mark_failed(self, did: str) -> None:
-        self.db.execute(
-            "UPDATE email_drafts SET status = 'failed', updated_at = :now WHERE id = :id",
-            {"id": did, "now": utcnow().isoformat()},
-        )
+    def counts(self) -> dict[str, int]:
+        """How many items each retired feature left behind (only non-empty ones)."""
+        out: dict[str, int] = {}
+        for label, table in (
+            ("memories", "memories"),
+            ("email_drafts", "email_drafts"),
+            ("notebooks", "notebooks"),
+        ):
+            if not self._exists(table):
+                continue
+            sql = f"SELECT COUNT(*) FROM {table}"  # noqa: S608  # nosec B608
+            count = int(self.db.scalar(sql) or 0)
+            if count:
+                out[label] = count
+        return out
 
-    def delete(self, did: str) -> bool:
-        if not self.db.fetch_one("SELECT id FROM email_drafts WHERE id = :id", {"id": did}):
-            return False
-        self.db.execute("DELETE FROM email_drafts WHERE id = :id", {"id": did})
-        return True
+    def export(self) -> dict[str, builtins.list[dict[str, Any]]]:
+        out: dict[str, builtins.list[dict[str, Any]]] = {}
+        for label, table in self.TABLES:
+            if not self._exists(table):
+                continue
+            rows = self.db.fetch_all(f"SELECT * FROM {table}")  # noqa: S608  # nosec B608
+            if rows:
+                out[label] = [
+                    {k: v for k, v in row.items() if not isinstance(v, bytes | bytearray)}
+                    for row in rows
+                ]
+        return out
 
-    @staticmethod
-    def _to_draft(row: dict[str, Any]) -> EmailDraft:
-        def addrs(key: str) -> tuple[EmailAddress, ...]:
-            return tuple(EmailAddress.model_validate(a) for a in (json_loads(row[key], []) or []))
-
-        return EmailDraft(
-            id=row["id"],
-            to=addrs("to_json"),
-            cc=addrs("cc_json"),
-            bcc=addrs("bcc_json"),
-            subject=row["subject"],
-            body=row["body"],
-            in_reply_to=row.get("in_reply_to"),
-            attachments=tuple(
-                EmailAttachment.model_validate(a)
-                for a in (json_loads(row["attachments_json"], []) or [])
-            ),
-            status=row["status"],
-            sent_at=_parse_dt(row.get("sent_at")),
-            created_at=_parse_dt(row["created_at"]) or utcnow(),
-            updated_at=_parse_dt(row["updated_at"]) or utcnow(),
-        )
+    def purge(self) -> dict[str, int]:
+        removed = self.counts()
+        for table in (*self.DERIVED, *(t for _, t in self.TABLES)):
+            if self._exists(table):
+                self.db.execute(f"DELETE FROM {table}")  # noqa: S608  # nosec B608
+        return removed
 
 
 # ---------------------------------------------------------------------------
@@ -1124,13 +881,8 @@ class Repositories:
         self.tool_calls = ToolCallRepository(db)
         self.confirmations = ConfirmationRepository(db)
         self.permissions = PermissionRepository(db)
-        self.memories = MemoryRepository(db)
         self.notes = NoteRepository(db)
-        self.drafts = EmailDraftRepository(db)
         self.integrations = IntegrationRepository(db)
         self.audit = AuditRepository(db)
         self.settings = SettingsRepository(db)
-        # Imported here: the notebook module builds on helpers defined above.
-        from .notebooks import NotebookRepository
-
-        self.notebooks = NotebookRepository(db)
+        self.retired = RetiredDataRepository(db)

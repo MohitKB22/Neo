@@ -1,6 +1,6 @@
 /**
- * PRIVIA's two decorative elements, drawn as SVG so they stay sharp at any
- * size and cost no network request: red light ribbons in the top-left corner
+ * Neo's two decorative elements, drawn as SVG so they stay sharp at any
+ * size and cost no network request: light ribbons in the theme colour in the top-left corner
  * of the window, and the glowing ring beside the greeting on Home.
  *
  * Both are aria-hidden and pointer-events-none: pure atmosphere, never content.
@@ -19,18 +19,21 @@ export function Beams({ className = '' }: { className?: string }) {
     >
       <defs>
         <linearGradient id={`${id}-a`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#d4494f" stopOpacity="0.85" />
-          <stop offset="0.4" stopColor="#8c2a2f" stopOpacity="0.5" />
+          <stop offset="0" style={{ stopColor: 'rgb(var(--c-accent))', stopOpacity: 0.85 }} />
+          <stop offset="0.4" style={{ stopColor: 'rgb(var(--c-accent-deep))', stopOpacity: 0.5 }} />
           <stop offset="1" stopColor="#08090B" stopOpacity="0" />
         </linearGradient>
         <linearGradient id={`${id}-b`} x1="1" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#e0575c" stopOpacity="0.7" />
-          <stop offset="0.5" stopColor="#7a262a" stopOpacity="0.35" />
+          <stop offset="0" style={{ stopColor: 'rgb(var(--c-accent-hi))', stopOpacity: 0.7 }} />
+          <stop
+            offset="0.5"
+            style={{ stopColor: 'rgb(var(--c-accent-deep))', stopOpacity: 0.35 }}
+          />
           <stop offset="1" stopColor="#08090B" stopOpacity="0" />
         </linearGradient>
         <linearGradient id={`${id}-c`} x1="1" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ff8a8e" stopOpacity="0.55" />
-          <stop offset="0.6" stopColor="#a83236" stopOpacity="0.12" />
+          <stop offset="0" style={{ stopColor: 'rgb(var(--c-accent-hi))', stopOpacity: 0.55 }} />
+          <stop offset="0.6" style={{ stopColor: 'rgb(var(--c-brand))', stopOpacity: 0.12 }} />
           <stop offset="1" stopColor="#08090B" stopOpacity="0" />
         </linearGradient>
         <radialGradient
@@ -56,7 +59,7 @@ export function Beams({ className = '' }: { className?: string }) {
         </filter>
       </defs>
       <g mask={`url(#${id}-mask)`}>
-        {/* A broad wedge of red light from the corner */}
+        {/* A broad wedge of light from the corner, in the theme colour */}
         <polygon points="0,0 300,0 0,360" fill={`url(#${id}-a)`} filter={`url(#${id}-soft)`} />
         {/* Two folded ribbons */}
         <polygon
@@ -151,23 +154,21 @@ export function Halo({ className = '' }: { className?: string }) {
   );
 }
 
-/** The PRIVIA wordmark: a red slash, then the name. */
+/** The Neo wordmark: a slash in the theme colour, then the name. */
 export function Wordmark({ collapsed = false }: { collapsed?: boolean }) {
   return (
-    <span className="flex items-center gap-2.5" aria-label="PRIVIA">
+    <span className="flex items-center gap-2.5" aria-label="Neo">
       <svg aria-hidden viewBox="0 0 14 26" className="h-6 w-3.5 shrink-0">
         <defs>
           <linearGradient id="privia-slash" x1="0" y1="1" x2="1" y2="0">
-            <stop offset="0" stopColor="#8f2a2e" />
-            <stop offset="1" stopColor="#e0575c" />
+            <stop offset="0" style={{ stopColor: 'rgb(var(--c-accent-strong))' }} />
+            <stop offset="1" style={{ stopColor: 'rgb(var(--c-accent-hi))' }} />
           </linearGradient>
         </defs>
         <polygon points="9,0 14,0 5,26 0,26" fill="url(#privia-slash)" />
       </svg>
       {!collapsed ? (
-        <span className="text-[1.05rem] font-semibold tracking-[0.3em] text-graphite-100">
-          PRIVIA
-        </span>
+        <span className="text-[1.1rem] font-semibold tracking-[0.06em] text-graphite-100">Neo</span>
       ) : null}
     </span>
   );

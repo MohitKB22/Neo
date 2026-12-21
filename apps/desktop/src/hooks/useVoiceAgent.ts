@@ -36,7 +36,7 @@ export interface VoiceSessionInfo {
 }
 
 /**
- * A live voice conversation with PRIVIA.
+ * A live voice conversation with Neo.
  *
  * The hook owns the microphone, the socket and the speaker for as long as a
  * session runs, and releases all three when the session ends, when it fails,
@@ -151,7 +151,7 @@ export function useVoiceAgent() {
           });
           break;
         case 'speech_started':
-          // On-device mode: the person started talking. If PRIVIA is speaking,
+          // On-device mode: the person started talking. If Neo is speaking,
           // it stops (barge-in).
           playerRef.current?.flush();
           break;
@@ -248,7 +248,7 @@ export function useVoiceAgent() {
       } catch {
         release();
         setPhase('failed');
-        setError({ code: 'BACKEND_OFFLINE', message: 'PRIVIA’s engine is not reachable.' });
+        setError({ code: 'BACKEND_OFFLINE', message: 'Neo’s engine is not reachable.' });
         return;
       }
       socketRef.current = socket;

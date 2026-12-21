@@ -1,7 +1,7 @@
 /**
  * A tiny observable store.
  *
- * PRIVIA's state is small and mostly server-owned, so a state library would be
+ * Neo's state is small and mostly server-owned, so a state library would be
  * more ceremony than value. This is ~40 lines, has no dependencies, and works
  * with `useSyncExternalStore` so React 18 concurrency is handled correctly.
  */
@@ -49,14 +49,10 @@ export function createStore<T extends object>(initial: T) {
 export type Screen =
   | 'home'
   | 'workspace'
-  | 'notebook'
   | 'voice'
   | 'models'
   | 'files'
-  | 'memory'
   | 'notes'
-  | 'planner'
-  | 'email'
   | 'integrations'
   | 'activity'
   | 'privacy'
@@ -67,14 +63,10 @@ export type Screen =
 export const SCREEN_TITLES: Record<Screen, string> = {
   home: 'Home',
   workspace: 'AI Workspace',
-  notebook: 'Notebook',
   voice: 'Voice',
   models: 'AI Model Hub',
   files: 'My Files',
-  memory: 'Memory',
   notes: 'Notes',
-  planner: 'Planner',
-  email: 'Email',
   integrations: 'Integrations',
   activity: 'Activity',
   privacy: 'Privacy Center',

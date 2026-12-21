@@ -17,7 +17,7 @@ describe('api client', () => {
           JSON.stringify({
             error: {
               code: 'TOOL_PERMISSION_DENIED',
-              message: 'PRIVIA needs your permission for: files:read',
+              message: 'Neo needs your permission for: files:read',
               request_id: 'req_1',
               details: { missing_scopes: ['files:read'] },
             },
@@ -84,13 +84,12 @@ describe('purge', () => {
         Promise.resolve(new Response(JSON.stringify({ deleted: {} }), { status: 200 })),
       );
     vi.stubGlobal('fetch', fetchMock);
-    await api.purge({ memories: true });
+    await api.purge({ retired: true });
     const url = new URL(String(fetchMock.mock.calls[0]?.[0]), 'http://localhost');
     expect(Object.fromEntries(url.searchParams)).toEqual({
       conversations: 'false',
-      memories: 'true',
-      notebooks: 'false',
       audit_log: 'false',
+      retired: 'true',
     });
   });
 });

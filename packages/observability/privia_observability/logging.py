@@ -6,7 +6,7 @@ Two properties matter more than features here:
   :mod:`privia_security.redaction` before it reaches a handler, so a careless
   ``logger.info("x", token=...)`` cannot leak a credential.
 * **Logs stay local.** The only handlers are stderr and a rotating file in the
-  PRIVIA data directory. There is no remote sink and no way to configure one.
+  Neo data directory. There is no remote sink and no way to configure one.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ FORBIDDEN_FIELDS = frozenset({"file_contents", "email_body", "page_text", "stdou
 _configured = False
 _lock = threading.Lock()
 
-# Until configure_logging() runs, PRIVIA is a library. A NullHandler stops
+# Until configure_logging() runs, Neo is a library. A NullHandler stops
 # Python's lastResort handler from printing raw records to stderr, which would
 # otherwise interleave with command output (privia-doctor, privia-migrate).
 logging.getLogger("privia").addHandler(logging.NullHandler())

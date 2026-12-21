@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 #
-# PRIVIA backend image.
+# Neo backend image.
 #
 # Multi-stage so the runtime layer contains no build tools. Runs as a
 # non-root user with no capabilities.
@@ -30,10 +30,10 @@ RUN python -m venv /opt/venv \
 # --- runtime -----------------------------------------------------------------
 FROM python:3.12-slim AS runtime
 
-LABEL org.opencontainers.image.title="PRIVIA" \
+LABEL org.opencontainers.image.title="Neo" \
       org.opencontainers.image.description="Private Personal AI - local-first assistant" \
       org.opencontainers.image.licenses="Apache-2.0" \
-      org.opencontainers.image.source="https://github.com/MohitKB22/Privia"
+      org.opencontainers.image.source="https://github.com/MohitKB22/Neo"
 
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \

@@ -14,9 +14,7 @@ from ..deps import ContainerDep, RequestIdDep
 router = APIRouter(prefix="/api/v1/integrations", tags=["integrations"])
 
 #: Secrets the UI is allowed to set. Anything else is refused.
-ALLOWED_SECRET_KEYS = frozenset(
-    {"smtp_password", "imap_password", "openai_api_key", "anthropic_api_key"}
-)
+ALLOWED_SECRET_KEYS = frozenset({"openai_api_key", "anthropic_api_key"})
 #: Model-provider keys set here go to the same place as AI Model Hub keys, so
 #: there is one key per provider and the router actually uses it.
 _MODEL_KEYS = {"openai_api_key": "openai", "anthropic_api_key": "anthropic"}
@@ -59,7 +57,7 @@ async def set_secret(
     key = body.key.strip().lower()
     if key not in ALLOWED_SECRET_KEYS:
         raise BadRequestError(
-            f"'{key}' is not a credential PRIVIA manages.",
+            f"'{key}' is not a credential Neo manages.",
             details={"allowed": sorted(ALLOWED_SECRET_KEYS)},
         )
     if key in _MODEL_KEYS:
@@ -82,7 +80,7 @@ async def delete_secret(
 ) -> dict[str, Any]:
     normalised = key.strip().lower()
     if normalised not in ALLOWED_SECRET_KEYS:
-        raise BadRequestError(f"'{normalised}' is not a credential PRIVIA manages.")
+        raise BadRequestError(f"'{normalised}' is not a credential Neo manages.")
     if normalised in _MODEL_KEYS:
         container.router.registry.delete_key(_MODEL_KEYS[normalised])
     else:

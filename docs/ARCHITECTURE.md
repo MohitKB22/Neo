@@ -2,12 +2,12 @@
 
 ## The organising principle
 
-Every design decision in PRIVIA follows from one rule:
+Every design decision in Neo follows from one rule:
 
 > The language model proposes. A deterministic runtime disposes.
 
-A model is a probabilistic component. Wiring one directly to a filesystem, a
-mailbox and a shell means the security properties of the product are the
+A model is a probabilistic component. Wiring one directly to a filesystem, the
+web and a shell means the security properties of the product are the
 security properties of a sampled distribution, which is to say, none. So the
 model's only output is a structured `ToolCall`, and a separate, boring,
 fully-tested runtime decides whether it happens.
@@ -27,7 +27,7 @@ That is why the codebase looks the way it does: the interesting code is in
 │                           menu-bar icon, Cmd/Ctrl+Shift+Space│
 ├──────────────────────────────────────────────────────────────┤
 │ Desktop client            React + TypeScript + Tailwind      │
-│                           13 screens, global search          │
+│                           12 screens, Settings menu, search  │
 └──────────────────────────────┬───────────────────────────────┘
                                │  HTTP/JSON + SSE, loopback only,
                                │  Bearer token, Host/Origin checks
@@ -44,10 +44,10 @@ That is why the codebase looks the way it does: the interesting code is in
 └───────┬──────────────────────┬───────────────────┬───────────┘
         │                      │                   │
 ┌───────▼────────┐  ┌──────────▼─────────┐  ┌──────▼──────────┐
-│ LLM router     │  │ Tool runtime       │  │ Memory          │
-│ local first    │  │ schema→policy→     │  │ short · long ·  │
-│ cloud opt-in   │  │ confirm→timeout→   │  │ semantic        │
-│ offline planner│  │ retry→execute      │  │                 │
+│ LLM router     │  │ Tool runtime       │  │ Conversation    │
+│ local first    │  │ schema→policy→     │  │ history         │
+│ cloud opt-in   │  │ confirm→timeout→   │  │ (last 12 turns, │
+│ offline planner│  │ retry→execute      │  │  from storage)  │
 └───────┬────────┘  └──────────┬─────────┘  └──────┬──────────┘
         │                      │                   │
 ┌───────▼──────────────────────▼───────────────────▼───────────┐
@@ -55,8 +55,8 @@ That is why the codebase looks the way it does: the interesting code is in
 │                secrets · redaction · limits · audit          │
 └──────────────────────────────┬───────────────────────────────┘
 ┌──────────────────────────────▼───────────────────────────────┐
-│ Providers      files · notes · calendar · email · browser ·  │
-│                terminal   (adapters, no vendor SDKs)         │
+│ Providers      files · notes · browser · terminal · news     │
+│                (adapters, no vendor SDKs)                    │
 └──────────────────────────────┬───────────────────────────────┘
 ┌──────────────────────────────▼───────────────────────────────┐
 │ Storage        SQLite · migrations · repositories            │
@@ -77,12 +77,9 @@ independently trustworthy.
 | `security` | Every "may this happen?" decision | shared-types |
 | `storage` | SQLite engine, migrations, repositories | shared-types, sqlalchemy |
 | `observability` | Structured logging with redaction, metrics | shared-types, security |
-| `memory` | Layered memory and recall | storage, embeddings, security |
 | `tool-runtime` | Registry, middleware chain, execution | security, storage, integrations |
-| `agent-core` | The state graph | tool-runtime, llm, memory |
-| `packages/notebook` | Notebook: extraction (PDF, DOCX, text, HTML), chunking, hybrid retrieval, grounded answers with verified citations, documents | storage, security, llm, embeddings, integrations |
+| `agent-core` | The state graph | tool-runtime, llm, storage |
 | `services/llm` | Provider interface and implementations, provider registry, routing, fallback chain | shared-types, security |
-| `services/embeddings` | Local and Ollama embedders | shared-types |
 | `services/speech` | VAD, STT, TTS, streaming turn detection, the Gemini Live protocol client | shared-types, websockets |
 | `services/integrations` | Provider adapters | security, storage |
 | `apps/api` | HTTP and WebSocket surface, the container, the voice agent sessions | everything |
@@ -99,7 +96,7 @@ what the Activity screen renders, and it is why "what did it just do?" is always
 answerable.
 
 **INPUT** normalises the text, scans it for escalation phrasing, and assembles
-context: recent turns, pinned memories, and anything semantically recalled.
+context: the last twelve turns of this conversation, read from storage.
 
 **CLASSIFY** runs the rule engine first, then asks the model. The model's intent
 label wins if it is available; the *entities* are merged, with the rule engine's
@@ -151,9 +148,9 @@ Ordering is deliberate:
 ```
    TRUSTED                    │  SEMI-TRUSTED      │  UNTRUSTED
    ───────────────────────────┼────────────────────┼──────────────────────
-   PRIVIA's own policy        │  What the user     │  Web pages
-   The security package       │  typed or said     │  Email bodies
-   The tool registry          │                    │  File contents
+   Neo's own policy        │  What the user     │  Web pages
+   The security package       │  typed or said     │  File contents
+   The tool registry          │                    │  News feeds
    Migrations                 │  (trusted to       │  Command output
                               │   express intent,  │  Model output
                               │   not to grant     │  (structurally
@@ -193,24 +190,6 @@ produced text, and reports each switch to the agent, which shows it and records
 `model.switched` in the audit log next to `cloud.request`.
 
 ---
-
-## Notebook
-
-```
-add source ── extract (pypdf / stdlib docx / html) ── scan for injection
-           ── chunk (paragraphs, headings, never across pages) ── store
-           ── embed (current embedder) + FTS5 index
-ask ── overview? ── evenly spread passages
-    └─ search ── BM25 + vectors, fused by reciprocal rank ── coverage check
-          └─ too little evidence ── "the sources don't answer that" (no model call)
-    ── label passages S1…Sn, wrap each as untrusted ── router (local / allowed cloud)
-    ── verify: keep only labels that were given, rebuild citations from storage
-```
-
-`NotebookRepository` filters every query on `notebook_id`, so isolation does not
-depend on callers. Without a language model, answers and outlines are built from
-quoted sentences instead of templated text. Notebook chat never reaches
-`ToolRuntime`.
 
 ## Voice agent
 
@@ -255,7 +234,7 @@ contains a query.
 
 **A new tool.** Subclass `Tool`, declare an `Args` model, scopes, risk level and
 timeout, implement `execute`, and add it to `ALL_TOOLS`. If it can change
-anything outside PRIVIA, set `requires_confirmation` and implement
+anything outside Neo, set `requires_confirmation` and implement
 `confirmation()`. A test in `tests/unit/test_misc_units.py` enforces that
 high-risk tools confirm.
 

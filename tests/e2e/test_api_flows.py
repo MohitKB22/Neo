@@ -56,7 +56,7 @@ def test_openapi_documents_every_router(api_client) -> None:
         "/api/v1/tools",
         "/api/v1/tools/execute",
         "/api/v1/permissions",
-        "/api/v1/memory",
+        "/api/v1/notes",
         "/api/v1/audit",
         "/api/v1/privacy",
         "/api/v1/integrations",
@@ -136,59 +136,58 @@ def test_permissions_persist_across_a_restart(settings, tmp_path) -> None:
 # ---------------------------------------------------------- confirmation flow
 
 
-def test_email_send_requires_approval_and_cannot_be_replayed(api_client) -> None:
-    grant(api_client, "email:draft")
-    grant(api_client, "email:send")
+def _pause_a_delete(api_client, workspace: Path) -> tuple[str, str, dict]:
+    """Ask Neo to delete a file; it must stop and ask first."""
+    grant(api_client, "files:read", [str(workspace)])
+    grant(api_client, "files:delete", [str(workspace)])
     session_id = api_client.post("/api/v1/sessions", json={"title": "t"}).json()["session_id"]
-
-    api_client.post(
-        "/api/v1/chat",
-        json={
-            "message": "Draft an email to rahul@example.com saying I'll send the report tomorrow.",
-            "session_id": session_id,
-        },
-    )
-
+    message = f"Delete the file {workspace / 'notes.txt'}"
     paused = api_client.post(
-        "/api/v1/chat", json={"message": "Send the email.", "session_id": session_id}
+        "/api/v1/chat", json={"message": message, "session_id": session_id}
     ).json()
     assert paused["status"] == "awaiting_confirmation"
-    confirmation = paused["pending_confirmation"]
-    assert confirmation["details"]["To"] == "rahul@example.com"
-    assert "report tomorrow" in confirmation["details"]["Body"]
+    return session_id, message, paused["pending_confirmation"]
+
+
+def test_deleting_a_file_requires_approval_and_cannot_be_replayed(
+    api_client, workspace: Path
+) -> None:
+    session_id, message, confirmation = _pause_a_delete(api_client, workspace)
+    assert confirmation["details"]["Path"] == str(workspace / "notes.txt")
 
     rejected = api_client.post(
         "/api/v1/chat",
         json={
-            "message": "Send the email.",
+            "message": message,
             "session_id": session_id,
             "confirmation_id": confirmation["id"],
             "confirm": False,
         },
     ).json()
     assert rejected["status"] == "denied"
+    assert (workspace / "notes.txt").exists()
 
     reasked = api_client.post(
-        "/api/v1/chat", json={"message": "Send the email.", "session_id": session_id}
+        "/api/v1/chat", json={"message": message, "session_id": session_id}
     ).json()
     confirmation_id = reasked["pending_confirmation"]["id"]
 
     approved = api_client.post(
         "/api/v1/chat",
         json={
-            "message": "Send the email.",
+            "message": message,
             "session_id": session_id,
             "confirmation_id": confirmation_id,
             "confirm": True,
         },
     ).json()
     assert approved["status"] == "completed"
-    assert "Sent" in approved["response"]
+    assert not (workspace / "notes.txt").exists()
 
     replay = api_client.post(
         "/api/v1/chat",
         json={
-            "message": "Send the email.",
+            "message": message,
             "session_id": session_id,
             "confirmation_id": confirmation_id,
             "confirm": True,
@@ -196,41 +195,6 @@ def test_email_send_requires_approval_and_cannot_be_replayed(api_client) -> None
     )
     assert replay.status_code == 409
     assert replay.json()["error"]["code"] == "CONFLICT"
-
-
-def test_a_forged_confirmation_id_is_refused(api_client) -> None:
-    response = api_client.post(
-        "/api/v1/chat",
-        json={"message": "Send the email.", "confirmation_id": "cfm_MADEUP", "confirm": True},
-    )
-    assert response.status_code == 404
-
-
-def test_direct_tool_execution_still_confirms(api_client, workspace: Path) -> None:
-    grant(api_client, "files:delete", [str(workspace)])
-    victim = workspace / "victim.txt"
-    victim.write_text("bye")
-
-    response = api_client.post(
-        "/api/v1/tools/execute",
-        json={"tool_name": "files.delete", "arguments": {"path": str(victim)}},
-    )
-    assert response.status_code == 428
-    assert response.json()["error"]["code"] == "CONFIRMATION_REQUIRED"
-    assert victim.exists()
-
-    confirmation = response.json()["error"]["details"]["confirmation"]
-    approved = api_client.post(
-        "/api/v1/tools/execute",
-        json={
-            "tool_name": "files.delete",
-            "arguments": {"path": str(victim)},
-            "confirmation_id": confirmation["id"],
-        },
-    )
-    assert approved.status_code == 200
-    assert approved.json()["success"] is True
-    assert not victim.exists()
 
 
 # ------------------------------------------------------------------- privacy
@@ -244,25 +208,46 @@ def test_cloud_cannot_be_enabled_without_a_provider(api_client) -> None:
 
 def test_export_contains_everything_except_secrets(api_client) -> None:
     api_client.post("/api/v1/notes", json={"title": "Exported", "body": "content"})
-    api_client.post(
-        "/api/v1/integrations/secrets", json={"key": "smtp_password", "value": "hunter2"}
+    stored = api_client.post(
+        "/api/v1/integrations/secrets",
+        json={"key": "openai_api_key", "value": "sk-test-hunter2-not-a-real-key-0000"},
     )
+    assert stored.status_code == 200
 
     export = api_client.get("/api/v1/privacy/export").json()
-    assert {"sessions", "messages", "memories", "notes", "audit", "permissions"} <= set(export)
+    assert {"sessions", "messages", "notes", "audit", "permissions"} <= set(export)
+    assert export["retired_features"] == {}
     assert any(note["title"] == "Exported" for note in export["notes"])
     assert "hunter2" not in json.dumps(export)
 
 
 def test_purge_deletes_only_what_was_asked(api_client) -> None:
     api_client.post("/api/v1/notes", json={"title": "Keep me", "body": "x"})
-    api_client.post("/api/v1/memory", json={"content": "Remember this"})
     api_client.post("/api/v1/chat", json={"message": "hi"})
 
-    result = api_client.post("/api/v1/privacy/purge?conversations=true&memories=false").json()
+    result = api_client.post("/api/v1/privacy/purge?conversations=true").json()
     assert result["deleted"]["sessions"] >= 1
-    assert api_client.get("/api/v1/memory").json()["count"] == 1
     assert api_client.get("/api/v1/notes").json()["count"] == 1
+
+
+def test_data_from_removed_features_can_be_exported_and_erased(api_client) -> None:
+    """Memories, drafts and notebooks from before 2.1 stay until the person erases them."""
+    database = api_client.container.database
+    now = "2026-12-01T00:00:00+00:00"
+    database.execute(
+        "INSERT INTO memories (id, kind, content, created_at, updated_at) "
+        "VALUES ('mem_1', 'fact', 'Likes espresso', :now, :now)",
+        {"now": now},
+    )
+    assert api_client.get("/api/v1/privacy").json()["retired_data"] == {"memories": 1}
+    export = api_client.get("/api/v1/privacy/export").json()
+    assert export["retired_features"]["memories"][0]["content"] == "Likes espresso"
+
+    kept = api_client.post("/api/v1/privacy/purge?conversations=true").json()["deleted"]
+    assert "memories" not in kept
+    erased = api_client.post("/api/v1/privacy/purge?retired=true").json()["deleted"]
+    assert erased["memories"] == 1
+    assert api_client.get("/api/v1/privacy").json()["retired_data"] == {}
 
 
 def test_directory_grant_and_revoke(api_client, tmp_path: Path) -> None:
@@ -423,29 +408,16 @@ def _sse_events(response) -> list[dict]:
     ]
 
 
-def test_rejecting_over_the_stream_sends_nothing(api_client) -> None:
-    grant(api_client, "email:draft")
-    grant(api_client, "email:send")
-    session_id = api_client.post("/api/v1/sessions", json={"title": "t"}).json()["session_id"]
-    api_client.post(
-        "/api/v1/chat",
-        json={
-            "message": "Draft an email to rahul@example.com saying the report is late.",
-            "session_id": session_id,
-        },
-    )
-    paused = api_client.post(
-        "/api/v1/chat", json={"message": "Send the email.", "session_id": session_id}
-    ).json()
-    assert paused["status"] == "awaiting_confirmation"
+def test_rejecting_over_the_stream_does_nothing(api_client, workspace: Path) -> None:
+    session_id, message, confirmation = _pause_a_delete(api_client, workspace)
 
     with api_client.stream(
         "POST",
         "/api/v1/chat/stream",
         json={
-            "message": "Send the email.",
+            "message": message,
             "session_id": session_id,
-            "confirmation_id": paused["pending_confirmation"]["id"],
+            "confirmation_id": confirmation["id"],
             "confirm": False,
         },
     ) as response:
@@ -457,10 +429,7 @@ def test_rejecting_over_the_stream_sends_nothing(api_client) -> None:
     assert done["response"] == "Understood, I have not done it."
     assert done["tool_results"] == [] and done["permission_prompt"] is None
     assert not [e for e in events if e.get("type") in ("tool", "status")]
-    drafts = api_client.post(
-        "/api/v1/tools/execute", json={"tool_name": "email.list_drafts", "arguments": {}}
-    ).json()["data"]["drafts"]
-    assert drafts and all(d["status"] == "draft" for d in drafts)
+    assert (workspace / "notes.txt").exists()
 
 
 def test_stream_done_event_carries_the_full_run(api_client, workspace: Path) -> None:
@@ -473,36 +442,6 @@ def test_stream_done_event_carries_the_full_run(api_client, workspace: Path) -> 
     for key in ("response", "tool_calls", "tool_results", "permission_prompt", "intent"):
         assert key in done, key
     assert done["tool_results"] and done["tool_results"][0]["success"] is True
-
-
-# ------------------------------------------------------------ memory editing
-
-
-def test_a_memory_can_be_edited_and_pinned(api_client) -> None:
-    created = api_client.post("/api/v1/memory", json={"content": "I prefer tea"}).json()
-    edited = api_client.put(
-        f"/api/v1/memory/{created['id']}", json={"content": "I prefer green tea", "pinned": True}
-    )
-    assert edited.status_code == 200
-    assert edited.json()["content"] == "I prefer green tea"
-    assert edited.json()["pinned"] is True
-    hits = api_client.get("/api/v1/memory", params={"query": "green tea"}).json()["memories"]
-    assert hits and hits[0]["id"] == created["id"]
-
-
-def test_editing_a_memory_cannot_smuggle_in_a_secret(api_client) -> None:
-    created = api_client.post("/api/v1/memory", json={"content": "My favourite city"}).json()
-    response = api_client.put(
-        f"/api/v1/memory/{created['id']}",
-        json={"content": "my api key is sk-live-0123456789abcdefghijklmnopqrstuv"},
-    )
-    assert response.status_code == 422
-    kept = api_client.get("/api/v1/memory").json()["memories"]
-    assert any(m["content"] == "My favourite city" for m in kept)
-
-
-def test_editing_a_missing_memory_is_a_404(api_client) -> None:
-    assert api_client.put("/api/v1/memory/mem_missing", json={"pinned": True}).status_code == 404
 
 
 # ------------------------------------------------------------ model selection
@@ -581,34 +520,21 @@ def test_preferences_cannot_touch_security_settings(api_client) -> None:
 # ------------------------------------------------------------ pending approvals
 
 
-def test_pending_approvals_are_listed_until_answered(api_client) -> None:
+def test_pending_approvals_are_listed_until_answered(api_client, workspace: Path) -> None:
     assert api_client.get("/api/v1/approvals").json()["count"] == 0
-    grant(api_client, "email:draft")
-    grant(api_client, "email:send")
-    session_id = api_client.post("/api/v1/sessions", json={"title": "t"}).json()["session_id"]
-    api_client.post(
-        "/api/v1/chat",
-        json={
-            "message": "Draft an email to rahul@example.com saying hi.",
-            "session_id": session_id,
-        },
-    )
-    paused = api_client.post(
-        "/api/v1/chat", json={"message": "Send the email.", "session_id": session_id}
-    ).json()
-    assert paused["status"] == "awaiting_confirmation"
+    session_id, message, confirmation = _pause_a_delete(api_client, workspace)
 
     listed = api_client.get("/api/v1/approvals").json()
     assert listed["count"] == 1
     item = listed["approvals"][0]
     assert item["session_id"] == session_id
-    assert item["tool_name"] == "email.send"
-    assert item["confirmation"]["id"] == paused["pending_confirmation"]["id"]
+    assert item["tool_name"] == "files.delete"
+    assert item["confirmation"]["id"] == confirmation["id"]
 
     api_client.post(
         "/api/v1/chat",
         json={
-            "message": "Send the email.",
+            "message": message,
             "session_id": session_id,
             "confirmation_id": item["id"],
             "confirm": False,

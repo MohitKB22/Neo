@@ -1,4 +1,4 @@
-# PRIVIA - developer commands.
+# Neo - developer commands.
 #
 # Every target works offline. Nothing here contacts a network service except
 # `install`, which fetches dependencies.
@@ -16,11 +16,11 @@ VENV ?= .venv
 BIN := $(VENV)/bin
 UI := apps/desktop
 
-PKG_PATHS := packages/shared-types:packages/security:packages/storage:packages/observability:packages/memory:packages/tool-runtime:packages/agent-core:packages/notebook:services/llm:services/embeddings:services/speech:services/integrations:apps/api
+PKG_PATHS := packages/shared-types:packages/security:packages/storage:packages/observability:packages/tool-runtime:packages/agent-core:services/llm:services/speech:services/integrations:apps/api
 export PYTHONPATH := $(PKG_PATHS)
 
 help: ## Show this help
-	@echo "PRIVIA - private personal AI"
+	@echo "Neo - private personal AI"
 	@echo ""
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
 		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'

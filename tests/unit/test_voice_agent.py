@@ -229,8 +229,8 @@ def test_a_cloud_voice_model_is_never_offered_the_privacy_switch() -> None:
 
 def test_confirming_tools_say_so_in_their_declaration() -> None:
     declarations, _ = live_declarations(build_registry().specs())
-    send = next(d for d in declarations if d["name"] == "email__send")
-    assert "approve" in send["description"]
+    delete = next(d for d in declarations if d["name"] == "files__delete")
+    assert "approve" in delete["description"]
 
 
 def test_optional_and_referenced_fields_are_flattened() -> None:

@@ -20,9 +20,7 @@ from .routers import (
     files,
     health,
     integrations,
-    memory,
     models,
-    notebooks,
     notes,
     permissions,
     preferences,
@@ -34,15 +32,15 @@ from .routers import (
 )
 
 DESCRIPTION = """\
-PRIVIA is a local-first personal assistant. This API runs on your machine and is
+Neo is a local-first personal assistant. This API runs on your machine and is
 bound to loopback by default.
 
 **Design rules this API enforces**
 
 * The language model proposes tool calls; a deterministic runtime validates
   permissions and executes them.
-* High-impact actions (sending email, deleting a file, cancelling an event,
-  running a state-changing command) return `428 CONFIRMATION_REQUIRED` with a
+* High-impact actions (deleting a file, running a state-changing command,
+  turning cloud processing on) return `428 CONFIRMATION_REQUIRED` with a
   full preview. They run only after you approve that exact preview.
 * Cloud inference is opt-in, per-provider, and requires the `cloud:inference`
   scope in addition to being enabled.
@@ -68,7 +66,7 @@ def create_app(
             await built.shutdown()
 
     app = FastAPI(
-        title="PRIVIA",
+        title="Neo",
         summary="Private Personal AI",
         description=DESCRIPTION,
         version=__version__,
@@ -76,7 +74,7 @@ def create_app(
         docs_url="/docs",
         redoc_url="/redoc",
         openapi_url="/openapi.json",
-        contact={"name": "PRIVIA", "url": "https://github.com/MohitKB22/Privia"},
+        contact={"name": "Neo", "url": "https://github.com/MohitKB22/Neo"},
         license_info={"name": "Apache-2.0"},
     )
     app.state.container = built
@@ -91,10 +89,8 @@ def create_app(
     app.include_router(tools.router)
     app.include_router(permissions.router)
     app.include_router(preferences.router)
-    app.include_router(memory.router)
     app.include_router(models.router)
     app.include_router(notes.router)
-    app.include_router(notebooks.router)
     app.include_router(files.router)
     app.include_router(audit.router)
     app.include_router(approvals.router)

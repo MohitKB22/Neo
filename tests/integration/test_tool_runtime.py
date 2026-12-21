@@ -117,37 +117,6 @@ async def test_an_approval_cannot_be_replayed_against_a_different_file(
     assert second.exists()
 
 
-async def test_email_send_takes_a_draft_id_not_a_body(
-    runtime: ToolRuntime, context: ToolContext, grant_all: PermissionEngine
-) -> None:
-    draft = await run(
-        runtime,
-        context,
-        "email.draft",
-        to=["rahul@example.com"],
-        subject="Report",
-        body="Tomorrow.",
-    )
-    assert draft.success
-    assert draft.metadata["sent"] is False
-    draft_id = draft.data["id"]
-
-    with pytest.raises(ConfirmationRequiredError) as caught:
-        await run(runtime, context, "email.send", draft_id=draft_id)
-    confirmation = caught.value.details["confirmation"]
-    assert confirmation["details"]["To"] == "rahul@example.com"
-    assert "Tomorrow." in confirmation["details"]["Body"]
-
-    context.approved_confirmations.add(confirmation["id"])
-    sent = await run(runtime, context, "email.send", draft_id=draft_id)
-    assert sent.success
-    assert sent.data["verified"] is True
-
-    resent = await run(runtime, context, "email.send", draft_id=draft_id)
-    assert not resent.success
-    assert resent.error_code == "CONFLICT"
-
-
 async def test_terminal_blocks_dangerous_commands_before_execution(
     runtime: ToolRuntime, context: ToolContext, grant_all: PermissionEngine, workspace: Path
 ) -> None:
@@ -174,15 +143,6 @@ async def test_terminal_inspect_never_executes(
     result = await run(runtime, context, "terminal.inspect", command="rm -rf /")
     assert result.success
     assert result.data["allowed"] is False
-
-
-async def test_memory_refuses_to_store_credentials(
-    runtime: ToolRuntime, context: ToolContext, grant_all: PermissionEngine
-) -> None:
-    for content in ("my password is hunter2", "api key sk-abcdefghijklmnopqrst"):
-        result = await run(runtime, context, "memory.remember", content=content)
-        assert not result.success
-        assert result.error_code == "MEMORY_REFUSED_SECRET"
 
 
 async def test_rate_limit_applies_to_tools(
