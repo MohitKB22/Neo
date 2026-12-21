@@ -23,6 +23,16 @@ from .engine import Database
 MIGRATIONS_DIR = Path(__file__).parent / "migrations"
 _NAME_RE = re.compile(r"^(\d{4})_([a-z0-9_]+)\.sql$")
 
+# Checksums of earlier texts of a shipped migration whose SQL is identical to
+# the current file, keyed by version. Neo 2.1.0 shipped 0001_initial.sql with
+# its opening comment renamed ("-- Neo initial schema."), so a database set up
+# by 2.1.0 recorded that text's checksum. Such a database is accepted and its
+# record is updated to the current checksum. Never add an entry for a change
+# to the SQL itself: that needs a new migration.
+_EQUIVALENT_CHECKSUMS: dict[int, frozenset[str]] = {
+    1: frozenset({"79d79e4c0de21c8234d9bc7928bf366a33f3b60617a0cf51090aadcbe510bede"}),
+}
+
 _CREATE_TABLE = """
 CREATE TABLE IF NOT EXISTS schema_migrations (
     version     INTEGER PRIMARY KEY,
@@ -86,14 +96,25 @@ def migrate(db: Database, directory: Path | None = None) -> list[str]:
     migrations = discover(directory)
     applied = applied_versions(db)
 
+    outdated: list[Migration] = []
     for migration in migrations:
         recorded = applied.get(migration.version)
-        if recorded is not None and recorded != migration.checksum:
-            raise ConfigurationError(
-                f"Migration {migration.version:04d}_{migration.name} was modified after it was "
-                "applied. Migrations are immutable; add a new one instead.",
-                details={"version": migration.version},
-            )
+        if recorded is None or recorded == migration.checksum:
+            continue
+        if recorded in _EQUIVALENT_CHECKSUMS.get(migration.version, frozenset()):
+            outdated.append(migration)
+            continue
+        raise ConfigurationError(
+            f"Migration {migration.version:04d}_{migration.name} was modified after it was "
+            "applied. Migrations are immutable; add a new one instead.",
+            details={"version": migration.version},
+        )
+
+    for migration in outdated:
+        db.execute(
+            "UPDATE schema_migrations SET checksum = :c WHERE version = :v",
+            {"c": migration.checksum, "v": migration.version},
+        )
 
     performed: list[str] = []
     for migration in migrations:
