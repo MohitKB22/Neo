@@ -11,6 +11,11 @@ import { readEventStream } from './sse';
 import type {
   AuditEvent,
   ChatResponse,
+  DatabaseConnection,
+  DatabaseFields,
+  DatabaseList,
+  DatabaseStatus,
+  DatabaseTable,
   FileEntry,
   ModelHubState,
   ModelsResponse,
@@ -155,6 +160,8 @@ const post = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) });
 const put = <T>(path: string, body: unknown) =>
   request<T>(path, { method: 'PUT', body: JSON.stringify(body) });
+const patch = <T>(path: string, body: unknown) =>
+  request<T>(path, { method: 'PATCH', body: JSON.stringify(body) });
 const del = <T>(path: string, body?: unknown) =>
   request<T>(path, {
     method: 'DELETE',
@@ -298,6 +305,18 @@ export const api = {
   setSecret: (key: string, value: string) =>
     post<{ stored: string; backend: string }>('/api/v1/integrations/secrets', { key, value }),
   deleteSecret: (key: string) => del<{ deleted: string }>(`/api/v1/integrations/secrets/${key}`),
+
+  databases: () => get<DatabaseList>('/api/v1/databases'),
+  testDatabase: (fields: DatabaseFields) => post<DatabaseStatus>('/api/v1/databases/test', fields),
+  addDatabase: (fields: DatabaseFields) =>
+    post<{ database: DatabaseConnection }>('/api/v1/databases', fields),
+  updateDatabase: (id: string, fields: DatabaseFields) =>
+    patch<{ database: DatabaseConnection }>(`/api/v1/databases/${id}`, fields),
+  refreshDatabase: (id: string) =>
+    post<{ database: DatabaseConnection; test: DatabaseStatus }>(`/api/v1/databases/${id}/refresh`),
+  databaseSchema: (id: string) =>
+    get<{ database: string; tables: DatabaseTable[] }>(`/api/v1/databases/${id}/schema`),
+  removeDatabase: (id: string) => del<{ removed: string }>(`/api/v1/databases/${id}`),
 
   voiceStatus: () => get<Record<string, unknown>>('/api/v1/voice/status'),
   voiceAgent: () => get<VoiceAgentStatus>('/api/v1/voice/agent'),

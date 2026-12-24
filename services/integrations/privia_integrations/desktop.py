@@ -2,7 +2,9 @@
 
 This is deliberately narrow. Neo can start an app that is *installed* (found
 in the system's own application folders, never an arbitrary executable path)
-and open a *document* in the app the system already uses for it. It never runs
+and open a *document* in the app the system already uses for it. On a Mac an
+app bundle someone downloaded and never moved to Applications counts too: Neo
+also looks for ``.app`` bundles in Downloads and on the Desktop. It never runs
 a command line, never passes arguments to an app, and never opens a file whose
 type could execute code (scripts, installers, shortcuts, disk images, web
 pages). Programs start from argument lists, never through a shell.
@@ -62,6 +64,13 @@ DOCUMENT_TYPES = frozenset(
 
 MAX_APPS = 2000
 
+#: Short names people use for apps whose real name is longer.
+APP_ALIASES = {
+    "vs code": "visual studio code",
+    "vscode": "visual studio code",
+    "vs-code": "visual studio code",
+}
+
 
 @dataclass(frozen=True)
 class InstalledApp:
@@ -113,6 +122,13 @@ def _app_dirs(platform: str, home: Path) -> list[Path]:
     ]
 
 
+def _loose_app_dirs(platform: str, home: Path) -> list[Path]:
+    """Folders where a Mac app often stays after it is downloaded."""
+    if platform == "darwin":
+        return [home / "Downloads", home / "Desktop"]
+    return []
+
+
 def _desktop_entry_name(path: Path) -> str | None:
     """The Name= of a .desktop file, or None if it should not be offered."""
     try:
@@ -148,27 +164,60 @@ class DesktopLauncher:
         platform: str = sys.platform,
         home: Path | None = None,
         app_dirs: Iterable[Path] | None = None,
+        loose_app_dirs: Iterable[Path] | None = None,
         spawn: Spawner = _spawn,
         which: Callable[[str], str | None] = shutil.which,
     ) -> None:
         self.platform = platform
         self.home = home or Path.home()
         self.app_dirs = list(app_dirs) if app_dirs is not None else _app_dirs(platform, self.home)
+        #: Searched after the application folders, and one folder deep, so a proper
+        #: install always wins over a copy left in Downloads.
+        self.loose_app_dirs = (
+            list(loose_app_dirs)
+            if loose_app_dirs is not None
+            else _loose_app_dirs(platform, self.home)
+        )
         self._spawn = spawn
         self._which = which
 
     # -- discovery -----------------------------------------------------------------
 
-    def installed_apps(self) -> list[InstalledApp]:
+    def installed_apps(self, *, loose: bool = True) -> list[InstalledApp]:
+        """Apps in the application folders, then (``loose``) ones left in Downloads."""
         found: dict[str, InstalledApp] = {}
-        for directory in self.app_dirs:
+        scans = [(d, False) for d in self.app_dirs]
+        if loose:
+            scans += [(d, True) for d in self.loose_app_dirs]
+        for directory, loose in scans:
             if not directory.is_dir():
                 continue
-            for app in self._scan(directory):
+            apps = self._scan_loose(directory) if loose else self._scan(directory)
+            for app in apps:
                 found.setdefault(app.name.casefold(), app)
                 if len(found) >= MAX_APPS:
                     break
         return sorted(found.values(), key=lambda a: a.name.casefold())
+
+    def _scan_loose(self, directory: Path) -> Iterable[InstalledApp]:
+        """``.app`` bundles in a folder or one folder below it (an unzipped download)."""
+        if self.platform != "darwin":
+            return
+        try:
+            for path in directory.iterdir():
+                if path.name.startswith(".") or not path.is_dir():
+                    continue
+                if path.suffix == ".app":
+                    yield InstalledApp(path.stem, str(path))
+                    continue
+                try:
+                    for inner in path.iterdir():
+                        if inner.suffix == ".app" and inner.is_dir():
+                            yield InstalledApp(inner.stem, str(inner))
+                except OSError:
+                    continue
+        except OSError:
+            return
 
     def _scan(self, directory: Path) -> Iterable[InstalledApp]:
         try:
@@ -191,9 +240,21 @@ class DesktopLauncher:
             return
 
     def find_app(self, name: str) -> tuple[InstalledApp | None, list[str]]:
-        """The best match for ``name``, or None and a few close names."""
+        """The best match for ``name``, or None and a few close names.
+
+        Downloads and the Desktop are only searched when the application folders
+        have no match, because reading them can make macOS ask for permission.
+        """
         wanted = " ".join(name.casefold().split())
-        apps = self.installed_apps()
+        wanted = APP_ALIASES.get(wanted, wanted)
+        app, close = self._match(wanted, self.installed_apps(loose=False))
+        if app is None and self.loose_app_dirs:
+            app, loose_close = self._match(wanted, self.installed_apps())
+            close = loose_close or close
+        return app, close
+
+    @staticmethod
+    def _match(wanted: str, apps: list[InstalledApp]) -> tuple[InstalledApp | None, list[str]]:
         exact = [a for a in apps if a.name.casefold() == wanted]
         if exact:
             return exact[0], []
@@ -253,14 +314,16 @@ class RecordingLauncher(DesktopLauncher):
     """Offline and test double: remembers what it would have opened."""
 
     def __init__(self, apps: Iterable[InstalledApp] = ()) -> None:
-        super().__init__(platform="test", app_dirs=[], spawn=self._record, which=lambda n: n)
+        super().__init__(
+            platform="test", app_dirs=[], loose_app_dirs=[], spawn=self._record, which=lambda n: n
+        )
         self.apps = list(apps)
         self.opened: list[str] = []
 
     def _record(self, argv: Sequence[str]) -> None:
         self.opened.append(" ".join(argv))
 
-    def installed_apps(self) -> list[InstalledApp]:
+    def installed_apps(self, *, loose: bool = True) -> list[InstalledApp]:
         return sorted(self.apps, key=lambda a: a.name.casefold())
 
     def open_app(self, app: InstalledApp) -> None:

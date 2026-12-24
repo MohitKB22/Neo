@@ -27,6 +27,7 @@ import { useDebounced } from '@/hooks/useDebounced';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { PermissionPrompt } from '@/components/PermissionPrompt';
 import { ToolTimeline } from '@/components/ToolTimeline';
+import { DatabaseResults } from '@/components/DatabaseResult';
 import { Waveform } from '@/components/Waveform';
 import { Markdown } from '@/components/Markdown';
 import { Chip, Dot, Icon, Logo, Spinner, Toggle } from '@/components/primitives';
@@ -926,6 +927,10 @@ function Message({
             <Spinner className="h-3.5 w-3.5" />
             {message.activity}…
           </p>
+        ) : null}
+
+        {message.toolResults?.length && !message.streaming ? (
+          <DatabaseResults results={message.toolResults} />
         ) : null}
 
         {message.toolCalls?.length || message.accessed?.length ? (

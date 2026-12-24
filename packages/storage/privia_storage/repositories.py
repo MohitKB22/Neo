@@ -869,6 +869,98 @@ class SettingsRepository(BaseRepository):
         self.db.execute("DELETE FROM settings WHERE key = :k", {"k": key})
 
 
+# ---------------------------------------------------------------------------
+# Databases the user connected (2.2)
+# ---------------------------------------------------------------------------
+
+#: Columns a caller may set. ``id`` and the timestamps are managed here.
+DATABASE_CONNECTION_FIELDS = (
+    "name",
+    "kind",
+    "host",
+    "port",
+    "database_name",
+    "username",
+    "path",
+    "ssl_mode",
+    "allow_writes",
+)
+
+
+class DatabaseConnectionRepository(BaseRepository):
+    """Connection settings for the user's own databases. Never their passwords."""
+
+    def list(self) -> builtins.list[dict[str, Any]]:
+        rows = self.db.fetch_all("SELECT * FROM database_connections ORDER BY lower(name)")
+        return [_connection_row(r) for r in rows]
+
+    def get(self, connection_id: str) -> dict[str, Any] | None:
+        row = self.db.fetch_one(
+            "SELECT * FROM database_connections WHERE id = :id", {"id": connection_id}
+        )
+        return _connection_row(row) if row else None
+
+    def get_by_name(self, name: str) -> dict[str, Any] | None:
+        row = self.db.fetch_one(
+            "SELECT * FROM database_connections WHERE lower(name) = lower(:n)", {"n": name}
+        )
+        return _connection_row(row) if row else None
+
+    def create(self, fields: dict[str, Any]) -> dict[str, Any]:
+        now = utcnow().isoformat()
+        values = {k: fields.get(k) for k in DATABASE_CONNECTION_FIELDS}
+        values["allow_writes"] = int(bool(values.get("allow_writes")))
+        values["ssl_mode"] = values.get("ssl_mode") or "auto"
+        connection_id = new_id("dbc")
+        values.update({"id": connection_id, "now": now})
+        self.db.execute(
+            "INSERT INTO database_connections (id, name, kind, host, port, database_name, "
+            "username, path, ssl_mode, allow_writes, created_at, updated_at) VALUES "
+            "(:id, :name, :kind, :host, :port, :database_name, :username, :path, :ssl_mode, "
+            ":allow_writes, :now, :now)",
+            values,
+        )
+        created = self.get(connection_id)
+        assert created is not None
+        return created
+
+    def update(self, connection_id: str, fields: dict[str, Any]) -> dict[str, Any]:
+        updates = {k: v for k, v in fields.items() if k in DATABASE_CONNECTION_FIELDS}
+        if "allow_writes" in updates:
+            updates["allow_writes"] = int(bool(updates["allow_writes"]))
+        if updates:
+            assignments = _assignments(updates)
+            updates["id"] = connection_id
+            updates["now"] = utcnow().isoformat()
+            sql = (
+                f"UPDATE database_connections SET {assignments}, updated_at = :now "  # noqa: S608  # nosec
+                "WHERE id = :id"
+            )
+            self.db.execute(sql, updates)
+        updated = self.get(connection_id)
+        if updated is None:
+            raise NotFoundError("That database is not connected.", details={"id": connection_id})
+        return updated
+
+    def delete(self, connection_id: str) -> bool:
+        existing = self.get(connection_id)
+        if existing is None:
+            return False
+        self.db.execute("DELETE FROM database_connections WHERE id = :id", {"id": connection_id})
+        return True
+
+    def delete_all(self) -> int:
+        count = int(self.db.scalar("SELECT COUNT(*) FROM database_connections") or 0)
+        self.db.execute("DELETE FROM database_connections")
+        return count
+
+
+def _connection_row(row: dict[str, Any]) -> dict[str, Any]:
+    data = dict(row)
+    data["allow_writes"] = bool(data.get("allow_writes"))
+    return data
+
+
 class Repositories:
     """Convenience aggregate so callers hold one object, not eleven."""
 
@@ -886,3 +978,4 @@ class Repositories:
         self.audit = AuditRepository(db)
         self.settings = SettingsRepository(db)
         self.retired = RetiredDataRepository(db)
+        self.databases = DatabaseConnectionRepository(db)

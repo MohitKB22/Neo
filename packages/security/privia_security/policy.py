@@ -243,4 +243,6 @@ _SCOPE_TEXT: dict[Scope, str] = {
     Scope.TERMINAL_EXEC: "run allowlisted commands in your project folders",
     Scope.CLOUD_INFERENCE: "send this request to a cloud AI provider",
     Scope.DESKTOP_OPEN: "open installed apps, and documents in the folders you allow",
+    Scope.DB_READ: "read the databases you connected (never changes them)",
+    Scope.DB_WRITE: "change data in databases you set to allow changes (always asks first)",
 }

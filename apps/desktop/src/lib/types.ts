@@ -439,3 +439,75 @@ export interface HeadlinesResult {
   headlines: Headline[];
   unavailable_sources: string[];
 }
+
+export type DatabaseKind = 'postgres' | 'mysql' | 'sqlite';
+
+export interface DatabaseStatus {
+  ok?: boolean;
+  state: 'connected' | 'error' | 'unknown';
+  version?: string;
+  tables?: number;
+  read_only_session?: boolean;
+  detail?: string;
+}
+
+/** A database the person connected. The password never comes back. */
+export interface DatabaseConnection {
+  id: string;
+  name: string;
+  kind: DatabaseKind;
+  label: string;
+  host: string | null;
+  port: number | null;
+  database_name: string | null;
+  username: string | null;
+  path: string | null;
+  ssl_mode: string;
+  ssl: string;
+  allow_writes: boolean;
+  address: string;
+  has_password: boolean;
+  status: DatabaseStatus;
+  tables: number | null;
+}
+
+export interface DatabaseFields {
+  name?: string;
+  kind?: DatabaseKind;
+  host?: string | null;
+  port?: number | null;
+  database_name?: string | null;
+  username?: string | null;
+  path?: string | null;
+  ssl_mode?: string;
+  allow_writes?: boolean;
+  /** Sent once; stored in the secret store, never returned. Omit to keep, "" to remove. */
+  password?: string | null;
+}
+
+export interface DatabaseList {
+  databases: DatabaseConnection[];
+  local_model: { available: boolean; model: string; detail: string };
+}
+
+export interface DatabaseTable {
+  name: string;
+  view: boolean;
+  comment: string;
+  columns: { name: string; type: string; primary_key: boolean; references: string | null }[];
+}
+
+/** What db.query returns: the SQL that ran and the rows it read. */
+export interface DatabaseQueryResult {
+  database: string;
+  kind: DatabaseKind;
+  label: string;
+  read_only: boolean;
+  generated: boolean;
+  sql: string;
+  columns: string[];
+  rows: unknown[][];
+  row_count: number;
+  truncated: boolean;
+  duration_ms: number;
+}

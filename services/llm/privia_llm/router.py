@@ -148,12 +148,31 @@ class LLMRouter:
         prefer: ProcessingLocation | None = None,
         cloud_enabled_override: bool | None = None,
         listener: Listener | None = None,
+        local_only: bool = False,
     ) -> RouteDecision:
         """Pick the provider for one request.
 
         ``listener`` receives an event whenever a cloud provider fails and the
         request moves to a backup or to the local model.
+
+        ``local_only`` is for requests that carry the user's private data (their
+        databases, their memories): the local model answers, or the offline
+        engine does. No cloud provider is considered, whatever AI Model Hub says.
         """
+        if local_only:
+            local_health = await self.local_health()
+            if local_health.available:
+                return RouteDecision(
+                    self.local,
+                    ProcessingLocation.LOCAL,
+                    "Your own data stays on this computer.",
+                )
+            return RouteDecision(
+                self.fallback,
+                ProcessingLocation.LOCAL,
+                local_health.detail or "No local model is running; using the offline planner.",
+                degraded=True,
+            )
         cloud_enabled = (
             self.settings.cloud_processing_enabled
             if cloud_enabled_override is None

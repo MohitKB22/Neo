@@ -14,9 +14,11 @@ from pathlib import Path
 from typing import Any
 
 from privia_agent.orchestrator import Agent
+from privia_integrations.databases import SqlWriter
 from privia_integrations.registry import ProviderSet, build_providers
 from privia_llm.registry import ProviderRegistry
 from privia_llm.router import LLMRouter
+from privia_llm.sql import write_sql
 from privia_observability.logging import StructuredLogger, configure_logging, get_logger
 from privia_observability.metrics import Metrics, get_metrics
 from privia_security.audit import AuditLogger, DatabaseAuditSink, InMemoryAuditSink
@@ -26,6 +28,11 @@ from privia_security.secrets import SecretStore
 from privia_shared.config import Settings, get_settings
 from privia_shared.domain import AuditEvent
 from privia_shared.enums import PermissionGrantState, Scope
+from privia_shared.errors import (
+    IntegrationUnavailableError,
+    LLMInvalidOutputError,
+    LLMUnavailableError,
+)
 from privia_speech import SttProvider, TtsProvider, build_stt, build_tts
 from privia_storage.engine import Database
 from privia_storage.migrator import migrate
@@ -81,6 +88,8 @@ class Container:
             await self.router.close()
             await self.stt.close()
         finally:
+            if self.providers.databases is not None:
+                self.providers.databases.dispose()
             self.database.dispose()
         self.logger.info("shutdown.complete")
 
@@ -200,6 +209,8 @@ def build_container(
     model_registry = ProviderRegistry(settings, providers.secrets, repositories.settings)
     router = LLMRouter(settings, permissions, registry=model_registry)
     agent = Agent(router, runtime, repositories, logger=logger.bind("agent"))
+    if providers.databases is not None:
+        providers.databases.sql_writer = local_sql_writer(router)
 
     container = Container(
         settings=settings,
@@ -223,6 +234,31 @@ def build_container(
     )
     container_ref["value"] = container
     return container
+
+
+def local_sql_writer(router: LLMRouter) -> SqlWriter:
+    """SQL for the user's databases is written by the model on this computer only.
+
+    Table names and the question never go to a cloud provider, whatever the
+    routing policy in AI Model Hub says.
+    """
+
+    async def write(dialect: str, schema: str, question: str, mode: str) -> str:
+        health = await router.local_health()
+        if not health.available:
+            raise IntegrationUnavailableError(
+                "Writing SQL from plain English needs the local model, and it isn't running "
+                f"({health.detail or 'not reachable'}). Start Ollama or LM Studio, or type the "
+                'SQL yourself, for example: "run on <database>: SELECT ..."'
+            )
+        try:
+            return await write_sql(router.local, dialect, schema, question, mode=mode)
+        except (LLMUnavailableError, LLMInvalidOutputError) as exc:
+            raise IntegrationUnavailableError(
+                f"The local model couldn't write the SQL: {exc.message}"
+            ) from exc
+
+    return write
 
 
 def build_tool_context(container: Container, session_id: str, request_id: str, **extra: Any):

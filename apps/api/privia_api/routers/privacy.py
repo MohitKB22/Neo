@@ -9,7 +9,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
 from privia_shared.domain import PrivacyState
-from privia_shared.enums import AuditAction, PermissionGrantState
+from privia_shared.enums import AuditAction, PermissionGrantState, Scope
 from privia_shared.errors import BadRequestError
 from privia_shared.ids import utcnow_iso
 
@@ -129,6 +129,9 @@ async def export(container: ContainerDep, request_id: RequestIdDep) -> dict[str,
         "runs": repositories.runs.recent(limit=1000),
         "audit": [e.model_dump(mode="json") for e in repositories.audit.query(limit=10_000)],
         "settings": repositories.settings.all(),
+        # Connection settings only. Passwords stay in the keychain or the
+        # encrypted store and are never exported.
+        "databases": repositories.databases.list(),
         "permissions": [
             {"scope": g.scope.value, "state": str(g.state), "resources": list(g.resources)}
             for g in repositories.permissions.list()
@@ -154,6 +157,9 @@ async def purge(
     retired: bool = Query(
         default=False, description="Memories, email drafts and notebooks from removed features"
     ),
+    databases: bool = Query(
+        default=False, description="Disconnect every database and delete its stored password"
+    ),
 ) -> dict[str, Any]:
     """Erase local data. Each category is opt-in so nothing goes by accident."""
     repositories = container.repositories
@@ -164,6 +170,11 @@ async def purge(
     if retired:
         for kind, count in repositories.retired.purge().items():
             removed[kind] = count
+    if databases and container.providers.databases is not None:
+        removed["databases"] = container.providers.databases.remove_all()
+        for scope in (Scope.DB_READ, Scope.DB_WRITE):
+            container.permissions.revoke(scope)
+            repositories.permissions.revoke(scope)
     if audit_log:
         removed["audit_events"] = repositories.audit.delete_all()
     container.audit.record(AuditAction.DATA_PURGED, request_id=request_id, detail=removed)

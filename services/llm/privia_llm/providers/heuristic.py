@@ -193,6 +193,9 @@ def _describe(tool: str, data: Any) -> str:
             f"modified {str(data.get('modified_at', ''))[:16]}."
         )
 
+    if tool.startswith("db."):
+        return _describe_database(tool, data)
+
     if tool == "notes.create":
         return f"Created the note \"{data.get('title')}\"."
     if tool in ("notes.search",):
@@ -305,6 +308,49 @@ def _conversational(user_text: str, intent: str, context: dict[str, Any]) -> str
         "I did not find a tool that fits that request. Try asking me a question about the "
         "world, to find a file, take a note, read a web page, check the news, or run a command."
     )
+
+
+def _plain(value: Any, limit: int = 120) -> str:
+    """A database value as inert text: Markdown in a cell can't restyle the reply."""
+    text = "" if value is None else str(value)
+    text = text if len(text) <= limit else text[:limit] + "…"
+    for char in "\\`*_[]()<>#|":
+        text = text.replace(char, "\\" + char)
+    return text
+
+
+def _describe_database(tool: str, data: dict[str, Any]) -> str:
+    name = data.get("database", "the database")
+    if tool == "db.query":
+        columns = data.get("columns") or []
+        rows = data.get("rows") or []
+        if not rows:
+            return f"Nothing in {name} matches that."
+        if len(rows) == 1 and len(columns) == 1:
+            return f"{_plain(columns[0])}: **{_plain(rows[0][0])}** (from {name})."
+        count = data.get("row_count", len(rows))
+        more = ", showing the first ones" if data.get("truncated") else ""
+        first = ", ".join(
+            f"{_plain(c, 40)} {_plain(v)}" for c, v in list(zip(columns, rows[0], strict=False))[:4]
+        )
+        return f"{name} returned {count} row{'s' if count != 1 else ''}{more}. First: {first}."
+    if tool == "db.change":
+        changed = data.get("rows_affected", 0)
+        return (
+            f"Done. The {str(data.get('statement', 'change')).lower()} on "
+            f"{data.get('table', 'the table')} in {name} changed {changed} "
+            f"row{'s' if changed != 1 else ''}."
+        )
+    if tool == "db.prepare_change":
+        return f"Ready to change {name}: {data.get('sql', '')}"
+    if tool == "db.list":
+        entries = data.get("databases") or []
+        if not entries:
+            return "No databases are connected. Add one in Settings › Databases."
+        return "Your databases: " + ", ".join(
+            f"{e.get('name')} ({len(e.get('tables') or [])} tables)" for e in entries
+        )
+    return f"{_friendly(tool)} finished."
 
 
 def _friendly(tool: str) -> str:

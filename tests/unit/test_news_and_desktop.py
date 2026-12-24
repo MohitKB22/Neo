@@ -237,6 +237,7 @@ def test_mac_apps_are_found_and_opened_without_a_shell(tmp_path: Path) -> None:
     launcher = DesktopLauncher(
         platform="darwin",
         app_dirs=[apps],
+        loose_app_dirs=[],
         spawn=lambda argv: calls.append(list(argv)),
         which=lambda name: f"/usr/bin/{name}",
     )
@@ -245,6 +246,63 @@ def test_mac_apps_are_found_and_opened_without_a_shell(tmp_path: Path) -> None:
     assert app is not None
     launcher.open_app(app)
     assert calls == [["/usr/bin/open", "-a", str(apps / "Notes.app")]]
+
+
+def _mac_launcher(tmp_path: Path, calls: list[list[str]]) -> tuple[DesktopLauncher, Path, Path]:
+    apps = tmp_path / "Applications"
+    downloads = tmp_path / "Downloads"
+    desktop = tmp_path / "Desktop"
+    for folder in (apps, downloads, desktop):
+        folder.mkdir()
+    launcher = DesktopLauncher(
+        platform="darwin",
+        app_dirs=[apps],
+        loose_app_dirs=[downloads, desktop],
+        spawn=lambda argv: calls.append(list(argv)),
+        which=lambda name: f"/usr/bin/{name}",
+    )
+    return launcher, apps, downloads
+
+
+def test_a_mac_app_left_in_downloads_still_opens(tmp_path: Path) -> None:
+    calls: list[list[str]] = []
+    launcher, _apps, downloads = _mac_launcher(tmp_path, calls)
+    code = downloads / "Visual Studio Code.app"
+    code.mkdir()
+    (downloads / "notes.txt").write_text("x")
+    for short in ("vs code", "VS Code", "vscode", "Visual Studio Code"):
+        app, _ = launcher.find_app(short)
+        assert app is not None and app.target == str(code), short
+    launcher.open_app(app)
+    assert calls == [["/usr/bin/open", "-a", str(code)]]
+
+
+def test_an_unzipped_download_one_folder_down_is_found(tmp_path: Path) -> None:
+    launcher, _apps, downloads = _mac_launcher(tmp_path, [])
+    unzipped = downloads / "VSCode-darwin-arm64" / "Visual Studio Code.app"
+    unzipped.mkdir(parents=True)
+    (downloads / "VSCode-darwin-arm64" / "deeper" / "Hidden.app").mkdir(parents=True)
+    app, _ = launcher.find_app("vs code")
+    assert app is not None and app.target == str(unzipped)
+    assert launcher.find_app("hidden")[0] is None
+
+
+def test_an_installed_copy_wins_and_downloads_are_not_read_for_it(tmp_path: Path) -> None:
+    launcher, apps, downloads = _mac_launcher(tmp_path, [])
+    (apps / "Visual Studio Code.app").mkdir()
+    (downloads / "Visual Studio Code.app").mkdir()
+    loose_reads: list[Path] = []
+    original = launcher._scan_loose
+
+    def counting(directory: Path):  # type: ignore[no-untyped-def]
+        loose_reads.append(directory)
+        return original(directory)
+
+    launcher._scan_loose = counting  # type: ignore[method-assign]
+    app, _ = launcher.find_app("vs code")
+    assert app is not None and app.target == str(apps / "Visual Studio Code.app")
+    # Reading Downloads can make macOS ask for permission, so it is left alone.
+    assert loose_reads == []
 
 
 def test_linux_desktop_entries_skip_hidden_ones(tmp_path: Path) -> None:

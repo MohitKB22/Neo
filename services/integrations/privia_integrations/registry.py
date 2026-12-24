@@ -23,6 +23,7 @@ from .base import (
     Provider,
 )
 from .browser.http import HttpBrowserProvider, MockBrowserProvider
+from .databases import DatabaseService
 from .desktop import DesktopLauncher, RecordingLauncher
 from .files.local import LocalFilesystemProvider
 from .notes.local import LocalNotesProvider
@@ -43,6 +44,8 @@ class ProviderSet:
     secrets: SecretStore
     #: Opens installed apps and documents. Not an integration: it has no account.
     desktop: DesktopLauncher
+    #: The databases the user connected in Settings › Databases (2.2).
+    databases: DatabaseService | None = None
 
     def all(self) -> tuple[Provider, ...]:
         return (self.files, self.notes, self.terminal, self.browser)
@@ -115,4 +118,5 @@ def build_providers(
         url_guard=url_guard,
         secrets=secrets,
         desktop=desktop,
+        databases=DatabaseService(repositories.databases, secrets, settings),
     )

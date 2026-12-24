@@ -17,6 +17,7 @@ from .routers import (
     approvals,
     audit,
     chat,
+    databases,
     files,
     health,
     integrations,
@@ -96,6 +97,7 @@ def create_app(
     app.include_router(approvals.router)
     app.include_router(privacy.router)
     app.include_router(integrations.router)
+    app.include_router(databases.router)
     app.include_router(voice.router)
     app.include_router(system.router)
     return app

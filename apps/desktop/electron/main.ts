@@ -335,6 +335,21 @@ function registerIpc(): void {
       : await dialog.showOpenDialog(options);
     return result.canceled ? null : (result.filePaths[0] ?? null);
   });
+  handle('privia:pick-database-file', async (event) => {
+    const owner = BrowserWindow.fromWebContents(event.sender) ?? undefined;
+    const options = {
+      title: 'Choose a SQLite database file',
+      properties: ['openFile' as const],
+      filters: [
+        { name: 'SQLite databases', extensions: ['sqlite', 'sqlite3', 'db', 'db3', 's3db'] },
+        { name: 'All files', extensions: ['*'] },
+      ],
+    };
+    const result = owner
+      ? await dialog.showOpenDialog(owner, options)
+      : await dialog.showOpenDialog(options);
+    return result.canceled ? null : (result.filePaths[0] ?? null);
+  });
   handle('privia:open-external', async (_event, url) => {
     if (!isExternalWebUrl(url)) throw new Error('Only web links can be opened.');
     await shell.openExternal(url.trim());

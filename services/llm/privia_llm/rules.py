@@ -86,6 +86,17 @@ INTENT_RULES: tuple[IntentRule, ...] = (
         0.9,
         "run command",
     ),
+    # Apps: "open VS Code", "launch Calculator". Never notes, files, folders or links.
+    _r(
+        Intent.APP_OPEN,
+        r"^\s*(please\s+)?((can|could|would) you\s+)?(open|launch)\s+(up\s+)?"
+        r"(?!.*\b(notes?|files?|documents?|folders?|directory|https?|www|url|link|page|"
+        r"website|tab|chat|conversation|email|mail|calendar)\b)"
+        r"(the\s+|my\s+)?[a-z0-9][\w .+&-]{0,40}?(\s+app(lication)?)?(\s+for me)?"
+        r"(\s+please)?[\s.!?]*$",
+        0.9,
+        "open app",
+    ),
     # Files
     _r(
         Intent.FILE_DELETE,
@@ -179,10 +190,23 @@ TOOL_INTENTS = frozenset(
         Intent.WEB_SEARCH,
         Intent.WEB_READ,
         Intent.TERMINAL_RUN,
+        Intent.APP_OPEN,
         Intent.PRIVACY_CONTROL,
         Intent.ACTIVITY_REVIEW,
     }
 )
+
+_APP_NAME_RE = re.compile(
+    r"^\s*(please\s+)?((can|could|would) you\s+)?(open|launch)\s+(up\s+)?(the\s+|my\s+)?"
+    r"(?P<name>.+?)(\s+app(lication)?)?(\s+for me)?(\s+please)?[\s.!?]*$",
+    re.IGNORECASE,
+)
+
+
+def app_name(text: str) -> str:
+    """The app named in "open VS Code" or "launch the Calculator app"."""
+    match = _APP_NAME_RE.match(text or "")
+    return match.group("name").strip()[:80] if match else ""
 
 
 # ---------------------------------------------------------------------------
@@ -624,6 +648,12 @@ def build_plan(
             command=command or _guess_command(text),
             cwd=cwd,
         )
+    elif intent is Intent.APP_OPEN:
+        name = app_name(text)
+        if name:
+            step(f"Open {name}", "apps.open", name=name)
+        else:
+            step("Ask which app to open")
     elif intent is Intent.PRIVACY_CONTROL:
         arguments: dict[str, Any] = {}
         if re.search(r"\bcloud\b", text, re.IGNORECASE):

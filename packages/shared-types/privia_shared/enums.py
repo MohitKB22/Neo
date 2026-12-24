@@ -77,6 +77,8 @@ class Scope(StrEnum):
     TERMINAL_EXEC = "terminal:exec"
     CLOUD_INFERENCE = "cloud:inference"
     DESKTOP_OPEN = "desktop:open"
+    DB_READ = "db:read"
+    DB_WRITE = "db:write"
 
     @property
     def family(self) -> str:
@@ -136,8 +138,11 @@ class Intent(StrEnum):
     WEB_SEARCH = "web_search"
     WEB_READ = "web_read"
     TERMINAL_RUN = "terminal_run"
+    APP_OPEN = "app_open"
     PRIVACY_CONTROL = "privacy_control"
     ACTIVITY_REVIEW = "activity_review"
+    DATABASE_QUERY = "database_query"
+    DATABASE_CHANGE = "database_change"
     UNKNOWN = "unknown"
 
 
@@ -175,6 +180,10 @@ class AuditAction(StrEnum):
     URL_FETCHED = "url.fetched"
     APP_OPENED = "desktop.app_opened"
     DOCUMENT_OPENED = "desktop.document_opened"
+    DATABASE_CONNECTED = "database.connected"
+    DATABASE_REMOVED = "database.removed"
+    DATABASE_QUERIED = "database.queried"
+    DATABASE_CHANGED = "database.changed"
     SETTINGS_CHANGED = "settings.changed"
     CLOUD_REQUEST = "cloud.request"
     MODEL_SWITCHED = "model.switched"

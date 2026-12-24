@@ -6,6 +6,7 @@ from typing import Any
 
 from ..registry import ToolRegistry
 from .browser import BROWSER_TOOLS
+from .databases import DB_TOOLS
 from .desktop import DESKTOP_TOOLS
 from .files import FILE_TOOLS
 from .news import NEWS_TOOLS
@@ -21,6 +22,7 @@ ALL_TOOLS: list[Any] = [
     *TERMINAL_TOOLS,
     *SYSTEM_TOOLS,
     *DESKTOP_TOOLS,
+    *DB_TOOLS,
 ]
 
 
@@ -34,6 +36,7 @@ def build_registry(extra: list[Any] | None = None) -> ToolRegistry:
 __all__ = [
     "ALL_TOOLS",
     "BROWSER_TOOLS",
+    "DB_TOOLS",
     "DESKTOP_TOOLS",
     "FILE_TOOLS",
     "NEWS_TOOLS",

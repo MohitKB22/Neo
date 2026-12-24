@@ -8,6 +8,7 @@ export const SETTINGS_SECTIONS: { screen: Screen; label: string; icon: IconName 
   { screen: 'settings', label: 'General', icon: 'sliders' },
   { screen: 'models', label: SCREEN_TITLES.models, icon: 'cpu' },
   { screen: 'integrations', label: SCREEN_TITLES.integrations, icon: 'plug' },
+  { screen: 'databases', label: SCREEN_TITLES.databases, icon: 'database' },
   { screen: 'activity', label: SCREEN_TITLES.activity, icon: 'activity' },
   { screen: 'privacy', label: SCREEN_TITLES.privacy, icon: 'shield' },
 ];

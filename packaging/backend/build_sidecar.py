@@ -55,6 +55,12 @@ COLLECT_SUBMODULES = [
     "websockets",
     # Feed parsing (news headlines).
     "defusedxml",
+    # Your databases: SQLAlchemy loads the drivers by name, and sqlglot loads
+    # each SQL dialect on first use.
+    "pg8000",
+    "scramp",
+    "pymysql",
+    "sqlglot",
 ]
 # The SQL migrations, and certifi's CA bundle (privia_shared.tls).
 COLLECT_DATA = ["privia_storage", "certifi"]
