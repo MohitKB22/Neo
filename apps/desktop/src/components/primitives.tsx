@@ -71,6 +71,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { RISK_STYLES } from '@/lib/format';
+import { NeoMark } from './NeoMark';
 
 const ICONS = {
   home: Home,
@@ -452,23 +453,7 @@ export function Segmented<T extends string>({
   );
 }
 
-/** The Neo mark, drawn inline so it needs no asset request. */
+/** The Neo mark on its tile (the app icon), drawn inline so it needs no asset request. */
 export function Logo({ className = 'h-7 w-7' }: { className?: string }) {
-  return (
-    <svg viewBox="100 100 824 824" className={className} role="img" aria-label="Neo">
-      <rect
-        x="100"
-        y="100"
-        width="824"
-        height="824"
-        rx="186"
-        fill="#151619"
-        stroke="#303034"
-        strokeWidth="10"
-      />
-      <circle cx="528" cy="420" r="158" fill="none" stroke="#F4F4F5" strokeWidth="64" />
-      <rect x="338" y="262" width="64" height="538" rx="32" fill="#F4F4F5" />
-      <circle cx="528" cy="420" r="62" style={{ fill: 'rgb(var(--c-brand))' }} />
-    </svg>
-  );
+  return <NeoMark tile className={className} />;
 }
