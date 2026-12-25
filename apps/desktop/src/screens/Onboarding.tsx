@@ -62,6 +62,11 @@ const PRINCIPLES: { icon: IconName; title: string; text: string }[] = [
   },
 ];
 
+/** The local app's name for a provider id. */
+function appName(provider: string | undefined): string {
+  return provider === 'lmstudio' ? 'LM Studio' : 'Ollama';
+}
+
 export function Onboarding() {
   const [step, setStep] = useState(0);
   const last = STEPS.length - 1;
@@ -294,7 +299,7 @@ function LocalModel() {
     <>
       <Heading
         title="Your local model"
-        text="Neo uses Ollama to run AI models on your own hardware. It is free, and nothing you type leaves this computer."
+        text="Neo uses Ollama or LM Studio to run AI models on your own hardware. Both are free, and nothing you type leaves this computer."
       />
       {models.loading && !data ? (
         <Spinner />
@@ -302,7 +307,8 @@ function LocalModel() {
         <div className="panel p-4">
           <p className="flex items-center gap-2 text-sm text-graphite-100">
             <Dot tone="ok" />
-            Ollama is running with {data.installed.length} model
+            {data.local_provider === 'lmstudio' ? 'LM Studio' : 'Ollama'} is running with{' '}
+            {data.installed.length} model
             {data.installed.length === 1 ? '' : 's'}.
           </p>
           <ul className="mt-3 space-y-1">
@@ -394,7 +400,7 @@ function Provider() {
             <span className="block text-sm font-medium text-graphite-100">Local (recommended)</span>
             <span className="mt-0.5 block text-sm text-graphite-500">
               {status?.models.local.available
-                ? `Using ${status.models.local.model} through Ollama.`
+                ? `Using ${status.models.local.model} through ${appName(status.models.local.provider)}.`
                 : 'Using the offline planner until a local model is installed.'}
             </span>
           </span>
@@ -595,7 +601,7 @@ function Ready() {
           label="Model"
           detail={
             s?.models.local.available
-              ? `${s.models.local.model} through Ollama`
+              ? `${s.models.local.model} through ${appName(s.models.local.provider)}`
               : 'Offline planner. Install a model any time from Settings.'
           }
         />

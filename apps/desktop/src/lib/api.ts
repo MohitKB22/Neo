@@ -191,8 +191,11 @@ export const api = {
   chatStream,
 
   models: () => get<ModelsResponse>('/api/v1/models'),
-  setLocalModel: (model: string) =>
-    put<{ local: ModelsResponse['local'] }>('/api/v1/models/local', { model }),
+  setLocalModel: (model: string, provider?: 'ollama' | 'lmstudio') =>
+    put<{ local: ModelsResponse['local'] }>('/api/v1/models/local', {
+      model,
+      ...(provider ? { provider } : {}),
+    }),
 
   // AI Model Hub. A key is sent once, to be stored; no call ever returns one.
   modelHub: () => get<ModelHubState>('/api/v1/models/providers'),

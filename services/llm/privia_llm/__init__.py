@@ -31,9 +31,16 @@ from .providers.heuristic import (
     HeuristicProvider,
     compose_response,
 )
+from .providers.lmstudio import LMStudioProvider
 from .providers.ollama import OllamaProvider
 from .registry import PROVIDERS, ProviderDescriptor, ProviderRegistry
-from .router import LLMRouter, RouteDecision, build_cloud_provider, build_local_provider
+from .router import (
+    LLMRouter,
+    RouteDecision,
+    build_cloud_provider,
+    build_local_provider,
+    local_provider_for,
+)
 from .rules import (
     INTENT_RULES,
     TOOL_INTENTS,
@@ -62,6 +69,7 @@ __all__ = [
     "HeuristicProvider",
     "LLMProvider",
     "LLMRouter",
+    "LMStudioProvider",
     "OllamaProvider",
     "OpenAICompatibleProvider",
     "OpenAIProvider",
@@ -72,6 +80,7 @@ __all__ = [
     "RouteDecision",
     "build_cloud_provider",
     "build_local_provider",
+    "local_provider_for",
     "build_plan",
     "classify",
     "compose_response",

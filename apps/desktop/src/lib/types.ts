@@ -118,12 +118,13 @@ export interface CloudProvider {
 
 export interface ModelHubState {
   local: {
-    id: 'ollama';
+    id: 'ollama' | 'lmstudio' | 'heuristic';
     label: string;
     location: 'local';
     provider: string;
     model: string;
     ollama_url: string;
+    lmstudio_url?: string;
   };
   providers: CloudProvider[];
   routing: RoutingPolicy;
@@ -276,9 +277,21 @@ export type ChatMessage = {
   prompt?: string;
 };
 
+/** An app that runs models on this computer (2.2: Ollama or LM Studio). */
+export interface LocalApp {
+  id: 'ollama' | 'lmstudio';
+  label: string;
+  url: string;
+  running: boolean;
+  models: string[];
+  active: boolean;
+}
+
 export interface ModelsResponse {
-  local_provider: 'ollama' | 'heuristic';
+  local_provider: 'ollama' | 'lmstudio' | 'heuristic';
   ollama_url: string;
+  lmstudio_url: string;
+  local_apps: LocalApp[];
   local: ModelInfo;
   installed: string[];
   cloud: ModelInfo | null;

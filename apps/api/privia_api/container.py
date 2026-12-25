@@ -113,10 +113,16 @@ class Container:
         for key in ("cloud_processing_enabled", "telemetry_enabled"):
             if key in overrides:
                 object.__setattr__(self.settings, key, bool(overrides[key]))
+        provider = overrides.get("local_llm_provider")
+        if provider in ("ollama", "lmstudio"):
+            object.__setattr__(self.settings, "local_llm_provider", provider)
         model = overrides.get("local_llm_model")
         if isinstance(model, str) and model:
             object.__setattr__(self.settings, "local_llm_model", model)
-            self.router.set_local_model(model)
+        if provider in ("ollama", "lmstudio") or (isinstance(model, str) and model):
+            self.router.set_local_provider(
+                self.settings.local_llm_provider, self.settings.local_llm_model
+            )
         directories = overrides.get("allowed_directories")
         if isinstance(directories, list):
             object.__setattr__(self.settings, "allowed_directories", ",".join(directories))

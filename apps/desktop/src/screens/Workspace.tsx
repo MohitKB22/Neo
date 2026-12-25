@@ -706,9 +706,9 @@ function ModelPicker({
               </div>
             ) : models.installed.length === 0 ? (
               <p className="px-2.5 py-2 text-xs text-graphite-400">
-                {models.local_provider === 'ollama'
-                  ? 'Ollama is not running or has no models. Neo is using its offline planner.'
-                  : 'The offline planner is in use.'}{' '}
+                {models.local_provider === 'heuristic'
+                  ? 'The offline planner is in use.'
+                  : `${models.local_provider === 'lmstudio' ? 'LM Studio' : 'Ollama'} is not running or has no models. Neo is using its offline planner.`}{' '}
                 <button
                   type="button"
                   className="text-graphite-200 underline"
@@ -729,13 +729,15 @@ function ModelPicker({
                     aria-selected={current}
                     disabled={switching !== null}
                     onClick={() =>
-                      current ? onPrefer('local') : void switchTo('ollama', name, 'local')
+                      current
+                        ? onPrefer('local')
+                        : void switchTo(models.local_provider, name, 'local')
                     }
                     className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-graphite-200 hover:bg-graphite-750"
                   >
                     <Icon name="cpu" className="h-3.5 w-3.5 text-graphite-500" />
                     <span className="flex-1 truncate font-mono text-xs">{name}</span>
-                    {switching === `ollama:${name}` ? (
+                    {switching === `${models.local_provider}:${name}` ? (
                       <Spinner className="h-3.5 w-3.5" />
                     ) : current ? (
                       <Icon name="check" className="h-3.5 w-3.5 text-brand" />
