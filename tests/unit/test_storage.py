@@ -77,6 +77,10 @@ SHIPPED_MIGRATIONS = {
     2: "9e4a51f0227c8cfee8bfb05333c6e7bbf6ab173838252479eb2c996e0dabe1f5",
     3: "94a12fbb9b47f2881bdaa0b0b9e3d561b439a5b77d41b5d885ffc90d9fcdc685",
     4: "7e9ee11c22001636bebb948bc4224a773510a530c9d1922cced151f1f065242f",
+    # Neo 2.2.0: your databases, files given to Neo, memory.
+    5: "cd26d06811f9bb8e1407ed706b56c35ddf6a2fbf5195b6f042695cc9294634e7",
+    6: "d58f9aaa1f429a41df060c376b5cd0e041cb836b4b268cbf7d84bdd21054c643",
+    7: "1003c387df048ef14c8fcea4150aae3d45260a0bf9e6e4104a61af3e5bab489a",
 }
 NEO_2_1_0_INITIAL = "79d79e4c0de21c8234d9bc7928bf366a33f3b60617a0cf51090aadcbe510bede"
 

@@ -76,8 +76,8 @@ The app and its backend are signed with the hardened runtime, which
 notarization requires. `apps/desktop/packaging/entitlements.mac.plist` grants
 the exceptions that are needed: JIT for Electron's JavaScript engine, the
 microphone for voice, and disabled library validation for the backend
-(PyInstaller unpacks Python's libraries at start, and library validation would
-refuse them). Keep that file when you add signing secrets.
+(its Python libraries carry their own ad-hoc signatures, which library
+validation would refuse). Keep that file when you add signing secrets.
 
 Without them, macOS builds are ad-hoc signed (required for Apple Silicon to run
 them at all) and users approve the first launch in System Settings.
