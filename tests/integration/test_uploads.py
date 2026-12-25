@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import stat
 from pathlib import Path
 from typing import Any
@@ -66,7 +67,8 @@ def test_upload_list_open_and_delete(api_client: Any, settings: Any) -> None:
         path = Path(item["path"])
         assert path.parent.parent == uploads_dir
         assert path.read_bytes() in (b"%PDF-1.4 fake", b"remember the milk")
-        assert stat.S_IMODE(path.stat().st_mode) == 0o600
+        if os.name != "nt":  # Windows has no owner-only permission bits.
+            assert stat.S_IMODE(path.stat().st_mode) == 0o600
 
     listing = api_client.get("/api/v1/uploads").json()
     assert {u["name"] for u in listing["uploads"]} == {"Q3 report.pdf", "notes.txt"}
