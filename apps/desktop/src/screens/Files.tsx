@@ -1,10 +1,13 @@
 /**
- * My Files: only the folders the user allowed, browsed through the same path
- * guard the assistant uses. Anything outside them is invisible, and the screen
- * says so instead of failing silently.
+ * My Files, in two tabs:
+ * - Allowed folders: only the folders the user allowed, browsed through the
+ *   same path guard the assistant uses. Anything outside them is invisible,
+ *   and the screen says so instead of failing silently.
+ * - Given to Neo: files the user uploaded or dropped, which Neo keeps its own
+ *   copy of (see GivenToNeo).
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAsync } from '@/hooks/useAsync';
 import { useDebounced } from '@/hooks/useDebounced';
 import { useToolRunner } from '@/hooks/useToolRunner';
@@ -14,6 +17,7 @@ import { askPrivia, pushToast } from '@/lib/store';
 import type { FileEntry } from '@/lib/types';
 import { basename, formatBytes, formatRelative } from '@/lib/format';
 import { Markdown } from '@/components/Markdown';
+import { GivenToNeo } from './GivenToNeo';
 import {
   EmptyState,
   ErrorState,
@@ -33,7 +37,60 @@ function parent(path: string): string {
   return index > 0 ? trimmed.slice(0, index) : trimmed;
 }
 
+type FilesTab = 'folders' | 'given';
+
 export function Files() {
+  const [tab, setTab] = useState<FilesTab>('folders');
+  const uploads = useAsync(() => api.uploads(), []);
+  const [given, setGiven] = useState<number | null>(null);
+  const count = given ?? uploads.data?.uploads.length ?? null;
+  const onChange = useCallback((n: number) => setGiven(n), []);
+
+  const tabs: { id: FilesTab; label: string }[] = [
+    { id: 'folders', label: 'Allowed folders' },
+    { id: 'given', label: 'Given to Neo' },
+  ];
+
+  return (
+    <div className="flex h-full flex-col">
+      <div
+        role="tablist"
+        aria-label="My Files"
+        className="flex gap-6 border-b border-graphite-800 px-6"
+      >
+        {tabs.map((t) => {
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(t.id)}
+              className={`-mb-px flex items-center gap-2 border-b-2 py-3 text-sm transition-colors ${
+                active
+                  ? 'border-brand text-graphite-100'
+                  : 'border-transparent text-graphite-500 hover:text-graphite-200'
+              }`}
+            >
+              {t.label}
+              {t.id === 'given' && count ? (
+                <span className="rounded-full bg-graphite-800 px-1.5 text-2xs text-graphite-400">
+                  {count}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {tab === 'folders' ? <AllowedFolders /> : <GivenToNeo onChange={onChange} />}
+      </div>
+    </div>
+  );
+}
+
+function AllowedFolders() {
   const roots = useAsync(() => api.fileRoots(), []);
   const [path, setPath] = useState<string | null>(null);
   const [query, setQuery] = useState('');

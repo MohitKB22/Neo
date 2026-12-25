@@ -132,6 +132,11 @@ async def export(container: ContainerDep, request_id: RequestIdDep) -> dict[str,
         # Connection settings only. Passwords stay in the keychain or the
         # encrypted store and are never exported.
         "databases": repositories.databases.list(),
+        # What each file is, not its contents: the copies stay in the uploads folder.
+        "uploads": [
+            {k: row[k] for k in ("name", "size_bytes", "media_type", "sha256", "created_at")}
+            for row in repositories.uploads.list()
+        ],
         "permissions": [
             {"scope": g.scope.value, "state": str(g.state), "resources": list(g.resources)}
             for g in repositories.permissions.list()
@@ -160,6 +165,9 @@ async def purge(
     databases: bool = Query(
         default=False, description="Disconnect every database and delete its stored password"
     ),
+    uploads: bool = Query(
+        default=False, description="Delete Neo's copies of every file you gave it"
+    ),
 ) -> dict[str, Any]:
     """Erase local data. Each category is opt-in so nothing goes by accident."""
     repositories = container.repositories
@@ -175,6 +183,8 @@ async def purge(
         for scope in (Scope.DB_READ, Scope.DB_WRITE):
             container.permissions.revoke(scope)
             repositories.permissions.revoke(scope)
+    if uploads and container.providers.uploads is not None:
+        removed["uploads"] = container.providers.uploads.delete_all()
     if audit_log:
         removed["audit_events"] = repositories.audit.delete_all()
     container.audit.record(AuditAction.DATA_PURGED, request_id=request_id, detail=removed)

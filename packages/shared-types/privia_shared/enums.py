@@ -184,6 +184,8 @@ class AuditAction(StrEnum):
     DATABASE_REMOVED = "database.removed"
     DATABASE_QUERIED = "database.queried"
     DATABASE_CHANGED = "database.changed"
+    UPLOAD_ADDED = "upload.added"
+    UPLOAD_DELETED = "upload.deleted"
     SETTINGS_CHANGED = "settings.changed"
     CLOUD_REQUEST = "cloud.request"
     MODEL_SWITCHED = "model.switched"

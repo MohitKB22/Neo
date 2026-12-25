@@ -304,7 +304,7 @@ class LocalFilesystemProvider(FilesystemProvider):
         return await asyncio.to_thread(self._create_sync, path, content, overwrite)
 
     def _create_sync(self, path: Path, content: str, overwrite: bool) -> FileMetadata:
-        target = self.guard.resolve(path)
+        target = self.guard.resolve(path, write=True)
         safe_name = sanitize_filename(target.name)
         target = target.parent / safe_name
         if target.exists() and not overwrite:
@@ -313,7 +313,7 @@ class LocalFilesystemProvider(FilesystemProvider):
                 details={"path": str(target)},
             )
         if not target.parent.exists():
-            self.guard.resolve(target.parent)
+            self.guard.resolve(target.parent, write=True)
             target.parent.mkdir(parents=True, exist_ok=True)
         try:
             target.write_text(content, encoding="utf-8")
@@ -325,12 +325,12 @@ class LocalFilesystemProvider(FilesystemProvider):
         return await asyncio.to_thread(self._rename_sync, path, new_name)
 
     def _rename_sync(self, path: Path, new_name: str) -> FileMetadata:
-        source = self.guard.resolve(path, must_exist=True)
+        source = self.guard.resolve(path, must_exist=True, write=True)
         clean = sanitize_filename(new_name)
         if not clean:
             raise ToolError("The new name is empty after removing unsafe characters.")
         destination = self.guard.assert_within_root(source.parent / clean, source.parent)
-        destination = self.guard.resolve(destination)
+        destination = self.guard.resolve(destination, write=True)
         if destination.exists():
             raise ConflictError(
                 f"'{destination.name}' already exists.", details={"path": str(destination)}
@@ -342,11 +342,11 @@ class LocalFilesystemProvider(FilesystemProvider):
         return await asyncio.to_thread(self._move_sync, path, destination_dir)
 
     def _move_sync(self, path: Path, destination_dir: Path) -> FileMetadata:
-        source = self.guard.resolve(path, must_exist=True)
-        target_dir = self.guard.resolve(destination_dir, must_exist=True)
+        source = self.guard.resolve(path, must_exist=True, write=True)
+        target_dir = self.guard.resolve(destination_dir, must_exist=True, write=True)
         if not target_dir.is_dir():
             raise ToolError("The destination is not a folder.", details={"path": str(target_dir)})
-        destination = self.guard.resolve(target_dir / source.name)
+        destination = self.guard.resolve(target_dir / source.name, write=True)
         if destination.exists():
             raise ConflictError(
                 f"'{destination.name}' already exists in the destination folder.",
@@ -359,7 +359,7 @@ class LocalFilesystemProvider(FilesystemProvider):
         return await asyncio.to_thread(self._delete_sync, path)
 
     def _delete_sync(self, path: Path) -> str:
-        target = self.guard.resolve(path, must_exist=True)
+        target = self.guard.resolve(path, must_exist=True, write=True)
         if target.is_dir():
             raise PathNotAllowedError(
                 "Neo never deletes folders, only individual files.",

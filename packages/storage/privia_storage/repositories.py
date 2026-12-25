@@ -955,6 +955,86 @@ class DatabaseConnectionRepository(BaseRepository):
         return count
 
 
+def _like(text: str) -> str:
+    """``text`` for a LIKE pattern, with its wildcards escaped (ESCAPE '\\')."""
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+class UploadRepository(BaseRepository):
+    """Files the user gave Neo. The bytes live on disk; this keeps what they are."""
+
+    def list(self) -> builtins.list[dict[str, Any]]:
+        return self.db.fetch_all("SELECT * FROM uploads ORDER BY created_at DESC, name")
+
+    def get(self, upload_id: str) -> dict[str, Any] | None:
+        return self.db.fetch_one("SELECT * FROM uploads WHERE id = :id", {"id": upload_id})
+
+    def create(
+        self,
+        *,
+        upload_id: str,
+        name: str,
+        stored_path: str,
+        size_bytes: int,
+        media_type: str,
+        sha256: str,
+    ) -> dict[str, Any]:
+        self.db.execute(
+            "INSERT INTO uploads (id, name, stored_path, size_bytes, media_type, sha256, "
+            "created_at) VALUES (:id, :name, :path, :size, :type, :sha, :now)",
+            {
+                "id": upload_id,
+                "name": name,
+                "path": stored_path,
+                "size": size_bytes,
+                "type": media_type,
+                "sha": sha256,
+                "now": utcnow().isoformat(),
+            },
+        )
+        row = self.get(upload_id)
+        assert row is not None
+        return row
+
+    def conversations_using(self, stored_path: str) -> int:
+        """How many conversations mention the file (it was attached or read there)."""
+        pattern = f"%{_like(stored_path)}%"
+        return int(
+            self.db.scalar(
+                "SELECT COUNT(DISTINCT session_id) FROM messages "
+                "WHERE content LIKE :p ESCAPE '\\'",
+                {"p": pattern},
+            )
+            or 0
+        )
+
+    def forget_reads(self, stored_path: str) -> int:
+        """Drop what Neo's tools read from the file; the conversations keep their messages."""
+        encoded = json_dumps(stored_path)[1:-1]  # as it appears inside arguments_json
+        pattern = f"%{_like(encoded)}%"
+        count = int(
+            self.db.scalar(
+                "SELECT COUNT(*) FROM tool_results WHERE data_json IS NOT NULL AND call_id IN "
+                "(SELECT id FROM tool_calls WHERE arguments_json LIKE :p ESCAPE '\\')",
+                {"p": pattern},
+            )
+            or 0
+        )
+        self.db.execute(
+            "UPDATE tool_results SET data_json = NULL, metadata_json = '{}', truncated = 0 "
+            "WHERE call_id IN (SELECT id FROM tool_calls WHERE arguments_json LIKE :p "
+            "ESCAPE '\\')",
+            {"p": pattern},
+        )
+        return count
+
+    def delete(self, upload_id: str) -> bool:
+        if self.get(upload_id) is None:
+            return False
+        self.db.execute("DELETE FROM uploads WHERE id = :id", {"id": upload_id})
+        return True
+
+
 def _connection_row(row: dict[str, Any]) -> dict[str, Any]:
     data = dict(row)
     data["allow_writes"] = bool(data.get("allow_writes"))
@@ -979,3 +1059,4 @@ class Repositories:
         self.settings = SettingsRepository(db)
         self.retired = RetiredDataRepository(db)
         self.databases = DatabaseConnectionRepository(db)
+        self.uploads = UploadRepository(db)

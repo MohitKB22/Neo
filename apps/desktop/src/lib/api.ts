@@ -16,6 +16,8 @@ import type {
   DatabaseList,
   DatabaseStatus,
   DatabaseTable,
+  UploadList,
+  UploadedFile,
   FileEntry,
   ModelHubState,
   ModelsResponse,
@@ -317,6 +319,17 @@ export const api = {
   databaseSchema: (id: string) =>
     get<{ database: string; tables: DatabaseTable[] }>(`/api/v1/databases/${id}/schema`),
   removeDatabase: (id: string) => del<{ removed: string }>(`/api/v1/databases/${id}`),
+
+  uploads: () => get<UploadList>('/api/v1/uploads'),
+  addUploads: (files: File[]) => {
+    const form = new FormData();
+    for (const file of files) form.append('files', file, file.name);
+    return request<{ uploads: UploadedFile[] }>('/api/v1/uploads', { method: 'POST', body: form });
+  },
+  openUpload: (id: string) => post<{ opened: string }>(`/api/v1/uploads/${id}/open`),
+  deleteUpload: (id: string) =>
+    del<{ deleted: { id: string; name: string; conversations: number } }>(`/api/v1/uploads/${id}`),
+  deleteAllUploads: () => del<{ deleted: number }>('/api/v1/uploads?confirm=all'),
 
   voiceStatus: () => get<Record<string, unknown>>('/api/v1/voice/status'),
   voiceAgent: () => get<VoiceAgentStatus>('/api/v1/voice/agent'),

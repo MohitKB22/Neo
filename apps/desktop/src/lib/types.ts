@@ -511,3 +511,24 @@ export interface DatabaseQueryResult {
   truncated: boolean;
   duration_ms: number;
 }
+
+/** A file the person gave Neo; Neo keeps its own copy in its uploads folder. */
+export interface UploadedFile {
+  id: string;
+  name: string;
+  path: string;
+  size_bytes: number;
+  media_type: string;
+  created_at: string;
+  /** Conversations that attached or read it. */
+  conversations: number;
+  /** Neo's copy is gone from disk (deleted outside Neo). */
+  missing: boolean;
+}
+
+export interface UploadList {
+  uploads: UploadedFile[];
+  total_bytes: number;
+  folder: string;
+  max_bytes: number;
+}

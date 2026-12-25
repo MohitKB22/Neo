@@ -28,6 +28,7 @@ from .desktop import DesktopLauncher, RecordingLauncher
 from .files.local import LocalFilesystemProvider
 from .notes.local import LocalNotesProvider
 from .terminal.local import LocalTerminalProvider
+from .uploads import UploadStore
 
 
 @dataclass
@@ -46,6 +47,8 @@ class ProviderSet:
     desktop: DesktopLauncher
     #: The databases the user connected in Settings › Databases (2.2).
     databases: DatabaseService | None = None
+    #: Files the user gave Neo, kept in <data dir>/uploads (2.2).
+    uploads: UploadStore | None = None
 
     def all(self) -> tuple[Provider, ...]:
         return (self.files, self.notes, self.terminal, self.browser)
@@ -76,10 +79,17 @@ def build_providers(
     *,
     offline: bool = False,
 ) -> ProviderSet:
+    uploads = UploadStore(
+        repositories.uploads,
+        settings.data_dir / "uploads",
+        max_bytes=settings.max_upload_bytes,
+    )
     path_guard = PathGuard(
         settings.allowed_directory_list,
         follow_symlinks=False,
         max_file_bytes=settings.max_file_read_bytes,
+        # Neo's copies of files the user gave it: readable by the tools, never written.
+        read_only_roots=[uploads.directory],
     )
     command_guard = CommandGuard(workspace_roots=settings.terminal_root_list)
     url_guard = UrlGuard(
@@ -119,4 +129,5 @@ def build_providers(
         secrets=secrets,
         desktop=desktop,
         databases=DatabaseService(repositories.databases, secrets, settings),
+        uploads=uploads,
     )

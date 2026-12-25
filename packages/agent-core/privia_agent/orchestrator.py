@@ -744,7 +744,9 @@ class Agent:
         )
         self.repositories.sessions.touch(ctx.session_id)
         if self.repositories.messages.count(ctx.session_id) <= 2:
-            self.repositories.sessions.rename(ctx.session_id, run.input_text[:60])
+            # The title is what was asked, without the attachment line.
+            title = run.input_text.split("\n\nAttached file:", 1)[0].strip()
+            self.repositories.sessions.rename(ctx.session_id, (title or run.input_text)[:60])
 
     def _fail(
         self,

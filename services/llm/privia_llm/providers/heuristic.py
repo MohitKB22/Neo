@@ -155,6 +155,18 @@ def compose_response(user_text: str, context: dict[str, Any]) -> str:
     return body or "Done."
 
 
+_UPLOAD_COPY = re.compile(r"[\\/]uploads[\\/]upl_[0-9A-Za-z]+[\\/]([^\\/]+)$")
+
+
+def _shown(path: object, fallback: str) -> str:
+    """A path as the person knows it: a file they gave Neo by its name, not Neo's copy."""
+    if not path:
+        return fallback
+    text = str(path)
+    match = _UPLOAD_COPY.search(text)
+    return match.group(1) if match else text
+
+
 def _quote(text: str) -> str:
     """Quote document text so its own Markdown cannot restyle the reply."""
     return "\n".join(f"> {line}" if line.strip() else ">" for line in text.splitlines())
@@ -174,9 +186,11 @@ def _describe(tool: str, data: Any) -> str:
     if tool == "files.read":
         text = data.get("text", "")
         preview = text[:600] + ("..." if len(text) > 600 else "")
-        return f"{data.get('path', 'The file')} contains:\n\n{_quote(preview)}"
+        return f"{_shown(data.get('path'), 'The file')} contains:\n\n{_quote(preview)}"
     if tool == "files.summarize":
-        return f"Summary of {data.get('path', 'the document')}:\n\n{data.get('summary', '')}"
+        return (
+            f"Summary of {_shown(data.get('path'), 'the document')}:\n\n{data.get('summary', '')}"
+        )
     if tool == "files.list_directory":
         entries = data.get("entries", [])
         listing = "\n".join(
