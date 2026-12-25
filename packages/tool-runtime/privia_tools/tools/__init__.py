@@ -9,6 +9,7 @@ from .browser import BROWSER_TOOLS
 from .databases import DB_TOOLS
 from .desktop import DESKTOP_TOOLS
 from .files import FILE_TOOLS
+from .memory import MEMORY_TOOLS
 from .news import NEWS_TOOLS
 from .notes import NOTE_TOOLS
 from .system import SYSTEM_TOOLS
@@ -23,6 +24,7 @@ ALL_TOOLS: list[Any] = [
     *SYSTEM_TOOLS,
     *DESKTOP_TOOLS,
     *DB_TOOLS,
+    *MEMORY_TOOLS,
 ]
 
 
@@ -39,6 +41,7 @@ __all__ = [
     "DB_TOOLS",
     "DESKTOP_TOOLS",
     "FILE_TOOLS",
+    "MEMORY_TOOLS",
     "NEWS_TOOLS",
     "NOTE_TOOLS",
     "SYSTEM_TOOLS",

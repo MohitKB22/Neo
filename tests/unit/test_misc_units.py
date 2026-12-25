@@ -70,9 +70,9 @@ def test_base_error_defaults() -> None:
 def test_registry_contains_every_family() -> None:
     registry = build_registry()
     families = {spec.family for spec in registry.specs()}
-    assert {"files", "notes", "browser", "news", "terminal", "apps", "system"} <= families
-    # Removed in 2.1.
-    assert not families & {"calendar", "email", "memory"}
+    assert {"files", "notes", "browser", "news", "terminal", "apps", "system", "memory"} <= families
+    # Removed in 2.1 (memory came back in 2.2).
+    assert not families & {"calendar", "email"}
 
 
 def test_every_tool_declares_a_coherent_spec() -> None:

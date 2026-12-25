@@ -263,7 +263,8 @@ def test_retired_data_is_counted_only_when_present(
 ) -> None:
     assert repositories.retired.counts() == {}
     _seed_retired(database)
-    assert repositories.retired.counts() == {"memories": 1, "email_drafts": 1, "notebooks": 1}
+    # Memory came back in 2.2, so its rows are no longer retired data.
+    assert repositories.retired.counts() == {"email_drafts": 1, "notebooks": 1}
 
 
 def test_retired_data_exports_without_vectors(
@@ -271,7 +272,7 @@ def test_retired_data_exports_without_vectors(
 ) -> None:
     _seed_retired(database)
     exported = repositories.retired.export()
-    assert exported["memories"][0]["content"] == "Likes espresso"
+    assert "memories" not in exported
     assert exported["email_drafts"][0]["subject"] == "Q3"
     assert exported["notebooks"][0]["title"] == "Research"
     assert "memory_vectors" not in exported
@@ -284,8 +285,11 @@ def test_retired_data_purge_erases_everything(
     repositories: Repositories, database: Database
 ) -> None:
     _seed_retired(database)
-    assert repositories.retired.purge() == {"memories": 1, "email_drafts": 1, "notebooks": 1}
+    assert repositories.retired.purge() == {"email_drafts": 1, "notebooks": 1}
     assert repositories.retired.counts() == {}
+    # Memories stay: they are live again and erased from Settings, Memory.
+    assert database.scalar("SELECT COUNT(*) FROM memories") == 1
+    assert repositories.memories.delete_all() == 1
     assert database.scalar("SELECT COUNT(*) FROM memory_vectors") == 0
 
 

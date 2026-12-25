@@ -371,6 +371,12 @@ export function Privacy() {
               options={{ conversations: true }}
               onDone={reload}
             />
+            <PurgeButton label="Delete memories" options={{ memories: true }} onDone={reload} />
+            <PurgeButton
+              label="Delete files given to Neo"
+              options={{ uploads: true }}
+              onDone={reload}
+            />
             <PurgeButton label="Delete audit log" options={{ audit_log: true }} onDone={reload} />
           </div>
           <RetiredData counts={data.retired_data ?? {}} onDone={reload} />
@@ -384,12 +390,11 @@ export function Privacy() {
 }
 
 const RETIRED_LABELS: Record<string, [string, string]> = {
-  memories: ['memory', 'memories'],
   email_drafts: ['email draft', 'email drafts'],
   notebooks: ['notebook', 'notebooks'],
 };
 
-/** Data that Memory, Email and Notebook left behind before they were removed. */
+/** Data that Email and Notebook left behind before they were removed. */
 function RetiredData({ counts, onDone }: { counts: Record<string, number>; onDone: () => void }) {
   const entries = Object.entries(counts).filter(([, count]) => count > 0);
   if (!entries.length) return null;

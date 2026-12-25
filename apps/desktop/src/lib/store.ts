@@ -55,6 +55,7 @@ export type Screen =
   | 'notes'
   | 'integrations'
   | 'databases'
+  | 'memory'
   | 'activity'
   | 'privacy'
   | 'settings'
@@ -70,6 +71,7 @@ export const SCREEN_TITLES: Record<Screen, string> = {
   notes: 'Notes',
   integrations: 'Integrations',
   databases: 'Databases',
+  memory: 'Memory',
   activity: 'Activity',
   privacy: 'Privacy Center',
   settings: 'Settings',

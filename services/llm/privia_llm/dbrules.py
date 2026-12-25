@@ -37,6 +37,9 @@ _OTHER_FEATURES = frozenset(
         Intent.WEB_READ,
         Intent.TERMINAL_RUN,
         Intent.APP_OPEN,
+        Intent.MEMORY_SAVE,
+        Intent.MEMORY_FORGET,
+        Intent.MEMORY_RECALL,
         Intent.PRIVACY_CONTROL,
         Intent.ACTIVITY_REVIEW,
     }

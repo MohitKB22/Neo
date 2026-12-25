@@ -16,6 +16,10 @@ import type {
   DatabaseList,
   DatabaseStatus,
   DatabaseTable,
+  MemoryItem,
+  MemoryKind,
+  MemoryOverview,
+  MemorySettings,
   UploadList,
   UploadedFile,
   FileEntry,
@@ -291,10 +295,22 @@ export const api = {
   setPrivacy: (patch: Record<string, unknown>) =>
     post<{ changed: Record<string, unknown> }>('/api/v1/privacy', patch),
   exportData: () => get<Record<string, unknown>>('/api/v1/privacy/export'),
-  purge: (options: { conversations?: boolean; audit_log?: boolean; retired?: boolean }) => {
+  purge: (options: {
+    conversations?: boolean;
+    audit_log?: boolean;
+    retired?: boolean;
+    memories?: boolean;
+    uploads?: boolean;
+  }) => {
     // Name every category, so a button only ever deletes what its label says.
     const search = new URLSearchParams();
-    const all = { conversations: false, audit_log: false, retired: false };
+    const all = {
+      conversations: false,
+      audit_log: false,
+      retired: false,
+      memories: false,
+      uploads: false,
+    };
     Object.entries({ ...all, ...options }).forEach(([k, v]) => search.set(k, String(Boolean(v))));
     return post<{ deleted: Record<string, number> }>(`/api/v1/privacy/purge?${search.toString()}`);
   },
@@ -322,6 +338,23 @@ export const api = {
   databaseSchema: (id: string) =>
     get<{ database: string; tables: DatabaseTable[] }>(`/api/v1/databases/${id}/schema`),
   removeDatabase: (id: string) => del<{ removed: string }>(`/api/v1/databases/${id}`),
+
+  memory: () => get<MemoryOverview>('/api/v1/memory'),
+  setMemorySettings: (changes: Partial<MemorySettings>) =>
+    put<{ settings: MemorySettings }>('/api/v1/memory/settings', changes),
+  addMemory: (body: { content: string; kind?: MemoryKind }) =>
+    post<{ memory: MemoryItem }>('/api/v1/memory', body),
+  editMemory: (
+    id: string,
+    changes: { content?: string; kind?: MemoryKind; pinned?: boolean; subject?: string },
+  ) => patch<{ memory: MemoryItem }>(`/api/v1/memory/${id}`, changes),
+  keepMemory: (id: string, content?: string) =>
+    post<{ memory: MemoryItem }>(`/api/v1/memory/${id}/keep`, content ? { content } : {}),
+  dismissMemory: (id: string) => post<{ dismissed: string }>(`/api/v1/memory/${id}/dismiss`),
+  deleteMemory: (id: string) => del<{ deleted: string }>(`/api/v1/memory/${id}`),
+  deleteAllMemories: () => del<{ deleted: number }>('/api/v1/memory?confirm=all'),
+  exportMemories: () =>
+    get<{ memories: MemoryItem[]; suggestions: MemoryItem[] }>('/api/v1/memory/export'),
 
   uploads: () => get<UploadList>('/api/v1/uploads'),
   addUploads: (files: File[]) => {

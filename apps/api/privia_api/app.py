@@ -21,6 +21,7 @@ from .routers import (
     files,
     health,
     integrations,
+    memory,
     models,
     notes,
     permissions,
@@ -100,6 +101,7 @@ def create_app(
     app.include_router(integrations.router)
     app.include_router(databases.router)
     app.include_router(uploads.router)
+    app.include_router(memory.router)
     app.include_router(voice.router)
     app.include_router(system.router)
     return app

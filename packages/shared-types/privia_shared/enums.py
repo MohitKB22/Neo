@@ -79,6 +79,7 @@ class Scope(StrEnum):
     DESKTOP_OPEN = "desktop:open"
     DB_READ = "db:read"
     DB_WRITE = "db:write"
+    MEMORY_WRITE = "memory:write"
 
     @property
     def family(self) -> str:
@@ -139,6 +140,9 @@ class Intent(StrEnum):
     WEB_READ = "web_read"
     TERMINAL_RUN = "terminal_run"
     APP_OPEN = "app_open"
+    MEMORY_SAVE = "memory_save"
+    MEMORY_FORGET = "memory_forget"
+    MEMORY_RECALL = "memory_recall"
     PRIVACY_CONTROL = "privacy_control"
     ACTIVITY_REVIEW = "activity_review"
     DATABASE_QUERY = "database_query"
@@ -186,6 +190,9 @@ class AuditAction(StrEnum):
     DATABASE_CHANGED = "database.changed"
     UPLOAD_ADDED = "upload.added"
     UPLOAD_DELETED = "upload.deleted"
+    MEMORY_SAVED = "memory.saved"
+    MEMORY_CHANGED = "memory.changed"
+    MEMORY_FORGOTTEN = "memory.forgotten"
     SETTINGS_CHANGED = "settings.changed"
     CLOUD_REQUEST = "cloud.request"
     MODEL_SWITCHED = "model.switched"

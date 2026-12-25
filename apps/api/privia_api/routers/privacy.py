@@ -132,6 +132,8 @@ async def export(container: ContainerDep, request_id: RequestIdDep) -> dict[str,
         # Connection settings only. Passwords stay in the keychain or the
         # encrypted store and are never exported.
         "databases": repositories.databases.list(),
+        "memories": repositories.memories.list("kept"),
+        "memory_suggestions": repositories.memories.list("suggested"),
         # What each file is, not its contents: the copies stay in the uploads folder.
         "uploads": [
             {k: row[k] for k in ("name", "size_bytes", "media_type", "sha256", "created_at")}
@@ -160,7 +162,7 @@ async def purge(
     conversations: bool = Query(default=False),
     audit_log: bool = Query(default=False),
     retired: bool = Query(
-        default=False, description="Memories, email drafts and notebooks from removed features"
+        default=False, description="Email drafts and notebooks from removed features"
     ),
     databases: bool = Query(
         default=False, description="Disconnect every database and delete its stored password"
@@ -168,6 +170,7 @@ async def purge(
     uploads: bool = Query(
         default=False, description="Delete Neo's copies of every file you gave it"
     ),
+    memories: bool = Query(default=False, description="Delete every memory and suggestion"),
 ) -> dict[str, Any]:
     """Erase local data. Each category is opt-in so nothing goes by accident."""
     repositories = container.repositories
@@ -183,6 +186,8 @@ async def purge(
         for scope in (Scope.DB_READ, Scope.DB_WRITE):
             container.permissions.revoke(scope)
             repositories.permissions.revoke(scope)
+    if memories and container.providers.memory is not None:
+        removed["memories"] = container.providers.memory.delete_all()
     if uploads and container.providers.uploads is not None:
         removed["uploads"] = container.providers.uploads.delete_all()
     if audit_log:

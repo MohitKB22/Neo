@@ -23,6 +23,7 @@ from typing import Any
 
 from privia_shared.agent import Classification, Entity, Plan, PlanStep
 from privia_shared.enums import Intent
+from privia_shared.wording import second_person
 
 # ---------------------------------------------------------------------------
 # Intent rules
@@ -85,6 +86,30 @@ INTENT_RULES: tuple[IntentRule, ...] = (
         r"\b(execute|run) `[^`]+`|\bnpm (run|test)\b|\bgit (status|log|diff)\b",
         0.9,
         "run command",
+    ),
+    # Memory (2.2): "remember that ...", "forget ...", "what do you know about me?"
+    _r(
+        Intent.MEMORY_SAVE,
+        r"^\s*(please\s+)?(remember|keep in mind|don'?t forget|do not forget)\b"
+        r"(?!\s+(to|when|what|how|where|who|if|whether|me)\b)",
+        0.96,
+        "remember",
+    ),
+    _r(
+        Intent.MEMORY_FORGET,
+        r"^\s*(please\s+)?forget\s+(?!(it|that|this|everything|all)\s*[.!]?\s*$)",
+        0.96,
+        "forget",
+    ),
+    _r(
+        Intent.MEMORY_RECALL,
+        r"\b(what do you (know|remember) about me|what have i told you|do you remember\b|"
+        r"remember when\b|"
+        r"what did (we|i) (talk|discuss|say|decide)|last time we\b|"
+        r"in (our|a|the) (previous|earlier|last) (conversation|chat)|"
+        r"we (talked|discussed|spoke) about)",
+        0.9,
+        "recall",
     ),
     # Apps: "open VS Code", "launch Calculator". Never notes, files, folders or links.
     _r(
@@ -191,10 +216,38 @@ TOOL_INTENTS = frozenset(
         Intent.WEB_READ,
         Intent.TERMINAL_RUN,
         Intent.APP_OPEN,
+        Intent.MEMORY_SAVE,
+        Intent.MEMORY_FORGET,
         Intent.PRIVACY_CONTROL,
         Intent.ACTIVITY_REVIEW,
     }
 )
+
+#: Intents answered only by the model on this computer: memories never leave it.
+MEMORY_INTENTS = frozenset({Intent.MEMORY_SAVE, Intent.MEMORY_FORGET, Intent.MEMORY_RECALL})
+
+_REMEMBER_RE = re.compile(
+    r"^\s*(please\s+)?(remember|keep in mind|don'?t forget|do not forget)[,:]?\s+(that\s+)?"
+    r"(?P<fact>.+?)[\s.!]*$",
+    re.IGNORECASE | re.DOTALL,
+)
+_FORGET_RE = re.compile(
+    r"^\s*(please\s+)?forget\s+(that\s+|about\s+|what i (said|told you) about\s+)?"
+    r"(?P<q>.+?)[\s.!]*$",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def memory_fact(text: str) -> str:
+    """The fact in "remember that my manager is Priya", as Neo will store it."""
+    match = _REMEMBER_RE.match(text or "")
+    return second_person(match.group("fact"))[:500] if match else ""
+
+
+def memory_query(text: str) -> str:
+    match = _FORGET_RE.match(text or "")
+    return match.group("q").strip()[:500] if match else ""
+
 
 _APP_NAME_RE = re.compile(
     r"^\s*(please\s+)?((can|could|would) you\s+)?(open|launch)\s+(up\s+)?(the\s+|my\s+)?"
@@ -648,6 +701,20 @@ def build_plan(
             command=command or _guess_command(text),
             cwd=cwd,
         )
+    elif intent is Intent.MEMORY_SAVE:
+        fact = memory_fact(text)
+        if fact:
+            step("Remember this", "memory.remember", content=fact)
+        else:
+            step("Ask what to remember")
+    elif intent is Intent.MEMORY_FORGET:
+        query = memory_query(text)
+        if query:
+            step("Forget this", "memory.forget", query=query)
+        else:
+            step("Ask what to forget")
+    elif intent is Intent.MEMORY_RECALL:
+        step("Answer from what Neo remembers")
     elif intent is Intent.APP_OPEN:
         name = app_name(text)
         if name:

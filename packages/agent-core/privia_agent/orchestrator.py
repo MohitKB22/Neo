@@ -28,6 +28,7 @@ from privia_llm.dbrules import (
 )
 from privia_llm.providers.heuristic import HeuristicProvider, compose_response
 from privia_llm.router import LLMRouter
+from privia_llm.rules import MEMORY_INTENTS
 from privia_llm.rules import build_plan as rule_plan
 from privia_llm.rules import classify as rule_classify
 from privia_llm.web import (
@@ -66,6 +67,13 @@ from privia_storage.repositories import Repositories
 from privia_tools.context import ToolContext
 from privia_tools.runtime import ToolRuntime
 
+from .memory_context import (
+    ABOUT_ME,
+    MEMORY_INSTRUCTION,
+    MemoryContext,
+    past_conversations_text,
+    recall_answer,
+)
 from .prompts import (
     CLASSIFY_SCHEMA,
     PLAN_SCHEMA,
@@ -152,6 +160,9 @@ class Agent:
                 context = await self._context(ctx.session_id)
                 context["workspace_root"] = _first_root(ctx)
                 db_match = await self._database_match(cleaned, ctx)
+                rules = rule_classify(cleaned)
+                # "Remember that ...", "forget ...", "what do you know about me?"
+                memory_turn = db_match is None and rules.intent in MEMORY_INTENTS
                 if db_match is not None:
                     record.detail = (record.detail + "; " if record.detail else "") + (
                         f"database: {db_match.name}"
@@ -175,12 +186,13 @@ class Agent:
                 )
 
             # A question about the user's own database stays on this computer:
-            # its tables and rows never go to a cloud model.
+            # its tables and rows never go to a cloud model. So do memories.
+            stay_local = db_match is not None or memory_turn
             route = await self.router.route(
                 session_id=ctx.session_id,
-                prefer=None if db_match is not None else prefer,
+                prefer=None if stay_local else prefer,
                 listener=on_switch,
-                local_only=db_match is not None,
+                local_only=stay_local,
             )
             provider = route.provider
             run = run.model_copy(
@@ -211,6 +223,8 @@ class Agent:
             with PhaseTimer(phases, AgentPhase.CLASSIFY) as record:
                 if db_match is not None:
                     classification = database_classification(db_match)
+                elif memory_turn:
+                    classification = rules
                 else:
                     classification = await self._classify(provider, cleaned, context)
                 record.detail = f"{classification.intent} ({classification.confidence})"
@@ -293,6 +307,13 @@ class Agent:
             # -- RESPOND ----------------------------------------------------
             notify({"type": "status", "phase": "respond", "message": "Writing the reply"})
             with PhaseTimer(phases, AgentPhase.RESPOND):
+                memory = await self._memory_context(
+                    cleaned,
+                    classification,
+                    ctx,
+                    local=route.location is ProcessingLocation.LOCAL,
+                    database=db_match.name if db_match is not None else None,
+                )
                 response = await self._respond(
                     provider,
                     cleaned,
@@ -300,6 +321,7 @@ class Agent:
                     results,
                     context,
                     route.degraded,
+                    memory=memory,
                     on_token=(
                         (lambda chunk: notify({"type": "token", "text": chunk})) if emit else None
                     ),
@@ -320,7 +342,7 @@ class Agent:
                 )
 
             if not verification.passed:
-                response = self._append_verification_notice(response, verification)
+                response = self._append_verification_notice(response, verification, results)
 
             run = run.model_copy(
                 update={
@@ -349,6 +371,7 @@ class Agent:
                 },
             )
             self._persist(run, ctx)
+            await self._notice(cleaned, classification, ctx)
             return run
 
         except PriviaError as exc:
@@ -450,7 +473,7 @@ class Agent:
     ) -> Plan:
         baseline = rule_plan(text, classification, context)
         rules = rule_classify(text)
-        if rules.intent is Intent.APP_OPEN:
+        if rules.intent is Intent.APP_OPEN or rules.intent in MEMORY_INTENTS:
             # "Open VS Code" has exactly one right plan; a model only adds the
             # chance of replying "I can't open apps" instead of opening it.
             return rule_plan(text, rules, context)
@@ -570,6 +593,8 @@ class Agent:
         context: dict[str, Any],
         degraded: bool,
         on_token: Callable[[str], None] | None = None,
+        *,
+        memory: MemoryContext | None = None,
     ) -> str:
         entries: list[dict[str, Any]] = [
             {
@@ -586,11 +611,23 @@ class Agent:
             "no_model": degraded,
             "tool_results": entries,
         }
+        if classification.intent is Intent.MEMORY_RECALL and (
+            degraded or provider.name == HeuristicProvider.name
+        ):
+            # No model: say plainly what Neo remembers and where it came up before.
+            composed = recall_answer(memory)
+            if on_token:
+                on_token(composed)
+            return composed
         if degraded:
             composed = compose_response(text, payload)
             if on_token:
                 on_token(composed)
             return composed
+        if memory is not None and memory.memories:
+            # Only ever on this computer: _memory_context gives nothing to a cloud model.
+            payload["memories"] = [m["content"] for m in memory.memories]
+            payload["memory_instruction"] = MEMORY_INSTRUCTION
 
         untrusted: list[str] = []
         if databases and not degraded and provider.name != HeuristicProvider.name:
@@ -636,6 +673,10 @@ class Agent:
             elif result.metadata.get("untrusted") and isinstance(result.data.get("text"), str):
                 untrusted.append(wrap_untrusted(result.data["text"], source=result.tool_name))
 
+        if memory is not None and memory.past:
+            untrusted.append(
+                wrap_untrusted(past_conversations_text(memory.past), source="past conversations")
+            )
         messages = respond_prompt(text, payload, untrusted_blocks=untrusted)
         for message in reversed(history_messages(context.get("history", []))[:-1]):
             messages.insert(1, message)
@@ -796,6 +837,49 @@ class Agent:
             return None
         return match_database(text, catalog, intent=rule_classify(text).intent)
 
+    async def _memory_context(
+        self,
+        text: str,
+        classification: Classification,
+        ctx: ToolContext,
+        *,
+        local: bool,
+        database: str | None,
+    ) -> MemoryContext | None:
+        """What Neo remembers that helps here. Nothing at all for a cloud model."""
+        service = ctx.providers.memory
+        if service is None or not local:
+            return None
+        settings = await asyncio.to_thread(service.settings)
+        if not settings.enabled:
+            return None
+        recall = classification.intent is Intent.MEMORY_RECALL
+        if recall and ABOUT_ME.search(text):
+            memories = (await asyncio.to_thread(service.list))[:20]
+        else:
+            memories = await asyncio.to_thread(service.relevant, text, database=database)
+        past = (
+            await asyncio.to_thread(service.past_conversations, text, session_id=ctx.session_id)
+            if recall
+            else []
+        )
+        # "Used" means it helped answer: not the turn that saved or forgot it, and
+        # not a memory that only came along as background.
+        used = [m for m in memories if recall or m.get("matched", True)]
+        if used and classification.intent not in (Intent.MEMORY_SAVE, Intent.MEMORY_FORGET):
+            await asyncio.to_thread(service.mark_used, used)
+        return MemoryContext(memories=memories, past=past)
+
+    async def _notice(self, text: str, classification: Classification, ctx: ToolContext) -> None:
+        """Maybe suggest something to remember. It waits in Settings, Memory."""
+        service = ctx.providers.memory
+        if service is None or classification.intent in MEMORY_INTENTS:
+            return
+        try:
+            await asyncio.to_thread(service.suggest, text, session_id=ctx.session_id)
+        except Exception:
+            return
+
     async def _context(self, session_id: str) -> dict[str, Any]:
         """The conversation so far: the last few user and assistant turns."""
         history = await asyncio.to_thread(
@@ -809,8 +893,14 @@ class Agent:
         }
 
     @staticmethod
-    def _append_verification_notice(response: str, verification: Any) -> str:
+    def _append_verification_notice(
+        response: str, verification: Any, results: Sequence[ToolResult] = ()
+    ) -> str:
         failures = [c for c in verification.checks if not c.passed]
+        failed = [r for r in results if not r.success]
+        if failed and all(r.error_code == "TOOL_PERMISSION_DENIED" for r in failed):
+            # The permission card under the reply already says what is needed.
+            failures = [c for c in failures if c.name != "tools_succeeded"]
         if not failures:
             return response
         notes = "\n".join(f"- {c.detail}" for c in failures)

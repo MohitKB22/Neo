@@ -91,16 +91,18 @@ async def test_approval_in_the_next_turn_completes_the_action(
 async def test_removed_features_are_not_planned(
     agent: Agent, context: ToolContext, grant_all
 ) -> None:
-    """Memory, email and calendar were removed (2.1): no request reaches for them."""
+    """Email and calendar were removed (2.1): no request reaches for them.
+
+    Memory came back in 2.2 (see test_memory.py).
+    """
     for text in (
-        "Remember that I prefer concise answers.",
         "Draft an email to rahul@example.com saying hello",
         "Schedule a meeting with Rahul at 3 PM tomorrow",
     ):
         run = await ask(agent, context, text)
         assert run.status is RunStatus.COMPLETED
         names = [call.tool_name for call in run.tool_calls]
-        assert not any(n.split(".")[0] in {"memory", "email", "calendar"} for n in names)
+        assert not any(n.split(".")[0] in {"email", "calendar"} for n in names)
 
 
 async def test_conversation_history_is_carried_between_turns(

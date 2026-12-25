@@ -26,6 +26,7 @@ from .browser.http import HttpBrowserProvider, MockBrowserProvider
 from .databases import DatabaseService
 from .desktop import DesktopLauncher, RecordingLauncher
 from .files.local import LocalFilesystemProvider
+from .memory import MemoryService
 from .notes.local import LocalNotesProvider
 from .terminal.local import LocalTerminalProvider
 from .uploads import UploadStore
@@ -49,6 +50,8 @@ class ProviderSet:
     databases: DatabaseService | None = None
     #: Files the user gave Neo, kept in <data dir>/uploads (2.2).
     uploads: UploadStore | None = None
+    #: What Neo remembers, managed in Settings > Memory (2.2).
+    memory: MemoryService | None = None
 
     def all(self) -> tuple[Provider, ...]:
         return (self.files, self.notes, self.terminal, self.browser)
@@ -117,6 +120,9 @@ def build_providers(
         )
 
     desktop: DesktopLauncher = RecordingLauncher() if offline else DesktopLauncher()
+    memory = MemoryService(repositories)
+    databases = DatabaseService(repositories.databases, secrets, settings)
+    databases.notes_for = memory.notes_for
 
     return ProviderSet(
         files=files,
@@ -128,6 +134,7 @@ def build_providers(
         url_guard=url_guard,
         secrets=secrets,
         desktop=desktop,
-        databases=DatabaseService(repositories.databases, secrets, settings),
+        databases=databases,
         uploads=uploads,
+        memory=memory,
     )

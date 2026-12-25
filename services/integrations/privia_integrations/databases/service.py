@@ -159,6 +159,8 @@ class DatabaseService:
         self.secrets = secrets
         self.settings = settings
         self.sql_writer = sql_writer
+        #: What the user said this database's words mean (Settings > Memory), if anything.
+        self.notes_for: Callable[[str], list[str]] | None = None
         self._engines: dict[tuple[str, bool], Engine] = {}
         self._schemas: dict[str, tuple[float, list[TableInfo]]] = {}
         self._schema_failures: dict[str, float] = {}
@@ -547,7 +549,16 @@ class DatabaseService:
                 f'"run on {spec.name}: SELECT ..."'
             )
         schema = self.schema_text(spec, question)
-        sql = await self.sql_writer(spec.label, schema, question, mode)
+        asked = question
+        notes = self.notes_for(spec.name) if self.notes_for else []
+        if notes:
+            # The user's own notes, not database content, so outside the untrusted schema.
+            asked = (
+                question
+                + "\n\nWhat the user told Neo about this database:\n"
+                + "\n".join(f"- {note}" for note in notes)
+            )
+        sql = await self.sql_writer(spec.label, schema, asked, mode)
         sql = (sql or "").strip()
         if not sql:
             raise ValidationError(

@@ -22,6 +22,7 @@ import { Files } from '@/screens/Files';
 import { Notes } from '@/screens/Notes';
 import { Integrations } from '@/screens/Integrations';
 import { Databases } from '@/screens/Databases';
+import { Memory } from '@/screens/Memory';
 import { Privacy } from '@/screens/Privacy';
 import { Settings } from '@/screens/Settings';
 import { Onboarding } from '@/screens/Onboarding';
@@ -74,6 +75,7 @@ const SCREENS: Record<Screen, () => JSX.Element> = {
   notes: Notes,
   integrations: Integrations,
   databases: Databases,
+  memory: Memory,
   activity: Activity,
   privacy: Privacy,
   settings: Settings,

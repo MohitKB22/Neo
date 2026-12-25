@@ -545,3 +545,42 @@ export interface UploadList {
   folder: string;
   max_bytes: number;
 }
+
+export type MemoryKind = 'about_you' | 'preference' | 'data';
+
+/** Something Neo remembers, or a suggestion waiting in Settings › Memory. */
+export interface MemoryItem {
+  id: string;
+  content: string;
+  kind: MemoryKind;
+  /** restored: from PRIVIA 2.0 · told: asked in chat · suggested: kept from a suggestion · added: in Settings */
+  source: 'restored' | 'told' | 'suggested' | 'added';
+  status: 'kept' | 'suggested';
+  subject: string | null;
+  pinned: boolean;
+  use_count: number;
+  last_used_at: string | null;
+  created_at: string;
+  updated_at: string;
+  /** Title of the conversation it came from, if any. */
+  conversation: string | null;
+}
+
+export interface MemorySettings {
+  enabled: boolean;
+  suggest: boolean;
+  history: boolean;
+}
+
+export interface MemoryOverview {
+  settings: MemorySettings;
+  counts: {
+    memories: number;
+    restored: number;
+    suggestions: number;
+    past_conversations: number;
+    by_kind: Record<MemoryKind, number>;
+  };
+  memories: MemoryItem[];
+  suggestions: MemoryItem[];
+}
