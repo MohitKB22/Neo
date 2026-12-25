@@ -9,7 +9,7 @@
 
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 
@@ -46,11 +46,30 @@ export function freePort(): Promise<number> {
   });
 }
 
-export function backendBinary(resourcesPath: string, packaged: boolean, appRoot: string): string {
-  const name = process.platform === 'win32' ? 'privia-backend.exe' : 'privia-backend';
-  return packaged
-    ? join(resourcesPath, 'backend', name)
-    : join(appRoot, 'resources', 'backend', name);
+/**
+ * The backend executable. It sits in its own folder (a PyInstaller --onedir
+ * build) next to the libraries it loads in place, which is what makes start-up
+ * quick. A one-file build from an older checkout still works in development.
+ */
+export function backendBinary(
+  resourcesPath: string,
+  packaged: boolean,
+  appRoot: string,
+  platform: string = process.platform,
+): string {
+  const name = platform === 'win32' ? 'privia-backend.exe' : 'privia-backend';
+  const base = packaged ? join(resourcesPath, 'backend') : join(appRoot, 'resources', 'backend');
+  const single = join(base, name);
+  if (!packaged && isFile(single)) return single;
+  return join(base, 'privia-backend', name);
+}
+
+function isFile(path: string): boolean {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
 }
 
 export class Backend {

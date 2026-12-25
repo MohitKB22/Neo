@@ -23,20 +23,13 @@ import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 
 from privia_security.secrets import SecretStore
-from privia_security.sqlguard import (
-    Dialect,
-    SqlCheck,
-    check_sql,
-    count_affected_sql,
-    inserted_rows,
-)
 from privia_shared.config import Settings
 from privia_shared.errors import (
     BadRequestError,
@@ -56,6 +49,9 @@ from .engines import (
     build_engine,
     resolved_ssl_mode,
 )
+
+if TYPE_CHECKING:
+    from privia_security.sqlguard import Dialect, SqlCheck
 
 KINDS = ("postgres", "mysql", "sqlite")
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,39}$")
@@ -422,6 +418,9 @@ class DatabaseService:
     # ------------------------------------------------------------------
 
     def check(self, spec: ConnectionSpec, sql: str) -> SqlCheck:
+        # The SQL parser loads on first use, not while Neo is starting.
+        from privia_security.sqlguard import check_sql
+
         return check_sql(sql, _dialect(spec))
 
     def run_read(self, spec: ConnectionSpec, sql: str) -> QueryResult:
@@ -468,6 +467,8 @@ class DatabaseService:
             raise PermissionDeniedError(verdict.reason, details={"database": spec.name})
         if verdict.is_read:
             raise BadRequestError("That statement only reads data; nothing would change.")
+        from privia_security.sqlguard import count_affected_sql, inserted_rows
+
         estimate = inserted_rows(verdict.sql, _dialect(spec))
         counter = count_affected_sql(verdict.sql, _dialect(spec))
         if counter:

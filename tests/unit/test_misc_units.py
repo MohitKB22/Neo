@@ -272,3 +272,30 @@ def test_offline_reply_quotes_file_contents() -> None:
         },
     )
     assert "> # Big" in reply and "> body" in reply
+
+
+def test_secret_store_does_not_look_for_the_keychain_at_start_up(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Finding the keychain is slow; with the encrypted file preferred it waits
+    until a secret is missing from the file, and is asked only once."""
+    from privia_security.secrets import KeyringBackend
+
+    probes: list[int] = []
+
+    def probe() -> bool:
+        probes.append(1)
+        return False
+
+    monkeypatch.setattr(KeyringBackend, "_probe", staticmethod(probe))
+    store = SecretStore(tmp_path)
+    assert probes == []
+
+    store.set("gemini_api_key", "AIza-test")
+    assert store.get("gemini_api_key") == "AIza-test"
+    assert probes == []  # found in the file first
+
+    assert store.get("missing_key") is None
+    assert store.get("another_missing_key") is None
+    assert probes == [1]
+    assert "keychain" not in store.backends

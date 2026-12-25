@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""Build the backend as a single executable for the desktop app.
+"""Build the backend for the desktop app.
 
-The Electron shell starts ``apps/desktop/resources/backend/privia-backend[.exe]``
+The Electron shell starts
+``apps/desktop/resources/backend/privia-backend/privia-backend[.exe]``
 (packaged into the app's resources by electron-builder). This script freezes the
 backend with PyInstaller for the machine it runs on and copies the result there.
+
+It is a folder (``--onedir``), not one file. A one-file build unpacks Python and
+every library into a new temporary folder on each launch, and macOS checks each
+of those freshly written libraries again before loading it: seconds on every
+start. The folder build loads them in place, so Neo opens quickly.
 
 Usage (from the repository root, inside the project's virtualenv):
 
@@ -79,7 +85,7 @@ def main(argv: list[str] | None = None) -> int:
         "PyInstaller",
         "--noconfirm",
         "--clean",
-        "--onefile",
+        "--onedir",
         "--name",
         "privia-backend",
         "--distpath",
@@ -102,11 +108,21 @@ def main(argv: list[str] | None = None) -> int:
     print("building the backend for", sys.platform)
     subprocess.run(command, check=True, cwd=ROOT)
 
-    built = WORK / "dist" / f"privia-backend{suffix}"
+    built = WORK / "dist" / "privia-backend"
     BINARIES.mkdir(parents=True, exist_ok=True)
-    destination = BINARIES / f"privia-backend{suffix}"
-    shutil.copy2(built, destination)
-    print(f"backend ready: {destination.relative_to(ROOT)} ({destination.stat().st_size:,} bytes)")
+    folder = BINARIES / "privia-backend"
+    # Clear the previous build, including a one-file executable of that name.
+    for old in (folder, BINARIES / f"privia-backend{suffix}"):
+        if old.is_dir() and not old.is_symlink():
+            shutil.rmtree(old)
+        elif old.exists() or old.is_symlink():
+            old.unlink()
+    # Keep PyInstaller's symlinks as links: copying them as files breaks the
+    # macOS code signature of the bundled Python.
+    shutil.copytree(built, folder, symlinks=True)
+    executable = folder / f"privia-backend{suffix}"
+    size = sum(f.stat().st_size for f in folder.rglob("*") if f.is_file() and not f.is_symlink())
+    print(f"backend ready: {executable.relative_to(ROOT)} (folder {size:,} bytes)")
     return 0
 
 

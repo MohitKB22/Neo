@@ -7,6 +7,10 @@ import {
   isDesktop,
   openExternal,
   restartBackend,
+  shellPlatform,
+  shellSettings,
+  updateShellSettings,
+  type ShellSettings,
 } from '@/lib/connection';
 import { preferencesStore, savePreferences } from '@/lib/preferences';
 import { navigate, pushToast } from '@/lib/store';
@@ -27,6 +31,56 @@ import {
 } from '@/components/primitives';
 
 export const RELEASES_URL = 'https://github.com/MohitKB22/Neo/releases';
+
+/** Starting with the computer, and staying in the menu bar: the desktop app only. */
+export function MenuBarStartup() {
+  const loaded = useAsync(() => shellSettings(), []);
+  const [values, setValues] = useState<ShellSettings | null>(null);
+  const [busy, setBusy] = useState(false);
+  const current = values ?? loaded.data ?? null;
+  if (!current) return null;
+  const where = shellPlatform() === 'win32' ? 'the taskbar tray' : 'the menu bar';
+
+  const change = async (patch: Partial<ShellSettings>) => {
+    setBusy(true);
+    try {
+      setValues(await updateShellSettings(patch));
+    } catch (caught) {
+      pushToast({ kind: 'error', title: 'Not saved', detail: (caught as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mt-2 divide-y divide-graphite-800 border-t border-graphite-800">
+      <Toggle
+        checked={current.openAtLogin}
+        disabled={busy}
+        // Starting at login means waiting quietly, ready the moment you need it.
+        onChange={(next) =>
+          void change(next ? { openAtLogin: true, startHidden: true } : { openAtLogin: false })
+        }
+        label="Open Neo when you log in"
+        description={`Neo waits in ${where}, so its icon or the shortcut opens it instantly.`}
+      />
+      <Toggle
+        checked={current.startHidden}
+        disabled={busy}
+        onChange={(next) => void change({ startHidden: next })}
+        label={`Start in ${where}`}
+        description="Open without a window. Click the icon or press the shortcut to show Neo."
+      />
+      <Toggle
+        checked={current.keepRunning}
+        disabled={busy}
+        onChange={(next) => void change({ keepRunning: next })}
+        label="Keep running when the window closes"
+        description={`Closing the window leaves Neo in ${where}, so it opens again instantly.`}
+      />
+    </div>
+  );
+}
 
 export function Settings() {
   const status = statusStore.useStore((state) => state.status);
@@ -149,6 +203,7 @@ export function Settings() {
             ]}
           />
         </div>
+        {isDesktop() ? <MenuBarStartup /> : null}
       </Section>
 
       <Section

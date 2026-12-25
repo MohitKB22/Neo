@@ -41,6 +41,7 @@ export interface ShellSettings {
   startHidden: boolean;
   keepRunning: boolean;
   shortcut: string;
+  openAtLogin: boolean;
 }
 
 export type WindowAction = 'hide' | 'minimize';

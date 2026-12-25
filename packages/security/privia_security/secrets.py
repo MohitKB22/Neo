@@ -69,8 +69,17 @@ class KeyringBackend(SecretBackend):
     def __init__(self, service: str = SERVICE_NAME) -> None:
         self.service = service
         self._index_key = "__privia_index__"
+        self._available: bool | None = None
 
     def available(self) -> bool:
+        # Asked once, then remembered: finding the keychain loads keyring and
+        # its platform backend, which is slow enough to notice at start-up.
+        if self._available is None:
+            self._available = self._probe()
+        return self._available
+
+    @staticmethod
+    def _probe() -> bool:
         try:
             import keyring
             from keyring.backends.fail import Keyring as FailKeyring
@@ -294,14 +303,16 @@ class SecretStore:
                 ordered.append(keyring_backend)
             if file_backend.available():
                 ordered.append(file_backend)
-            if preferred != "keychain" and keyring_backend.available():
+            if preferred != "keychain":
+                # Only a fallback here, so it is not looked for until a secret is
+                # missing from the file: Neo starts without touching the keychain.
                 ordered.append(keyring_backend)
             ordered.append(EnvironmentBackend())
             self._backends = ordered
 
     @property
     def backends(self) -> tuple[str, ...]:
-        return tuple(b.name for b in self._backends)
+        return tuple(b.name for b in self._backends if b.available())
 
     @property
     def writable_backend(self) -> SecretBackend | None:

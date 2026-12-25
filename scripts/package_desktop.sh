@@ -21,7 +21,7 @@ suffix=""; [[ "$label" == windows* ]] && suffix=".exe"
 echo "==> Backend"
 "$PY" -m pip install --quiet "pyinstaller>=6.10" pillow
 "$PY" packaging/backend/build_sidecar.py
-"$PY" packaging/backend/smoke_test.py "apps/desktop/resources/backend/privia-backend${suffix}"
+"$PY" packaging/backend/smoke_test.py "apps/desktop/resources/backend/privia-backend/privia-backend${suffix}"
 
 echo "==> Desktop UI and shell"
 (cd apps/desktop && (npm ci --no-audit --no-fund || npm install --no-audit --no-fund))
