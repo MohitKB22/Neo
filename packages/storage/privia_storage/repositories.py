@@ -969,7 +969,7 @@ class MemoryRepository(BaseRepository):
         return [
             _memory_row(r)
             for r in self.db.fetch_all(
-                f"SELECT {MEMORY_COLUMNS} FROM memories WHERE status = :s "  # noqa: S608
+                f"SELECT {MEMORY_COLUMNS} FROM memories WHERE status = :s "  # noqa: S608  # nosec B608
                 "ORDER BY pinned DESC, updated_at DESC",
                 {"s": status},
             )
@@ -977,7 +977,7 @@ class MemoryRepository(BaseRepository):
 
     def get(self, memory_id: str) -> dict[str, Any] | None:
         row = self.db.fetch_one(
-            f"SELECT {MEMORY_COLUMNS} FROM memories WHERE id = :id",  # noqa: S608
+            f"SELECT {MEMORY_COLUMNS} FROM memories WHERE id = :id",  # noqa: S608  # nosec B608
             {"id": memory_id},
         )
         return _memory_row(row) if row else None
@@ -1021,7 +1021,7 @@ class MemoryRepository(BaseRepository):
                 allowed["pinned"] = int(bool(allowed["pinned"]))
             sets = ", ".join(f"{k} = :{k}" for k in allowed)
             self.db.execute(
-                f"UPDATE memories SET {sets}, updated_at = :now WHERE id = :id",  # noqa: S608
+                f"UPDATE memories SET {sets}, updated_at = :now WHERE id = :id",  # noqa: S608  # nosec B608
                 {**allowed, "now": utcnow().isoformat(), "id": memory_id},
             )
         return self.get(memory_id)
@@ -1073,7 +1073,7 @@ class MemoryRepository(BaseRepository):
         params.update({"sid": exclude_session or "", "limit": limit})
         # Only placeholders are interpolated (:w0, :w1 ...); the words are parameters.
         sql = (
-            "SELECT m.session_id, m.role, m.content, m.created_at, s.title FROM messages m "  # noqa: S608
+            "SELECT m.session_id, m.role, m.content, m.created_at, s.title FROM messages m "  # noqa: S608  # nosec B608
             "JOIN sessions s ON s.id = m.session_id "
             f"WHERE m.session_id != :sid AND m.role IN ('user', 'assistant') AND ({clauses}) "
             "ORDER BY m.created_at DESC LIMIT :limit"

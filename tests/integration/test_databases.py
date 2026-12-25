@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from llm_fakes import Fake
 from sqlalchemy import text
 
 from privia_agent.orchestrator import Agent
@@ -32,7 +33,6 @@ from privia_shared.errors import (
     PermissionDeniedError,
 )
 from privia_tools.context import ToolContext
-from tests.llm_fakes import Fake
 
 # ---------------------------------------------------------------------------
 # Fixtures

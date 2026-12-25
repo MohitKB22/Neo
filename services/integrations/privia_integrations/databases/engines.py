@@ -32,7 +32,15 @@ from sqlalchemy.pool import NullPool
 from privia_shared.tls import client_context
 
 #: Host names that mean "this computer": names to compare against, not bind addresses.
-LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "0.0.0.0", ""})  # noqa: S104
+LOCAL_HOSTS = frozenset(
+    {
+        "localhost",
+        "127.0.0.1",
+        "::1",
+        "0.0.0.0",  # noqa: S104  # nosec B104
+        "",
+    }
+)
 DEFAULT_PORTS = {"postgres": 5432, "mysql": 3306}
 SSL_MODES = ("auto", "off", "require", "verify")
 
