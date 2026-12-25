@@ -90,6 +90,8 @@ describe('purge', () => {
       conversations: 'false',
       audit_log: 'false',
       retired: 'true',
+      memories: 'false',
+      uploads: 'false',
     });
   });
 });

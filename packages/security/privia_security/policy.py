@@ -239,8 +239,11 @@ _SCOPE_TEXT: dict[Scope, str] = {
     Scope.FILES_DELETE: "delete files (always asks first, one file at a time)",
     Scope.NOTES_READ: "read your notes",
     Scope.NOTES_WRITE: "create and edit your notes",
+    Scope.MEMORY_WRITE: "save and forget what you ask it to remember",
     Scope.BROWSER_READ: "fetch and read public web pages",
     Scope.TERMINAL_EXEC: "run allowlisted commands in your project folders",
     Scope.CLOUD_INFERENCE: "send this request to a cloud AI provider",
     Scope.DESKTOP_OPEN: "open installed apps, and documents in the folders you allow",
+    Scope.DB_READ: "read the databases you connected (never changes them)",
+    Scope.DB_WRITE: "change data in databases you set to allow changes (always asks first)",
 }

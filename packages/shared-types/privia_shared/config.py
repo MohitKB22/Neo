@@ -58,10 +58,19 @@ class Settings(BaseSettings):
     # --- Database ------------------------------------------------------------
     database_url: str = ""
 
+    # --- Your databases (2.2) ------------------------------------------------
+    #: Most rows a query result carries back; the rest are counted, not sent.
+    db_max_rows: int = Field(default=500, ge=1, le=10_000)
+    #: Statement timeout for queries Neo runs in your databases.
+    db_statement_timeout_seconds: float = Field(default=20.0, gt=0, le=300)
+    db_connect_timeout_seconds: float = Field(default=8.0, gt=0, le=60)
+
     # --- Local AI ------------------------------------------------------------
-    local_llm_provider: Literal["ollama", "heuristic"] = "ollama"
+    #: The app that runs models on this computer: Ollama or LM Studio (2.2).
+    local_llm_provider: Literal["ollama", "lmstudio", "heuristic"] = "ollama"
     local_llm_model: str = "llama3.1:8b"
     ollama_base_url: str = "http://127.0.0.1:11434"
+    lmstudio_base_url: str = "http://127.0.0.1:1234"
     llm_timeout_seconds: float = Field(default=90.0, gt=0, le=600)
 
     # --- Cloud AI (opt-in) ---------------------------------------------------

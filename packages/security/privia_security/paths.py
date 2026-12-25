@@ -113,10 +113,14 @@ class PathGuard:
         *,
         follow_symlinks: bool = False,
         max_file_bytes: int = 8 * 1024 * 1024,
+        read_only_roots: Iterable[Path | str] = (),
     ) -> None:
         self.follow_symlinks = follow_symlinks
         self.max_file_bytes = max_file_bytes
         self._roots: tuple[Path, ...] = self._normalise_roots(allowed_roots)
+        #: Folders Neo may read but never change, such as the copies of files
+        #: the user gave Neo. They are not "allowed folders" and are not listed.
+        self._read_only_roots: tuple[Path, ...] = self._normalise_roots(read_only_roots)
 
     # -- roots ---------------------------------------------------------------
 
@@ -149,10 +153,23 @@ class PathGuard:
     def add_root(self, root: Path | str) -> None:
         self.set_roots([*self._roots, root])
 
+    @property
+    def read_only_roots(self) -> tuple[Path, ...]:
+        return self._read_only_roots
+
+    def set_read_only_roots(self, roots: Iterable[Path | str]) -> None:
+        self._read_only_roots = self._normalise_roots(roots)
+
     # -- checks --------------------------------------------------------------
 
-    def check(self, candidate: Path | str, *, must_exist: bool = False) -> PathDecision:
-        """Validate ``candidate`` and return a decision (never raises for policy)."""
+    def check(
+        self, candidate: Path | str, *, must_exist: bool = False, write: bool = False
+    ) -> PathDecision:
+        """Validate ``candidate`` and return a decision (never raises for policy).
+
+        ``write`` is for anything that creates, changes, moves or deletes: a
+        read-only root never allows it.
+        """
         raw = str(candidate).strip()
         if not raw:
             return PathDecision(Path("."), Path("."), False, "An empty path is not valid.")
@@ -182,16 +199,25 @@ class PathGuard:
                 f"'{prefix}' holds system configuration and is permanently blocked.",
             )
 
-        if not self._roots:
-            return PathDecision(
-                resolved,
-                Path("."),
-                False,
-                "No folders have been allowed yet. Grant a folder in the Privacy Center first.",
-            )
-
         root = self._matching_root(resolved)
         if root is None:
+            read_only = self._matching_read_only_root(resolved)
+            if read_only is not None and write:
+                return PathDecision(
+                    resolved,
+                    read_only,
+                    False,
+                    "Files you gave Neo can only be read. Delete them in My Files, Given to Neo.",
+                )
+            root = read_only
+        if root is None:
+            if not self._roots:
+                return PathDecision(
+                    resolved,
+                    Path("."),
+                    False,
+                    "No folders have been allowed yet. Grant a folder in the Privacy Center first.",
+                )
             return PathDecision(
                 resolved,
                 Path("."),
@@ -216,13 +242,15 @@ class PathGuard:
 
         return PathDecision(resolved, root, True)
 
-    def resolve(self, candidate: Path | str, *, must_exist: bool = False) -> Path:
+    def resolve(
+        self, candidate: Path | str, *, must_exist: bool = False, write: bool = False
+    ) -> Path:
         """Validate and return the resolved path, raising on refusal.
 
         The error names the path as it was requested; the resolved form is added
         when a symbolic link changed it (``/etc`` is ``/private/etc`` on macOS).
         """
-        decision = self.check(candidate, must_exist=must_exist)
+        decision = self.check(candidate, must_exist=must_exist, write=write)
         if decision.allowed:
             return decision.path
         requested = str(candidate).strip()
@@ -269,6 +297,12 @@ class PathGuard:
 
     def _matching_root(self, resolved: Path) -> Path | None:
         for root in self._roots:
+            if _is_within(resolved, root):
+                return root
+        return None
+
+    def _matching_read_only_root(self, resolved: Path) -> Path | None:
+        for root in self._read_only_roots:
             if _is_within(resolved, root):
                 return root
         return None

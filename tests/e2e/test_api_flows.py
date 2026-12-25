@@ -231,7 +231,27 @@ def test_purge_deletes_only_what_was_asked(api_client) -> None:
 
 
 def test_data_from_removed_features_can_be_exported_and_erased(api_client) -> None:
-    """Memories, drafts and notebooks from before 2.1 stay until the person erases them."""
+    """Drafts and notebooks from before 2.1 stay until the person erases them."""
+    database = api_client.container.database
+    now = "2026-12-01T00:00:00+00:00"
+    database.execute(
+        "INSERT INTO email_drafts (id, subject, body, created_at, updated_at) "
+        "VALUES ('draft_1', 'Q3', 'Body', :now, :now)",
+        {"now": now},
+    )
+    assert api_client.get("/api/v1/privacy").json()["retired_data"] == {"email_drafts": 1}
+    export = api_client.get("/api/v1/privacy/export").json()
+    assert export["retired_features"]["email_drafts"][0]["subject"] == "Q3"
+
+    kept = api_client.post("/api/v1/privacy/purge?conversations=true").json()["deleted"]
+    assert "email_drafts" not in kept
+    erased = api_client.post("/api/v1/privacy/purge?retired=true").json()["deleted"]
+    assert erased["email_drafts"] == 1
+    assert api_client.get("/api/v1/privacy").json()["retired_data"] == {}
+
+
+def test_privia_2_memories_come_back_as_restored(api_client) -> None:
+    """Memory returned in 2.2: what PRIVIA 2.0 saved shows in Settings, Memory."""
     database = api_client.container.database
     now = "2026-12-01T00:00:00+00:00"
     database.execute(
@@ -239,15 +259,21 @@ def test_data_from_removed_features_can_be_exported_and_erased(api_client) -> No
         "VALUES ('mem_1', 'fact', 'Likes espresso', :now, :now)",
         {"now": now},
     )
-    assert api_client.get("/api/v1/privacy").json()["retired_data"] == {"memories": 1}
-    export = api_client.get("/api/v1/privacy/export").json()
-    assert export["retired_features"]["memories"][0]["content"] == "Likes espresso"
-
-    kept = api_client.post("/api/v1/privacy/purge?conversations=true").json()["deleted"]
-    assert "memories" not in kept
-    erased = api_client.post("/api/v1/privacy/purge?retired=true").json()["deleted"]
-    assert erased["memories"] == 1
     assert api_client.get("/api/v1/privacy").json()["retired_data"] == {}
+    overview = api_client.get("/api/v1/memory").json()
+    assert overview["counts"]["restored"] == 1
+    (memory,) = overview["memories"]
+    assert memory["content"] == "Likes espresso"
+    assert memory["source"] == "restored"
+    assert memory["kind"] == "about_you"
+    export = api_client.get("/api/v1/privacy/export").json()
+    assert export["memories"][0]["content"] == "Likes espresso"
+
+    not_retired = api_client.post("/api/v1/privacy/purge?retired=true").json()["deleted"]
+    assert "memories" not in not_retired
+    erased = api_client.post("/api/v1/privacy/purge?memories=true").json()["deleted"]
+    assert erased["memories"] == 1
+    assert api_client.get("/api/v1/memory").json()["memories"] == []
 
 
 def test_directory_grant_and_revoke(api_client, tmp_path: Path) -> None:

@@ -36,7 +36,8 @@ async def list_integrations(container: ContainerDep) -> dict[str, Any]:
 @router.get("/secrets", summary="Which credentials are stored (never their values)")
 async def secrets(container: ContainerDep) -> dict[str, Any]:
     described = container.secrets.describe()
-    stored = set(described.get("stored_keys") or [])
+    # Database passwords are managed in Settings › Databases, not listed here.
+    stored = {k for k in described.get("stored_keys") or [] if not k.startswith("db_password:")}
     for legacy, provider_id in _MODEL_KEYS.items():
         # The Model Hub name and the older name refer to the same key.
         if f"llm.{provider_id}.api_key" in stored:

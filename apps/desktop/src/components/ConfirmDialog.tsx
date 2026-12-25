@@ -90,7 +90,13 @@ export function ConfirmDialog({ request, busy = false, onApprove, onReject }: Pr
           {Object.entries(request.details).map(([key, value]) => (
             <div key={key} className="grid grid-cols-[7.5rem_1fr] gap-3 py-2.5 text-sm">
               <dt className="text-graphite-500">{key}</dt>
-              <dd className="whitespace-pre-wrap break-words text-graphite-200">{value}</dd>
+              {key === 'SQL' ? (
+                <dd className="whitespace-pre-wrap break-words rounded-md border border-graphite-800 bg-graphite-950/70 px-2 py-1.5 font-mono text-xs leading-relaxed text-graphite-200">
+                  {value}
+                </dd>
+              ) : (
+                <dd className="whitespace-pre-wrap break-words text-graphite-200">{value}</dd>
+              )}
             </div>
           ))}
         </dl>

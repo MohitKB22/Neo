@@ -5,7 +5,7 @@ import { isSettingsScreen } from '@/lib/settings';
 import { SettingsLayout } from './SettingsLayout';
 
 describe('SettingsLayout', () => {
-  it('lists the five Settings pages and marks the current one', () => {
+  it('lists the seven Settings pages and marks the current one', () => {
     render(
       <SettingsLayout current="models">
         <p>Model hub body</p>
@@ -17,6 +17,8 @@ describe('SettingsLayout', () => {
       'General',
       'AI Model Hub',
       'Integrations',
+      'Databases',
+      'Memory',
       'Activity',
       'Privacy Center',
     ]);

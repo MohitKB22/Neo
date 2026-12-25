@@ -19,12 +19,13 @@ too. Rules this module keeps:
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from privia_llm.registry import PROVIDERS, descriptor, validate_model_id
+from privia_llm.router import local_provider_for
 from privia_shared.enums import AuditAction, PermissionGrantState, Scope
 from privia_shared.errors import BadRequestError, LLMUnavailableError
 
@@ -38,6 +39,42 @@ MODEL_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._\-/]{0,79}(:[A-Za-z0-9._\-]{1,
 
 class LocalModelChoice(BaseModel):
     model: str = Field(min_length=1, max_length=128)
+    #: Switch the local app too (2.2). Omitted: keep the current one.
+    provider: Literal["ollama", "lmstudio"] | None = None
+
+
+LOCAL_APPS = {"ollama": "Ollama", "lmstudio": "LM Studio"}
+
+
+async def _local_apps(container: Any) -> list[dict[str, Any]]:
+    """Each local app: whether it answers on this computer and its models."""
+    apps: list[dict[str, Any]] = []
+    for app_id, label in LOCAL_APPS.items():
+        current = container.router.local.name == app_id
+        provider = (
+            container.router.local
+            if current
+            else local_provider_for(app_id, container.settings.local_llm_model, container.settings)
+        )
+        lister = getattr(provider, "list_models", None)
+        try:
+            info = await provider.health_check()
+            models = await lister() if lister else []
+        finally:
+            if not current:
+                await provider.close()
+        running = bool(models) or "not running" not in (info.detail or "")
+        apps.append(
+            {
+                "id": app_id,
+                "label": label,
+                "url": getattr(provider, "base_url", ""),
+                "running": running,
+                "models": sorted(m for m in models if m),
+                "active": current,
+            }
+        )
+    return apps
 
 
 class ProviderKey(BaseModel):
@@ -71,6 +108,8 @@ async def list_models(container: ContainerDep) -> dict[str, Any]:
     return {
         "local_provider": container.settings.local_llm_provider,
         "ollama_url": container.settings.ollama_base_url,
+        "lmstudio_url": container.settings.lmstudio_base_url,
+        "local_apps": await _local_apps(container),
         "local": local.model_dump(mode="json"),
         "installed": await container.router.installed_local_models(),
         "cloud": cloud.model_dump(mode="json") if cloud else None,
@@ -82,36 +121,55 @@ async def list_models(container: ContainerDep) -> dict[str, Any]:
 async def choose_local_model(
     body: LocalModelChoice, container: ContainerDep, request_id: RequestIdDep
 ) -> dict[str, Any]:
-    return await _choose_local(body.model, container, request_id)
+    return await _choose_local(body.model, container, request_id, provider=body.provider)
 
 
-async def _choose_local(model: str, container: Any, request_id: str | None) -> dict[str, Any]:
+async def _choose_local(
+    model: str, container: Any, request_id: str | None, *, provider: str | None = None
+) -> dict[str, Any]:
     model = model.strip()
     if not MODEL_NAME.match(model):
         raise BadRequestError("That is not a valid model name.", details={"model": model})
-    if container.settings.local_llm_provider != "ollama":
-        raise BadRequestError("The local provider is not Ollama, so there is nothing to choose.")
-    installed = await container.router.installed_local_models()
-    if not installed:
+    app = provider or container.settings.local_llm_provider
+    if app not in LOCAL_APPS:
         raise BadRequestError(
-            "Ollama is not running or has no models. Start Ollama, then try again.",
-            details={"ollama_url": container.settings.ollama_base_url},
+            "Neo is using its offline planner, so there is no local model to choose."
+        )
+    label = LOCAL_APPS[app]
+    candidate = (
+        container.router.local
+        if container.router.local.name == app
+        else local_provider_for(app, model, container.settings)
+    )
+    lister = getattr(candidate, "list_models", None)
+    try:
+        installed = sorted(m for m in (await lister() if lister else []) if m)
+    finally:
+        if candidate is not container.router.local:
+            await candidate.close()
+    if not installed:
+        start = "Start Ollama" if app == "ollama" else "Open LM Studio and start its server"
+        raise BadRequestError(
+            f"{label} is not running or has no models. {start}, then try again.",
+            details={"url": getattr(candidate, "base_url", "")},
         )
     if not _matches(installed, model):
+        hint = f"Run: ollama pull {model}" if app == "ollama" else "Download it in LM Studio."
         raise BadRequestError(
-            f"'{model}' is not installed. Run: ollama pull {model}",
-            details={"installed": installed},
+            f"{label} does not have '{model}'. {hint}", details={"installed": installed}
         )
 
-    previous = container.settings.local_llm_model
+    previous = f"{container.settings.local_llm_provider}:{container.settings.local_llm_model}"
+    container.repositories.settings.set("local_llm_provider", app)
     container.repositories.settings.set("local_llm_model", model)
+    object.__setattr__(container.settings, "local_llm_provider", app)
     object.__setattr__(container.settings, "local_llm_model", model)
-    container.router.set_local_model(model)
+    container.router.set_local_provider(app, model)
     container.audit.record(
         AuditAction.SETTINGS_CHANGED,
         target="local_llm_model",
         request_id=request_id,
-        detail={"from": previous, "to": model},
+        detail={"from": previous, "to": f"{app}:{model}"},
     )
     local = await container.router.local_health(force=True)
     return {"local": local.model_dump(mode="json")}
@@ -129,12 +187,13 @@ def _hub_state(container: Any) -> dict[str, Any]:
     registry = container.router.registry
     return {
         "local": {
-            "id": "ollama",
-            "label": "Ollama",
+            "id": container.settings.local_llm_provider,
+            "label": LOCAL_APPS.get(container.settings.local_llm_provider, "Offline planner"),
             "location": "local",
             "provider": container.settings.local_llm_provider,
             "model": container.settings.local_llm_model,
             "ollama_url": container.settings.ollama_base_url,
+            "lmstudio_url": container.settings.lmstudio_base_url,
         },
         "providers": [registry.describe(pid) for pid in PROVIDERS],
         "routing": registry.policy(),
@@ -281,8 +340,8 @@ async def choose_active(
     cloud processing is on and ``cloud:inference`` is granted.
     """
     registry = container.router.registry
-    if body.provider == "ollama":
-        await _choose_local(body.model, container, request_id)
+    if body.provider in LOCAL_APPS:
+        await _choose_local(body.model, container, request_id, provider=body.provider)
         registry.set_mode("local_first")
     else:
         descriptor(body.provider)

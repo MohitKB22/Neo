@@ -118,12 +118,13 @@ export interface CloudProvider {
 
 export interface ModelHubState {
   local: {
-    id: 'ollama';
+    id: 'ollama' | 'lmstudio' | 'heuristic';
     label: string;
     location: 'local';
     provider: string;
     model: string;
     ollama_url: string;
+    lmstudio_url?: string;
   };
   providers: CloudProvider[];
   routing: RoutingPolicy;
@@ -276,9 +277,21 @@ export type ChatMessage = {
   prompt?: string;
 };
 
+/** An app that runs models on this computer (2.2: Ollama or LM Studio). */
+export interface LocalApp {
+  id: 'ollama' | 'lmstudio';
+  label: string;
+  url: string;
+  running: boolean;
+  models: string[];
+  active: boolean;
+}
+
 export interface ModelsResponse {
-  local_provider: 'ollama' | 'heuristic';
+  local_provider: 'ollama' | 'lmstudio' | 'heuristic';
   ollama_url: string;
+  lmstudio_url: string;
+  local_apps: LocalApp[];
   local: ModelInfo;
   installed: string[];
   cloud: ModelInfo | null;
@@ -438,4 +451,136 @@ export interface HeadlinesResult {
   count: number;
   headlines: Headline[];
   unavailable_sources: string[];
+}
+
+export type DatabaseKind = 'postgres' | 'mysql' | 'sqlite';
+
+export interface DatabaseStatus {
+  ok?: boolean;
+  state: 'connected' | 'error' | 'unknown';
+  version?: string;
+  tables?: number;
+  read_only_session?: boolean;
+  detail?: string;
+}
+
+/** A database the person connected. The password never comes back. */
+export interface DatabaseConnection {
+  id: string;
+  name: string;
+  kind: DatabaseKind;
+  label: string;
+  host: string | null;
+  port: number | null;
+  database_name: string | null;
+  username: string | null;
+  path: string | null;
+  ssl_mode: string;
+  ssl: string;
+  allow_writes: boolean;
+  address: string;
+  has_password: boolean;
+  status: DatabaseStatus;
+  tables: number | null;
+}
+
+export interface DatabaseFields {
+  name?: string;
+  kind?: DatabaseKind;
+  host?: string | null;
+  port?: number | null;
+  database_name?: string | null;
+  username?: string | null;
+  path?: string | null;
+  ssl_mode?: string;
+  allow_writes?: boolean;
+  /** Sent once; stored in the secret store, never returned. Omit to keep, "" to remove. */
+  password?: string | null;
+}
+
+export interface DatabaseList {
+  databases: DatabaseConnection[];
+  local_model: { available: boolean; model: string; detail: string };
+}
+
+export interface DatabaseTable {
+  name: string;
+  view: boolean;
+  comment: string;
+  columns: { name: string; type: string; primary_key: boolean; references: string | null }[];
+}
+
+/** What db.query returns: the SQL that ran and the rows it read. */
+export interface DatabaseQueryResult {
+  database: string;
+  kind: DatabaseKind;
+  label: string;
+  read_only: boolean;
+  generated: boolean;
+  sql: string;
+  columns: string[];
+  rows: unknown[][];
+  row_count: number;
+  truncated: boolean;
+  duration_ms: number;
+}
+
+/** A file the person gave Neo; Neo keeps its own copy in its uploads folder. */
+export interface UploadedFile {
+  id: string;
+  name: string;
+  path: string;
+  size_bytes: number;
+  media_type: string;
+  created_at: string;
+  /** Conversations that attached or read it. */
+  conversations: number;
+  /** Neo's copy is gone from disk (deleted outside Neo). */
+  missing: boolean;
+}
+
+export interface UploadList {
+  uploads: UploadedFile[];
+  total_bytes: number;
+  folder: string;
+  max_bytes: number;
+}
+
+export type MemoryKind = 'about_you' | 'preference' | 'data';
+
+/** Something Neo remembers, or a suggestion waiting in Settings › Memory. */
+export interface MemoryItem {
+  id: string;
+  content: string;
+  kind: MemoryKind;
+  /** restored: from PRIVIA 2.0 · told: asked in chat · suggested: kept from a suggestion · added: in Settings */
+  source: 'restored' | 'told' | 'suggested' | 'added';
+  status: 'kept' | 'suggested';
+  subject: string | null;
+  pinned: boolean;
+  use_count: number;
+  last_used_at: string | null;
+  created_at: string;
+  updated_at: string;
+  /** Title of the conversation it came from, if any. */
+  conversation: string | null;
+}
+
+export interface MemorySettings {
+  enabled: boolean;
+  suggest: boolean;
+  history: boolean;
+}
+
+export interface MemoryOverview {
+  settings: MemorySettings;
+  counts: {
+    memories: number;
+    restored: number;
+    suggestions: number;
+    past_conversations: number;
+    by_kind: Record<MemoryKind, number>;
+  };
+  memories: MemoryItem[];
+  suggestions: MemoryItem[];
 }

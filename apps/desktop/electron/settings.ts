@@ -15,12 +15,15 @@ export interface ShellSettings {
   keepRunning: boolean;
   /** Electron accelerator for "show Neo and talk". */
   shortcut: string;
+  /** Start Neo when you log in to the computer. */
+  openAtLogin: boolean;
 }
 
 export const DEFAULT_SETTINGS: ShellSettings = {
   startHidden: false,
   keepRunning: true,
   shortcut: 'CommandOrControl+Shift+Space',
+  openAtLogin: false,
 };
 
 const MODIFIERS = new Set([
@@ -56,6 +59,7 @@ export function sanitise(input: unknown, base: ShellSettings = DEFAULT_SETTINGS)
     startHidden: typeof raw.startHidden === 'boolean' ? raw.startHidden : base.startHidden,
     keepRunning: typeof raw.keepRunning === 'boolean' ? raw.keepRunning : base.keepRunning,
     shortcut: validShortcut(raw.shortcut) ? raw.shortcut : base.shortcut,
+    openAtLogin: typeof raw.openAtLogin === 'boolean' ? raw.openAtLogin : base.openAtLogin,
   };
 }
 

@@ -7,11 +7,16 @@ import {
   isDesktop,
   openExternal,
   restartBackend,
+  shellPlatform,
+  shellSettings,
+  updateShellSettings,
+  type ShellSettings,
 } from '@/lib/connection';
 import { preferencesStore, savePreferences } from '@/lib/preferences';
 import { navigate, pushToast } from '@/lib/store';
 import { refreshStatus, statusStore } from '@/lib/status';
 import { formatBytes, formatDuration } from '@/lib/format';
+import type { LocalApp } from '@/lib/types';
 import {
   Chip,
   Dot,
@@ -26,6 +31,56 @@ import {
 } from '@/components/primitives';
 
 export const RELEASES_URL = 'https://github.com/MohitKB22/Neo/releases';
+
+/** Starting with the computer, and staying in the menu bar: the desktop app only. */
+export function MenuBarStartup() {
+  const loaded = useAsync(() => shellSettings(), []);
+  const [values, setValues] = useState<ShellSettings | null>(null);
+  const [busy, setBusy] = useState(false);
+  const current = values ?? loaded.data ?? null;
+  if (!current) return null;
+  const where = shellPlatform() === 'win32' ? 'the taskbar tray' : 'the menu bar';
+
+  const change = async (patch: Partial<ShellSettings>) => {
+    setBusy(true);
+    try {
+      setValues(await updateShellSettings(patch));
+    } catch (caught) {
+      pushToast({ kind: 'error', title: 'Not saved', detail: (caught as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mt-2 divide-y divide-graphite-800 border-t border-graphite-800">
+      <Toggle
+        checked={current.openAtLogin}
+        disabled={busy}
+        // Starting at login means waiting quietly, ready the moment you need it.
+        onChange={(next) =>
+          void change(next ? { openAtLogin: true, startHidden: true } : { openAtLogin: false })
+        }
+        label="Open Neo when you log in"
+        description={`Neo waits in ${where}, so its icon or the shortcut opens it instantly.`}
+      />
+      <Toggle
+        checked={current.startHidden}
+        disabled={busy}
+        onChange={(next) => void change({ startHidden: next })}
+        label={`Start in ${where}`}
+        description="Open without a window. Click the icon or press the shortcut to show Neo."
+      />
+      <Toggle
+        checked={current.keepRunning}
+        disabled={busy}
+        onChange={(next) => void change({ keepRunning: next })}
+        label="Keep running when the window closes"
+        description={`Closing the window leaves Neo in ${where}, so it opens again instantly.`}
+      />
+    </div>
+  );
+}
 
 export function Settings() {
   const status = statusStore.useStore((state) => state.status);
@@ -148,6 +203,7 @@ export function Settings() {
             ]}
           />
         </div>
+        {isDesktop() ? <MenuBarStartup /> : null}
       </Section>
 
       <Section
@@ -173,15 +229,21 @@ export function Settings() {
   );
 }
 
-function ModelSettings() {
+export function ModelSettings() {
   const models = useAsync(() => api.models(), []);
   const [switching, setSwitching] = useState<string | null>(null);
+  const [picked, setPicked] = useState<LocalApp['id'] | null>(null);
 
   const choose = async (model: string) => {
     setSwitching(model);
     try {
-      await api.setLocalModel(model);
-      pushToast({ kind: 'success', title: 'Model changed', detail: model });
+      await api.setLocalModel(model, app?.id);
+      pushToast({
+        kind: 'success',
+        title: 'Model changed',
+        detail: app ? `${app.label} · ${model}` : model,
+      });
+      setPicked(null);
       models.reload();
       void refreshStatus();
     } catch (caught) {
@@ -192,12 +254,17 @@ function ModelSettings() {
   };
 
   const data = models.data;
-  const ollamaMissing = data?.local_provider === 'ollama' && data.installed.length === 0;
+  const apps = data?.local_apps ?? [];
+  const activeId = data?.local_provider === 'heuristic' ? null : (data?.local_provider ?? null);
+  // The app being looked at: the one picked here, else the one Neo uses.
+  const app = apps.find((a) => a.id === (picked ?? activeId)) ?? apps[0];
+  const installed = app ? app.models : (data?.installed ?? []);
+  const appInUse = Boolean(app && app.id === activeId);
 
   return (
     <Section
       title="AI model"
-      description="Neo runs models on this computer through Ollama. Local models use your own hardware, so there is no subscription and nothing leaves the machine."
+      description="Neo runs models on this computer through Ollama or LM Studio. Local models use your own hardware, so there is no subscription and nothing leaves the machine."
       action={
         <button
           type="button"
@@ -214,12 +281,45 @@ function ModelSettings() {
       ) : data ? (
         <>
           <dl className="divide-y divide-graphite-800 text-sm">
+            {apps.length ? (
+              <Row label="Local app">
+                <div
+                  role="radiogroup"
+                  aria-label="Local app"
+                  className="inline-flex gap-1 rounded-lg border border-graphite-700 bg-graphite-950/60 p-0.5"
+                >
+                  {apps.map((option) => {
+                    const selected = option.id === app?.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => setPicked(option.id)}
+                        className={`flex items-center gap-2 rounded-md px-3 py-1 text-xs transition-colors ${
+                          selected
+                            ? 'border border-brand-line bg-brand-soft text-graphite-100'
+                            : 'border border-transparent text-graphite-400 hover:text-graphite-100'
+                        }`}
+                      >
+                        <Dot tone={option.running ? 'ok' : 'idle'} />
+                        {option.label}
+                        {option.id === activeId ? (
+                          <span className="text-2xs text-graphite-500">in use</span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </Row>
+            ) : null}
             <Row label="Local runtime">
               <StatusLine
-                ok={data.local.available}
+                ok={appInUse ? data.local.available : Boolean(app?.running)}
                 text={
-                  data.local_provider === 'ollama'
-                    ? `Ollama at ${data.ollama_url}`
+                  app
+                    ? `${app.label} at ${app.url}${app.running ? '' : ' (not running)'}`
                     : 'Offline planner (no model)'
                 }
               />
@@ -254,12 +354,19 @@ function ModelSettings() {
             </Row>
           </dl>
 
-          {data.installed.length ? (
+          {app && !appInUse && installed.length ? (
+            <p className="mt-4 text-xs text-graphite-400">
+              Choose a model below to switch Neo to {app.label}.
+            </p>
+          ) : null}
+          {installed.length ? (
             <div className="mt-4">
-              <p className="label mb-2">Installed models</p>
+              <p className="label mb-2">{app ? `Models in ${app.label}` : 'Installed models'}</p>
               <ul className="space-y-1">
-                {data.installed.map((name) => {
-                  const active = name === data.local.model || name === `${data.local.model}:latest`;
+                {installed.map((name) => {
+                  const active =
+                    appInUse &&
+                    (name === data.local.model || name === `${data.local.model}:latest`);
                   return (
                     <li
                       key={name}
@@ -290,10 +397,67 @@ function ModelSettings() {
             </div>
           ) : null}
 
-          {ollamaMissing ? <OllamaGuide /> : null}
+          {app && installed.length === 0 ? (
+            app.id === 'lmstudio' ? (
+              <LMStudioGuide running={app.running} />
+            ) : (
+              <OllamaGuide />
+            )
+          ) : null}
         </>
       ) : null}
     </Section>
+  );
+}
+
+function LMStudioGuide({ running }: { running: boolean }) {
+  const step = (n: number, body: React.ReactNode) => (
+    <li className="flex gap-3">
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-graphite-600 text-2xs text-graphite-300">
+        {n}
+      </span>
+      <span>{body}</span>
+    </li>
+  );
+  return (
+    <div className="mt-4 rounded-xl border border-graphite-700 bg-graphite-900 p-4">
+      <p className="text-sm font-medium text-graphite-100">
+        {running ? 'LM Studio has no models yet' : 'Set up LM Studio'}
+      </p>
+      <ol className="mt-3 space-y-3 text-sm text-graphite-400">
+        {step(
+          1,
+          <>
+            Install LM Studio, a free app for local models, from{' '}
+            <button
+              type="button"
+              className="text-graphite-100 underline decoration-brand-line underline-offset-2"
+              onClick={() => void openExternal('https://lmstudio.ai')}
+            >
+              lmstudio.ai
+            </button>
+            , then open it.
+          </>,
+        )}
+        {step(
+          2,
+          <>
+            Download a model in LM Studio&apos;s Discover tab, for example Llama 3.2 3B (good for 8
+            GB of RAM) or Qwen 2.5 7B (better answers, 16 GB recommended).
+          </>,
+        )}
+        {step(
+          3,
+          <>
+            Start its local server: Developer, then Start server, or run
+            <code className="mx-1 rounded bg-graphite-800 px-1.5 py-0.5 font-mono text-xs text-graphite-100">
+              lms server start
+            </code>
+            . Then press Check again.
+          </>,
+        )}
+      </ol>
+    </div>
   );
 }
 

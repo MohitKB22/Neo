@@ -23,10 +23,13 @@ from .base import (
     Provider,
 )
 from .browser.http import HttpBrowserProvider, MockBrowserProvider
+from .databases import DatabaseService
 from .desktop import DesktopLauncher, RecordingLauncher
 from .files.local import LocalFilesystemProvider
+from .memory import MemoryService
 from .notes.local import LocalNotesProvider
 from .terminal.local import LocalTerminalProvider
+from .uploads import UploadStore
 
 
 @dataclass
@@ -43,6 +46,12 @@ class ProviderSet:
     secrets: SecretStore
     #: Opens installed apps and documents. Not an integration: it has no account.
     desktop: DesktopLauncher
+    #: The databases the user connected in Settings › Databases (2.2).
+    databases: DatabaseService | None = None
+    #: Files the user gave Neo, kept in <data dir>/uploads (2.2).
+    uploads: UploadStore | None = None
+    #: What Neo remembers, managed in Settings > Memory (2.2).
+    memory: MemoryService | None = None
 
     def all(self) -> tuple[Provider, ...]:
         return (self.files, self.notes, self.terminal, self.browser)
@@ -73,10 +82,17 @@ def build_providers(
     *,
     offline: bool = False,
 ) -> ProviderSet:
+    uploads = UploadStore(
+        repositories.uploads,
+        settings.data_dir / "uploads",
+        max_bytes=settings.max_upload_bytes,
+    )
     path_guard = PathGuard(
         settings.allowed_directory_list,
         follow_symlinks=False,
         max_file_bytes=settings.max_file_read_bytes,
+        # Neo's copies of files the user gave it: readable by the tools, never written.
+        read_only_roots=[uploads.directory],
     )
     command_guard = CommandGuard(workspace_roots=settings.terminal_root_list)
     url_guard = UrlGuard(
@@ -104,6 +120,9 @@ def build_providers(
         )
 
     desktop: DesktopLauncher = RecordingLauncher() if offline else DesktopLauncher()
+    memory = MemoryService(repositories)
+    databases = DatabaseService(repositories.databases, secrets, settings)
+    databases.notes_for = memory.notes_for
 
     return ProviderSet(
         files=files,
@@ -115,4 +134,7 @@ def build_providers(
         url_guard=url_guard,
         secrets=secrets,
         desktop=desktop,
+        databases=databases,
+        uploads=uploads,
+        memory=memory,
     )

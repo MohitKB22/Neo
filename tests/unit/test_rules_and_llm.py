@@ -28,6 +28,8 @@ NOW = datetime(2026, 8, 14, 10, 0, tzinfo=timezone.utc)
         ("Turn off cloud AI.", Intent.PRIVACY_CONTROL),
         ("hi", Intent.CHITCHAT),
         ("read https://example.com/pricing", Intent.WEB_READ),
+        ("Open VS Code", Intent.APP_OPEN),
+        ("please launch the Calculator app", Intent.APP_OPEN),
     ],
 )
 def test_intent_classification(utterance: str, expected: Intent) -> None:
@@ -42,15 +44,45 @@ def test_intent_classification(utterance: str, expected: Intent) -> None:
         "Show my meetings tomorrow.",
         "Schedule a meeting with Rahul at 3 PM tomorrow.",
         "Draft an email to the recruiter.",
-        "Remember that I prefer concise answers.",
-        "What do you remember about me?",
     ],
 )
 def test_removed_features_plan_no_tools(utterance: str) -> None:
-    """Calendar, email and memory were removed (2.1); nothing plans a call to them."""
+    """Calendar and email were removed (2.1); nothing plans a call to them."""
     plan = build_plan(utterance, classify(utterance), {})
     names = {step.tool_name.split(".")[0] for step in plan.steps if step.tool_name}
-    assert not names & {"calendar", "email", "memory"}
+    assert not names & {"calendar", "email"}
+
+
+@pytest.mark.parametrize(
+    ("utterance", "tool", "arguments"),
+    [
+        (
+            "Remember that I prefer concise answers.",
+            "memory.remember",
+            {"content": "You prefer concise answers."},
+        ),
+        (
+            "remember that my manager is Priya",
+            "memory.remember",
+            {"content": "Your manager is Priya."},
+        ),
+        ("Forget that my manager is Priya", "memory.forget", {"query": "my manager is Priya"}),
+        ("What do you remember about me?", None, None),
+        ("remember when we fixed the crash?", None, None),
+    ],
+)
+def test_memory_requests_plan_memory_tools(utterance: str, tool: str | None, arguments) -> None:  # type: ignore[no-untyped-def]
+    """Memory came back in 2.2: remember and forget are tools; recall needs none."""
+    classification = classify(utterance)
+    assert classification.intent.value.startswith("memory_")
+    plan = build_plan(utterance, classification, {})
+    calls = [(s.tool_name, s.arguments) for s in plan.steps if s.tool_name]
+    assert calls == ([(tool, arguments)] if tool else [])
+
+
+@pytest.mark.parametrize("utterance", ["remember to buy milk", "forget it", "take a note: milk"])
+def test_other_requests_are_not_memory(utterance: str) -> None:
+    assert not classify(utterance).intent.value.startswith("memory_")
 
 
 @pytest.mark.parametrize(
@@ -246,3 +278,33 @@ def test_has_reference() -> None:
     assert has_reference("prefix ${0.a} suffix")
     assert not has_reference("plain")
     assert not has_reference(42)
+
+
+@pytest.mark.parametrize(
+    ("utterance", "name"),
+    [
+        ("open vs code", "vs code"),
+        ("Open VS Code.", "VS Code"),
+        ("please open Visual Studio Code", "Visual Studio Code"),
+        ("can you launch the Calculator app for me?", "Calculator"),
+        ("open Safari please", "Safari"),
+    ],
+)
+def test_opening_an_app_plans_apps_open(utterance: str, name: str) -> None:
+    plan = build_plan(utterance, classify(utterance))
+    assert [(s.tool_name, s.arguments) for s in plan.steps] == [("apps.open", {"name": name})]
+
+
+@pytest.mark.parametrize(
+    "utterance",
+    [
+        "open my notes",
+        "open the file report.pdf",
+        "open https://example.com",
+        "open a new chat",
+        "open folder downloads",
+        "start the build",
+    ],
+)
+def test_other_things_that_open_are_not_apps(utterance: str) -> None:
+    assert classify(utterance).intent is not Intent.APP_OPEN

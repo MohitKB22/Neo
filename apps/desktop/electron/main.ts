@@ -175,6 +175,18 @@ function trayMenu(): Menu {
     { type: 'separator' },
     { label: 'Privacy & permissions', click: () => showWindow('privacy') },
     { type: 'separator' },
+    {
+      label: 'Open Neo at login',
+      type: 'checkbox',
+      checked: settings.openAtLogin,
+      click: (item) => {
+        // Starting at login means waiting in the menu bar, not opening a window.
+        changeSettings(
+          item.checked ? { openAtLogin: true, startHidden: true } : { openAtLogin: false },
+        );
+      },
+    },
+    { type: 'separator' },
     { label: 'Quit Neo', role: 'quit' },
   ]);
 }
@@ -335,6 +347,21 @@ function registerIpc(): void {
       : await dialog.showOpenDialog(options);
     return result.canceled ? null : (result.filePaths[0] ?? null);
   });
+  handle('privia:pick-database-file', async (event) => {
+    const owner = BrowserWindow.fromWebContents(event.sender) ?? undefined;
+    const options = {
+      title: 'Choose a SQLite database file',
+      properties: ['openFile' as const],
+      filters: [
+        { name: 'SQLite databases', extensions: ['sqlite', 'sqlite3', 'db', 'db3', 's3db'] },
+        { name: 'All files', extensions: ['*'] },
+      ],
+    };
+    const result = owner
+      ? await dialog.showOpenDialog(owner, options)
+      : await dialog.showOpenDialog(options);
+    return result.canceled ? null : (result.filePaths[0] ?? null);
+  });
   handle('privia:open-external', async (_event, url) => {
     if (!isExternalWebUrl(url)) throw new Error('Only web links can be opened.');
     await shell.openExternal(url.trim());
@@ -352,23 +379,52 @@ function registerIpc(): void {
         throw new Error('Unknown window action.');
     }
   });
-  handle('privia:shell-settings:get', () => ({ ...settings }));
+  handle('privia:shell-settings:get', () => ({ ...settings, openAtLogin: loginItemOn() }));
   handle('privia:shell-settings:set', (_event, patch) => {
     if (!patch || typeof patch !== 'object') throw new Error('Settings must be an object.');
-    const raw = patch as Record<string, unknown>;
-    if ('shortcut' in raw && !validShortcut(raw.shortcut)) {
-      throw new Error('That shortcut is not valid. Use a modifier and one key.');
-    }
-    const next = sanitise({ ...settings, ...raw }, settings);
-    if (next.shortcut !== settings.shortcut && !registerShortcut(next.shortcut)) {
-      registerShortcut(settings.shortcut);
-      throw new Error('Another app is using that shortcut. Choose a different one.');
-    }
-    settings = next;
-    saveSettings(settingsFile(), settings);
-    tray?.setContextMenu(trayMenu());
-    return { ...settings };
+    return changeSettings(patch as Record<string, unknown>);
   });
+}
+
+function changeSettings(raw: Record<string, unknown>): ShellSettings {
+  if ('shortcut' in raw && !validShortcut(raw.shortcut)) {
+    throw new Error('That shortcut is not valid. Use a modifier and one key.');
+  }
+  const next = sanitise({ ...settings, ...raw }, settings);
+  if (next.shortcut !== settings.shortcut && !registerShortcut(next.shortcut)) {
+    registerShortcut(settings.shortcut);
+    throw new Error('Another app is using that shortcut. Choose a different one.');
+  }
+  if (next.openAtLogin !== loginItemOn()) setLoginItem(next.openAtLogin);
+  settings = next;
+  saveSettings(settingsFile(), settings);
+  tray?.setContextMenu(trayMenu());
+  return { ...settings };
+}
+
+// -- open at login -------------------------------------------------------------
+
+// Windows hands these to Neo when it starts at login. macOS passes nothing, so
+// there Neo starts in the menu bar because "Start in the menu bar" is on.
+const LOGIN_ARGS = ['--hidden'];
+
+/** Whether the system starts Neo at login. The system's answer wins: someone may
+ * have removed Neo from Login Items in System Settings. */
+function loginItemOn(): boolean {
+  if (!app.isPackaged) return settings.openAtLogin;
+  return app.getLoginItemSettings({ args: LOGIN_ARGS }).openAtLogin;
+}
+
+function setLoginItem(open: boolean): void {
+  // A development build never registers itself to start at login.
+  if (!app.isPackaged) return;
+  app.setLoginItemSettings({ openAtLogin: open, args: LOGIN_ARGS });
+}
+
+/** This launch came from logging in, so Neo waits in the menu bar. */
+function openedAtLogin(): boolean {
+  if (process.argv.includes('--hidden')) return true;
+  return app.isPackaged && app.getLoginItemSettings().wasOpenedAtLogin === true;
 }
 
 // -- lifecycle -----------------------------------------------------------------
@@ -378,14 +434,20 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on('second-instance', () => showWindow());
 
+  // Start the backend straight away, while Electron is still getting ready: it
+  // is the slowest part of opening Neo, so it should not wait for the window.
+  const starting = Backend.create({
+    binary: backendBinary(process.resourcesPath, app.isPackaged, APP_ROOT),
+    externalUrl: app.isPackaged ? undefined : process.env.PRIVIA_API_URL,
+    externalToken: process.env.PRIVIA_API_TOKEN,
+  }).then((created) => {
+    created.start();
+    return created;
+  });
+
   app.whenReady().then(async () => {
     settings = loadSettings(settingsFile());
-    backend = await Backend.create({
-      binary: backendBinary(process.resourcesPath, app.isPackaged, APP_ROOT),
-      externalUrl: app.isPackaged ? undefined : process.env.PRIVIA_API_URL,
-      externalToken: process.env.PRIVIA_API_TOKEN,
-    });
-    backend.start();
+    backend = await starting;
 
     lockDown();
     serveBundle();
@@ -394,7 +456,8 @@ if (!app.requestSingleInstanceLock()) {
     createTray();
     registerShortcut(settings.shortcut);
 
-    main = createWindow(!settings.startHidden || !tray);
+    settings.openAtLogin = loginItemOn();
+    main = createWindow(!(settings.startHidden || openedAtLogin()) || !tray);
 
     app.on('activate', () => showWindow());
   });
@@ -408,6 +471,7 @@ if (!app.requestSingleInstanceLock()) {
   });
   app.on('will-quit', () => {
     globalShortcut.unregisterAll();
-    backend?.stop();
+    if (backend) backend.stop();
+    else void starting.then((created) => created.stop());
   });
 }

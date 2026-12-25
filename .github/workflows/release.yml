@@ -83,7 +83,7 @@ jobs:
         shell: bash
         run: |
           suffix=""; [[ "$RUNNER_OS" == "Windows" ]] && suffix=".exe"
-          python packaging/backend/smoke_test.py "apps/desktop/resources/backend/privia-backend${suffix}"
+          python packaging/backend/smoke_test.py "apps/desktop/resources/backend/privia-backend/privia-backend${suffix}"
 
       - uses: actions/setup-node@v7
         with:
@@ -141,7 +141,7 @@ jobs:
         run: |
           app="$(ls -d apps/desktop/release-build/mac*/Neo.app | head -n 1)"
           codesign --verify --deep --strict --verbose=2 "$app"
-          backend="$app/Contents/Resources/backend/privia-backend"
+          backend="$app/Contents/Resources/backend/privia-backend/privia-backend"
           codesign --display --verbose=2 --entitlements - "$backend"
           # Without both of these macOS refuses the microphone (voice agent).
           plutil -extract NSMicrophoneUsageDescription raw "$app/Contents/Info.plist"

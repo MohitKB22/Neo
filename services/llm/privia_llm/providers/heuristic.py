@@ -155,6 +155,18 @@ def compose_response(user_text: str, context: dict[str, Any]) -> str:
     return body or "Done."
 
 
+_UPLOAD_COPY = re.compile(r"[\\/]uploads[\\/]upl_[0-9A-Za-z]+[\\/]([^\\/]+)$")
+
+
+def _shown(path: object, fallback: str) -> str:
+    """A path as the person knows it: a file they gave Neo by its name, not Neo's copy."""
+    if not path:
+        return fallback
+    text = str(path)
+    match = _UPLOAD_COPY.search(text)
+    return match.group(1) if match else text
+
+
 def _quote(text: str) -> str:
     """Quote document text so its own Markdown cannot restyle the reply."""
     return "\n".join(f"> {line}" if line.strip() else ">" for line in text.splitlines())
@@ -174,9 +186,11 @@ def _describe(tool: str, data: Any) -> str:
     if tool == "files.read":
         text = data.get("text", "")
         preview = text[:600] + ("..." if len(text) > 600 else "")
-        return f"{data.get('path', 'The file')} contains:\n\n{_quote(preview)}"
+        return f"{_shown(data.get('path'), 'The file')} contains:\n\n{_quote(preview)}"
     if tool == "files.summarize":
-        return f"Summary of {data.get('path', 'the document')}:\n\n{data.get('summary', '')}"
+        return (
+            f"Summary of {_shown(data.get('path'), 'the document')}:\n\n{data.get('summary', '')}"
+        )
     if tool == "files.list_directory":
         entries = data.get("entries", [])
         listing = "\n".join(
@@ -192,6 +206,9 @@ def _describe(tool: str, data: Any) -> str:
             f"{data.get('name')}: {data.get('size_bytes', 0):,} bytes, "
             f"modified {str(data.get('modified_at', ''))[:16]}."
         )
+
+    if tool.startswith("db."):
+        return _describe_database(tool, data)
 
     if tool == "notes.create":
         return f"Created the note \"{data.get('title')}\"."
@@ -305,6 +322,49 @@ def _conversational(user_text: str, intent: str, context: dict[str, Any]) -> str
         "I did not find a tool that fits that request. Try asking me a question about the "
         "world, to find a file, take a note, read a web page, check the news, or run a command."
     )
+
+
+def _plain(value: Any, limit: int = 120) -> str:
+    """A database value as inert text: Markdown in a cell can't restyle the reply."""
+    text = "" if value is None else str(value)
+    text = text if len(text) <= limit else text[:limit] + "…"
+    for char in "\\`*_[]()<>#|":
+        text = text.replace(char, "\\" + char)
+    return text
+
+
+def _describe_database(tool: str, data: dict[str, Any]) -> str:
+    name = data.get("database", "the database")
+    if tool == "db.query":
+        columns = data.get("columns") or []
+        rows = data.get("rows") or []
+        if not rows:
+            return f"Nothing in {name} matches that."
+        if len(rows) == 1 and len(columns) == 1:
+            return f"{_plain(columns[0])}: **{_plain(rows[0][0])}** (from {name})."
+        count = data.get("row_count", len(rows))
+        more = ", showing the first ones" if data.get("truncated") else ""
+        first = ", ".join(
+            f"{_plain(c, 40)} {_plain(v)}" for c, v in list(zip(columns, rows[0], strict=False))[:4]
+        )
+        return f"{name} returned {count} row{'s' if count != 1 else ''}{more}. First: {first}."
+    if tool == "db.change":
+        changed = data.get("rows_affected", 0)
+        return (
+            f"Done. The {str(data.get('statement', 'change')).lower()} on "
+            f"{data.get('table', 'the table')} in {name} changed {changed} "
+            f"row{'s' if changed != 1 else ''}."
+        )
+    if tool == "db.prepare_change":
+        return f"Ready to change {name}: {data.get('sql', '')}"
+    if tool == "db.list":
+        entries = data.get("databases") or []
+        if not entries:
+            return "No databases are connected. Add one in Settings › Databases."
+        return "Your databases: " + ", ".join(
+            f"{e.get('name')} ({len(e.get('tables') or [])} tables)" for e in entries
+        )
+    return f"{_friendly(tool)} finished."
 
 
 def _friendly(tool: str) -> str:

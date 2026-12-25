@@ -20,6 +20,9 @@ const SCOPE_TEXT: Record<string, string> = {
   'terminal:exec': 'run allowlisted commands in your project folders',
   'cloud:inference': 'send this request to a cloud AI provider',
   'desktop:open': 'open installed apps, and documents in the folders you allow',
+  'db:read': 'read the databases you connected (never changes them)',
+  'db:write': 'change data in databases you set to allow changes (always asks first)',
+  'memory:write': 'save and forget what you ask it to remember',
 };
 
 interface Props {

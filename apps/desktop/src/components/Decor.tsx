@@ -7,6 +7,7 @@
  */
 
 import { useId } from 'react';
+import { NeoMark } from './NeoMark';
 
 export function Beams({ className = '' }: { className?: string }) {
   const id = useId().replace(/:/g, '');
@@ -158,15 +159,7 @@ export function Halo({ className = '' }: { className?: string }) {
 export function Wordmark({ collapsed = false }: { collapsed?: boolean }) {
   return (
     <span className="flex items-center gap-2.5" aria-label="Neo">
-      <svg aria-hidden viewBox="0 0 14 26" className="h-6 w-3.5 shrink-0">
-        <defs>
-          <linearGradient id="privia-slash" x1="0" y1="1" x2="1" y2="0">
-            <stop offset="0" style={{ stopColor: 'rgb(var(--c-accent-strong))' }} />
-            <stop offset="1" style={{ stopColor: 'rgb(var(--c-accent-hi))' }} />
-          </linearGradient>
-        </defs>
-        <polygon points="9,0 14,0 5,26 0,26" fill="url(#privia-slash)" />
-      </svg>
+      <NeoMark className="h-7 w-7 shrink-0" label="" />
       {!collapsed ? (
         <span className="text-[1.1rem] font-semibold tracking-[0.06em] text-graphite-100">Neo</span>
       ) : null}

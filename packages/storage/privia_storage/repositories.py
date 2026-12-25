@@ -653,17 +653,19 @@ def _fts_query(raw: str) -> str:
 
 
 class RetiredDataRepository(BaseRepository):
-    """What Memory, Email drafts and Notebook stored before they were removed (2.1).
+    """What Email drafts and Notebook stored before they were removed (2.1).
 
     Nothing reads these tables any more. They stay on disk, untouched, until the
     person exports or erases them in the Privacy Center: removing a feature must
     never delete someone's data behind their back. Embedding vectors are left out
     of the export; they are derived data, not something a person wrote.
+
+    Memory came back in 2.2 (Settings > Memory), so its rows are no longer
+    retired: :class:`MemoryRepository` owns them.
     """
 
     #: Export label -> table. Order matters for erasing (children first).
     TABLES: tuple[tuple[str, str], ...] = (
-        ("memories", "memories"),
         ("email_drafts", "email_drafts"),
         ("notebook_messages", "notebook_messages"),
         ("notebook_documents", "notebook_artifacts"),
@@ -672,7 +674,7 @@ class RetiredDataRepository(BaseRepository):
         ("notebooks", "notebooks"),
     )
     #: Derived tables erased along with them.
-    DERIVED = ("memory_vectors", "notebook_chunk_vectors")
+    DERIVED = ("notebook_chunk_vectors",)
 
     def _exists(self, table: str) -> bool:
         # Table names in this class come from the fixed tuples above, never from
@@ -690,7 +692,6 @@ class RetiredDataRepository(BaseRepository):
         """How many items each retired feature left behind (only non-empty ones)."""
         out: dict[str, int] = {}
         for label, table in (
-            ("memories", "memories"),
             ("email_drafts", "email_drafts"),
             ("notebooks", "notebooks"),
         ):
@@ -869,6 +870,316 @@ class SettingsRepository(BaseRepository):
         self.db.execute("DELETE FROM settings WHERE key = :k", {"k": key})
 
 
+# ---------------------------------------------------------------------------
+# Databases the user connected (2.2)
+# ---------------------------------------------------------------------------
+
+#: Columns a caller may set. ``id`` and the timestamps are managed here.
+DATABASE_CONNECTION_FIELDS = (
+    "name",
+    "kind",
+    "host",
+    "port",
+    "database_name",
+    "username",
+    "path",
+    "ssl_mode",
+    "allow_writes",
+)
+
+
+class DatabaseConnectionRepository(BaseRepository):
+    """Connection settings for the user's own databases. Never their passwords."""
+
+    def list(self) -> builtins.list[dict[str, Any]]:
+        rows = self.db.fetch_all("SELECT * FROM database_connections ORDER BY lower(name)")
+        return [_connection_row(r) for r in rows]
+
+    def get(self, connection_id: str) -> dict[str, Any] | None:
+        row = self.db.fetch_one(
+            "SELECT * FROM database_connections WHERE id = :id", {"id": connection_id}
+        )
+        return _connection_row(row) if row else None
+
+    def get_by_name(self, name: str) -> dict[str, Any] | None:
+        row = self.db.fetch_one(
+            "SELECT * FROM database_connections WHERE lower(name) = lower(:n)", {"n": name}
+        )
+        return _connection_row(row) if row else None
+
+    def create(self, fields: dict[str, Any]) -> dict[str, Any]:
+        now = utcnow().isoformat()
+        values = {k: fields.get(k) for k in DATABASE_CONNECTION_FIELDS}
+        values["allow_writes"] = int(bool(values.get("allow_writes")))
+        values["ssl_mode"] = values.get("ssl_mode") or "auto"
+        connection_id = new_id("dbc")
+        values.update({"id": connection_id, "now": now})
+        self.db.execute(
+            "INSERT INTO database_connections (id, name, kind, host, port, database_name, "
+            "username, path, ssl_mode, allow_writes, created_at, updated_at) VALUES "
+            "(:id, :name, :kind, :host, :port, :database_name, :username, :path, :ssl_mode, "
+            ":allow_writes, :now, :now)",
+            values,
+        )
+        created = self.get(connection_id)
+        assert created is not None
+        return created
+
+    def update(self, connection_id: str, fields: dict[str, Any]) -> dict[str, Any]:
+        updates = {k: v for k, v in fields.items() if k in DATABASE_CONNECTION_FIELDS}
+        if "allow_writes" in updates:
+            updates["allow_writes"] = int(bool(updates["allow_writes"]))
+        if updates:
+            assignments = _assignments(updates)
+            updates["id"] = connection_id
+            updates["now"] = utcnow().isoformat()
+            sql = (
+                f"UPDATE database_connections SET {assignments}, updated_at = :now "  # noqa: S608  # nosec
+                "WHERE id = :id"
+            )
+            self.db.execute(sql, updates)
+        updated = self.get(connection_id)
+        if updated is None:
+            raise NotFoundError("That database is not connected.", details={"id": connection_id})
+        return updated
+
+    def delete(self, connection_id: str) -> bool:
+        existing = self.get(connection_id)
+        if existing is None:
+            return False
+        self.db.execute("DELETE FROM database_connections WHERE id = :id", {"id": connection_id})
+        return True
+
+    def delete_all(self) -> int:
+        count = int(self.db.scalar("SELECT COUNT(*) FROM database_connections") or 0)
+        self.db.execute("DELETE FROM database_connections")
+        return count
+
+
+MEMORY_COLUMNS = (
+    "id, kind, content, tags_json, provenance, session_id, pinned, use_count, last_used_at, "
+    "created_at, updated_at, status, source, subject"
+)
+
+
+class MemoryRepository(BaseRepository):
+    """What Neo remembers (2.2). Suggestions wait here with status 'suggested'."""
+
+    def list(self, status: str = "kept") -> builtins.list[dict[str, Any]]:
+        return [
+            _memory_row(r)
+            for r in self.db.fetch_all(
+                f"SELECT {MEMORY_COLUMNS} FROM memories WHERE status = :s "  # noqa: S608  # nosec B608
+                "ORDER BY pinned DESC, updated_at DESC",
+                {"s": status},
+            )
+        ]
+
+    def get(self, memory_id: str) -> dict[str, Any] | None:
+        row = self.db.fetch_one(
+            f"SELECT {MEMORY_COLUMNS} FROM memories WHERE id = :id",  # noqa: S608  # nosec B608
+            {"id": memory_id},
+        )
+        return _memory_row(row) if row else None
+
+    def create(
+        self,
+        *,
+        content: str,
+        kind: str,
+        source: str,
+        status: str = "kept",
+        subject: str | None = None,
+        session_id: str | None = None,
+    ) -> dict[str, Any]:
+        now = utcnow().isoformat()
+        memory_id = new_id("mem")
+        self.db.execute(
+            "INSERT INTO memories (id, kind, content, tags_json, provenance, session_id, pinned, "
+            "use_count, created_at, updated_at, status, source, subject) VALUES (:id, :kind, "
+            ":content, '[]', :prov, :sid, 0, 0, :now, :now, :status, :source, :subject)",
+            {
+                "id": memory_id,
+                "kind": kind,
+                "content": content,
+                "prov": f"neo:{source}",
+                "sid": session_id,
+                "now": now,
+                "status": status,
+                "source": source,
+                "subject": subject,
+            },
+        )
+        row = self.get(memory_id)
+        assert row is not None
+        return row
+
+    def update(self, memory_id: str, fields: dict[str, Any]) -> dict[str, Any] | None:
+        allowed = {k: v for k, v in fields.items() if k in MEMORY_EDITABLE}
+        if allowed:
+            if "pinned" in allowed:
+                allowed["pinned"] = int(bool(allowed["pinned"]))
+            sets = ", ".join(f"{k} = :{k}" for k in allowed)
+            self.db.execute(
+                f"UPDATE memories SET {sets}, updated_at = :now WHERE id = :id",  # noqa: S608  # nosec B608
+                {**allowed, "now": utcnow().isoformat(), "id": memory_id},
+            )
+        return self.get(memory_id)
+
+    def mark_used(self, memory_ids: Iterable[str]) -> None:
+        now = utcnow().isoformat()
+        for memory_id in memory_ids:
+            self.db.execute(
+                "UPDATE memories SET use_count = use_count + 1, last_used_at = :now "
+                "WHERE id = :id",
+                {"now": now, "id": memory_id},
+            )
+
+    def delete(self, memory_id: str) -> bool:
+        if self.get(memory_id) is None:
+            return False
+        self.db.execute("DELETE FROM memory_vectors WHERE memory_id = :id", {"id": memory_id})
+        self.db.execute("DELETE FROM memories WHERE id = :id", {"id": memory_id})
+        return True
+
+    def delete_all(self) -> int:
+        count = int(self.db.scalar("SELECT COUNT(*) FROM memories") or 0)
+        self.db.execute("DELETE FROM memory_vectors")
+        self.db.execute("DELETE FROM memories")
+        return count
+
+    def count(self, status: str = "kept", source: str | None = None) -> int:
+        if source is None:
+            return int(
+                self.db.scalar("SELECT COUNT(*) FROM memories WHERE status = :s", {"s": status})
+                or 0
+            )
+        return int(
+            self.db.scalar(
+                "SELECT COUNT(*) FROM memories WHERE status = :s AND source = :src",
+                {"s": status, "src": source},
+            )
+            or 0
+        )
+
+    def search_messages(
+        self, words: Sequence[str], *, exclude_session: str | None, limit: int = 40
+    ) -> builtins.list[dict[str, Any]]:
+        """Messages from other conversations that mention any of ``words``."""
+        if not words:
+            return []
+        clauses = " OR ".join(f"m.content LIKE :w{i} ESCAPE '\\'" for i in range(len(words)))
+        params: dict[str, Any] = {f"w{i}": f"%{_like(w)}%" for i, w in enumerate(words)}
+        params.update({"sid": exclude_session or "", "limit": limit})
+        # Only placeholders are interpolated (:w0, :w1 ...); the words are parameters.
+        sql = (
+            "SELECT m.session_id, m.role, m.content, m.created_at, s.title FROM messages m "  # noqa: S608  # nosec B608
+            "JOIN sessions s ON s.id = m.session_id "
+            f"WHERE m.session_id != :sid AND m.role IN ('user', 'assistant') AND ({clauses}) "
+            "ORDER BY m.created_at DESC LIMIT :limit"
+        )
+        return self.db.fetch_all(sql, params)  # nosec B608
+
+    def conversation_count(self) -> int:
+        return int(self.db.scalar("SELECT COUNT(*) FROM sessions") or 0)
+
+
+MEMORY_EDITABLE = frozenset({"content", "kind", "subject", "pinned", "status", "source"})
+
+
+def _memory_row(row: dict[str, Any]) -> dict[str, Any]:
+    data = dict(row)
+    data["pinned"] = bool(data.get("pinned"))
+    data.pop("tags_json", None)
+    return data
+
+
+def _like(text: str) -> str:
+    """``text`` for a LIKE pattern, with its wildcards escaped (ESCAPE '\\')."""
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+class UploadRepository(BaseRepository):
+    """Files the user gave Neo. The bytes live on disk; this keeps what they are."""
+
+    def list(self) -> builtins.list[dict[str, Any]]:
+        return self.db.fetch_all("SELECT * FROM uploads ORDER BY created_at DESC, name")
+
+    def get(self, upload_id: str) -> dict[str, Any] | None:
+        return self.db.fetch_one("SELECT * FROM uploads WHERE id = :id", {"id": upload_id})
+
+    def create(
+        self,
+        *,
+        upload_id: str,
+        name: str,
+        stored_path: str,
+        size_bytes: int,
+        media_type: str,
+        sha256: str,
+    ) -> dict[str, Any]:
+        self.db.execute(
+            "INSERT INTO uploads (id, name, stored_path, size_bytes, media_type, sha256, "
+            "created_at) VALUES (:id, :name, :path, :size, :type, :sha, :now)",
+            {
+                "id": upload_id,
+                "name": name,
+                "path": stored_path,
+                "size": size_bytes,
+                "type": media_type,
+                "sha": sha256,
+                "now": utcnow().isoformat(),
+            },
+        )
+        row = self.get(upload_id)
+        assert row is not None
+        return row
+
+    def conversations_using(self, stored_path: str) -> int:
+        """How many conversations mention the file (it was attached or read there)."""
+        pattern = f"%{_like(stored_path)}%"
+        return int(
+            self.db.scalar(
+                "SELECT COUNT(DISTINCT session_id) FROM messages "
+                "WHERE content LIKE :p ESCAPE '\\'",
+                {"p": pattern},
+            )
+            or 0
+        )
+
+    def forget_reads(self, stored_path: str) -> int:
+        """Drop what Neo's tools read from the file; the conversations keep their messages."""
+        encoded = json_dumps(stored_path)[1:-1]  # as it appears inside arguments_json
+        pattern = f"%{_like(encoded)}%"
+        count = int(
+            self.db.scalar(
+                "SELECT COUNT(*) FROM tool_results WHERE data_json IS NOT NULL AND call_id IN "
+                "(SELECT id FROM tool_calls WHERE arguments_json LIKE :p ESCAPE '\\')",
+                {"p": pattern},
+            )
+            or 0
+        )
+        self.db.execute(
+            "UPDATE tool_results SET data_json = NULL, metadata_json = '{}', truncated = 0 "
+            "WHERE call_id IN (SELECT id FROM tool_calls WHERE arguments_json LIKE :p "
+            "ESCAPE '\\')",
+            {"p": pattern},
+        )
+        return count
+
+    def delete(self, upload_id: str) -> bool:
+        if self.get(upload_id) is None:
+            return False
+        self.db.execute("DELETE FROM uploads WHERE id = :id", {"id": upload_id})
+        return True
+
+
+def _connection_row(row: dict[str, Any]) -> dict[str, Any]:
+    data = dict(row)
+    data["allow_writes"] = bool(data.get("allow_writes"))
+    return data
+
+
 class Repositories:
     """Convenience aggregate so callers hold one object, not eleven."""
 
@@ -886,3 +1197,6 @@ class Repositories:
         self.audit = AuditRepository(db)
         self.settings = SettingsRepository(db)
         self.retired = RetiredDataRepository(db)
+        self.databases = DatabaseConnectionRepository(db)
+        self.uploads = UploadRepository(db)
+        self.memories = MemoryRepository(db)

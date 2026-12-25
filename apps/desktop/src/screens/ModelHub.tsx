@@ -94,7 +94,9 @@ function RightNow({ data }: { data: ModelHubState }) {
         label="On this computer"
         tone="ok"
         value={
-          data.local.provider === 'ollama' ? `Ollama · ${data.local.model}` : 'Offline planner'
+          data.local.provider === 'ollama' || data.local.provider === 'lmstudio'
+            ? `${data.local.label} · ${data.local.model}`
+            : 'Offline planner'
         }
         detail="Nothing leaves the machine."
       />

@@ -35,6 +35,7 @@ from privia_shared.permissions import PolicyRequest
 from .base import LLMProvider
 from .chain import Listener, ProviderChain
 from .providers.heuristic import HeuristicProvider
+from .providers.lmstudio import LMStudioProvider
 from .providers.ollama import OllamaProvider
 from .registry import ProviderRegistry
 
@@ -74,6 +75,8 @@ class LLMRouter:
         self._local_health: tuple[float, ModelInfo] | None = None
         self._cloud_health: tuple[float, ModelInfo] | None = None
         self._lock = asyncio.Lock()
+        #: Local providers switched away from, closed with the router.
+        self._retired: list[LLMProvider] = []
 
     # -- health ---------------------------------------------------------------
 
@@ -139,6 +142,15 @@ class LLMRouter:
         self.local.model = model
         self.invalidate_health()
 
+    def set_local_provider(self, provider: str, model: str) -> None:
+        """Switch the local app (Ollama or LM Studio) and its model."""
+        if provider == self.local.name:
+            self.set_local_model(model)
+            return
+        self._retired.append(self.local)
+        self.local = local_provider_for(provider, model, self.settings)
+        self.invalidate_health()
+
     # -- routing --------------------------------------------------------------
 
     async def route(
@@ -148,12 +160,31 @@ class LLMRouter:
         prefer: ProcessingLocation | None = None,
         cloud_enabled_override: bool | None = None,
         listener: Listener | None = None,
+        local_only: bool = False,
     ) -> RouteDecision:
         """Pick the provider for one request.
 
         ``listener`` receives an event whenever a cloud provider fails and the
         request moves to a backup or to the local model.
+
+        ``local_only`` is for requests that carry the user's private data (their
+        databases, their memories): the local model answers, or the offline
+        engine does. No cloud provider is considered, whatever AI Model Hub says.
         """
+        if local_only:
+            local_health = await self.local_health()
+            if local_health.available:
+                return RouteDecision(
+                    self.local,
+                    ProcessingLocation.LOCAL,
+                    "Your own data stays on this computer.",
+                )
+            return RouteDecision(
+                self.fallback,
+                ProcessingLocation.LOCAL,
+                local_health.detail or "No local model is running; using the offline planner.",
+                degraded=True,
+            )
         cloud_enabled = (
             self.settings.cloud_processing_enabled
             if cloud_enabled_override is None
@@ -248,7 +279,7 @@ class LLMRouter:
     # -- lifecycle ------------------------------------------------------------
 
     async def close(self) -> None:
-        for provider in (self.local, self._pinned_cloud, self.fallback):
+        for provider in (self.local, self._pinned_cloud, self.fallback, *self._retired):
             if provider is not None:
                 await provider.close()
         await self.registry.close()
@@ -270,10 +301,19 @@ class LLMRouter:
 
 
 def build_local_provider(settings: Settings) -> LLMProvider:
-    if settings.local_llm_provider == "heuristic":
+    return local_provider_for(settings.local_llm_provider, settings.local_llm_model, settings)
+
+
+def local_provider_for(provider: str, model: str, settings: Settings) -> LLMProvider:
+    """The local provider for ``provider``: Ollama, LM Studio or the offline planner."""
+    if provider == "heuristic":
         return HeuristicProvider()
+    if provider == "lmstudio":
+        return LMStudioProvider(
+            model, settings.lmstudio_base_url, timeout_seconds=settings.llm_timeout_seconds
+        )
     return OllamaProvider(
-        settings.local_llm_model,
+        model,
         settings.ollama_base_url,
         timeout_seconds=settings.llm_timeout_seconds,
     )

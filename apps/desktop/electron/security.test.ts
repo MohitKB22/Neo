@@ -64,4 +64,10 @@ describe('shell settings', () => {
     });
     expect(sanitise(null)).toEqual(DEFAULT_SETTINGS);
   });
+
+  it('does not open at login unless asked', () => {
+    expect(DEFAULT_SETTINGS.openAtLogin).toBe(false);
+    expect(sanitise({ openAtLogin: 'yes' }).openAtLogin).toBe(false);
+    expect(sanitise({ openAtLogin: true }).openAtLogin).toBe(true);
+  });
 });

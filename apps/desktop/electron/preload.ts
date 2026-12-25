@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('privia', {
   backendStatus: () => ipcRenderer.invoke('privia:backend-status'),
   restartBackend: () => ipcRenderer.invoke('privia:backend-restart'),
   pickFolder: () => ipcRenderer.invoke('privia:pick-folder'),
+  pickDatabaseFile: () => ipcRenderer.invoke('privia:pick-database-file'),
   openExternal: (url: string) => ipcRenderer.invoke('privia:open-external', url),
   windowAction: (action: string) => ipcRenderer.invoke('privia:window', action),
   getShellSettings: () => ipcRenderer.invoke('privia:shell-settings:get'),

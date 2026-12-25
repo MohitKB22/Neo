@@ -20,6 +20,7 @@ import type {
   PermissionPrompt as Prompt,
   Session,
   StreamEvent,
+  UploadedFile,
 } from '@/lib/types';
 import { basename, formatDuration, formatRelative, shortenPath, titleCase } from '@/lib/format';
 import { useVoice } from '@/hooks/useVoice';
@@ -27,8 +28,10 @@ import { useDebounced } from '@/hooks/useDebounced';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { PermissionPrompt } from '@/components/PermissionPrompt';
 import { ToolTimeline } from '@/components/ToolTimeline';
+import { DatabaseResults } from '@/components/DatabaseResult';
 import { Waveform } from '@/components/Waveform';
 import { Markdown } from '@/components/Markdown';
+import { giveToNeo, splitAttachment } from '@/lib/uploads';
 import { Chip, Dot, Icon, Logo, Spinner, Toggle } from '@/components/primitives';
 
 const SUGGESTIONS = [
@@ -62,6 +65,22 @@ export function Workspace() {
   const status = statusStore.useStore((state) => state.status);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [given, setGiven] = useState<GivenFiles | null>(null);
+  // Which attachments are files given to Neo, and which of those still exist.
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .uploads()
+      .then((body) => {
+        if (!cancelled) {
+          setGiven({ folder: body.folder, paths: new Set(body.uploads.map((u) => u.path)) });
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [messages.length]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirmation, setConfirmation] = useState<ConfirmationRequest | null>(null);
@@ -407,6 +426,7 @@ export function Workspace() {
               <Message
                 key={message.id}
                 message={message}
+                given={given}
                 canRegenerate={!busy && Boolean(message.prompt)}
                 onRegenerate={() =>
                   message.prompt && void send(message.prompt, { regenerate: true })
@@ -686,9 +706,9 @@ function ModelPicker({
               </div>
             ) : models.installed.length === 0 ? (
               <p className="px-2.5 py-2 text-xs text-graphite-400">
-                {models.local_provider === 'ollama'
-                  ? 'Ollama is not running or has no models. Neo is using its offline planner.'
-                  : 'The offline planner is in use.'}{' '}
+                {models.local_provider === 'heuristic'
+                  ? 'The offline planner is in use.'
+                  : `${models.local_provider === 'lmstudio' ? 'LM Studio' : 'Ollama'} is not running or has no models. Neo is using its offline planner.`}{' '}
                 <button
                   type="button"
                   className="text-graphite-200 underline"
@@ -709,13 +729,15 @@ function ModelPicker({
                     aria-selected={current}
                     disabled={switching !== null}
                     onClick={() =>
-                      current ? onPrefer('local') : void switchTo('ollama', name, 'local')
+                      current
+                        ? onPrefer('local')
+                        : void switchTo(models.local_provider, name, 'local')
                     }
                     className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-graphite-200 hover:bg-graphite-750"
                   >
                     <Icon name="cpu" className="h-3.5 w-3.5 text-graphite-500" />
                     <span className="flex-1 truncate font-mono text-xs">{name}</span>
-                    {switching === `ollama:${name}` ? (
+                    {switching === `${models.local_provider}:${name}` ? (
                       <Spinner className="h-3.5 w-3.5" />
                     ) : current ? (
                       <Icon name="check" className="h-3.5 w-3.5 text-brand" />
@@ -871,22 +893,55 @@ function EmptyConversation({ onPick }: { onPick: (prompt: string) => void }) {
   );
 }
 
+/** Files given to Neo, to show an attachment as deleted once its copy is gone. */
+interface GivenFiles {
+  folder: string;
+  paths: Set<string>;
+}
+
+function AttachmentChip({ path, given }: { path: string; given: GivenFiles | null }) {
+  const wasGiven = Boolean(given && given.folder && path.startsWith(given.folder));
+  const deleted = wasGiven && !given!.paths.has(path);
+  return (
+    <span
+      title={deleted ? 'This file was deleted from Neo' : path}
+      className={`mt-2 inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2 py-1 text-xs ${
+        deleted
+          ? 'border-graphite-700 text-graphite-500'
+          : 'border-graphite-600 bg-graphite-900/60 text-graphite-300'
+      }`}
+    >
+      <Icon name={deleted ? 'trash' : 'paperclip'} className="h-3.5 w-3.5 shrink-0" />
+      <span className={`truncate ${deleted ? 'line-through' : ''}`}>{basename(path)}</span>
+      {deleted ? <span className="shrink-0">deleted from Neo</span> : null}
+    </span>
+  );
+}
+
 function Message({
   message,
+  given,
   canRegenerate,
   onRegenerate,
 }: {
   message: ChatMessage;
+  given: GivenFiles | null;
   canRegenerate: boolean;
   onRegenerate: () => void;
 }) {
   const [copied, setCopied] = useState(false);
 
   if (message.role === 'user') {
+    const { text, path } = splitAttachment(message.content);
     return (
       <div className="flex justify-end">
         <div className="max-w-[80%] animate-fade-in whitespace-pre-wrap break-words rounded-2xl rounded-br-md border border-graphite-700/60 bg-graphite-800 px-4 py-2.5 text-[0.9rem] leading-relaxed text-graphite-100">
-          {message.content}
+          {text}
+          {path ? (
+            <div>
+              <AttachmentChip path={path} given={given} />
+            </div>
+          ) : null}
         </div>
       </div>
     );
@@ -926,6 +981,10 @@ function Message({
             <Spinner className="h-3.5 w-3.5" />
             {message.activity}…
           </p>
+        ) : null}
+
+        {message.toolResults?.length && !message.streaming ? (
+          <DatabaseResults results={message.toolResults} />
         ) : null}
 
         {message.toolCalls?.length || message.accessed?.length ? (
@@ -1162,6 +1221,29 @@ function AttachPicker({
   const debounced = useDebounced(query, 250);
   const [results, setResults] = useState<FileEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [recent, setRecent] = useState<UploadedFile[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const chooser = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .uploads()
+      .then((body) => {
+        if (!cancelled) setRecent(body.uploads.filter((u) => !u.missing).slice(0, 5));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const upload = async (files: File[]) => {
+    setUploading(true);
+    const [first] = await giveToNeo(files.slice(0, 1));
+    setUploading(false);
+    if (first) onPick(first.path);
+  };
 
   useEffect(() => {
     if (!debounced.trim()) {
@@ -1194,6 +1276,27 @@ function AttachPicker({
         onClick={onClose}
       />
       <div className="panel-raised absolute bottom-full left-0 z-30 mb-2 w-[26rem] animate-fade-in p-2">
+        <button
+          type="button"
+          onClick={() => chooser.current?.click()}
+          disabled={uploading}
+          className="mb-2 flex w-full items-center gap-2 rounded-md border border-graphite-700 px-2.5 py-2 text-left text-sm text-graphite-200 hover:bg-graphite-750"
+        >
+          {uploading ? <Spinner /> : <Icon name="upload" className="h-4 w-4 text-brand" />}
+          <span className="flex-1">Upload from this computer…</span>
+          <span className="text-2xs text-graphite-500">Neo keeps a copy</span>
+        </button>
+        <input
+          ref={chooser}
+          type="file"
+          className="hidden"
+          aria-label="Choose a file to give Neo"
+          onChange={(event) => {
+            const files = Array.from(event.target.files ?? []);
+            event.target.value = '';
+            void upload(files);
+          }}
+        />
         <input
           autoFocus
           value={query}
@@ -1206,9 +1309,31 @@ function AttachPicker({
           {error ? (
             <p className="px-2 py-2 text-xs text-caution">{error}</p>
           ) : results === null ? (
-            <p className="px-2 py-2 text-xs text-graphite-500">
-              Neo can attach files only from folders you allowed in the Privacy Center.
-            </p>
+            <>
+              {recent.length ? (
+                <>
+                  <p className="px-2 pb-1 pt-1 text-2xs uppercase tracking-wide text-graphite-500">
+                    Given to Neo
+                  </p>
+                  {recent.map((file) => (
+                    <button
+                      key={file.id}
+                      type="button"
+                      onClick={() => onPick(file.path)}
+                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-graphite-750"
+                    >
+                      <Icon name="file" className="h-3.5 w-3.5 shrink-0 text-graphite-500" />
+                      <span className="min-w-0 flex-1 truncate text-sm text-graphite-200">
+                        {file.name}
+                      </span>
+                    </button>
+                  ))}
+                </>
+              ) : null}
+              <p className="px-2 py-2 text-xs text-graphite-500">
+                Search finds files in the folders you allowed in the Privacy Center.
+              </p>
+            </>
           ) : results.length === 0 ? (
             <p className="px-2 py-2 text-xs text-graphite-500">No files match.</p>
           ) : (

@@ -39,7 +39,7 @@ function serve(privacy: PrivacyState) {
           : key === 'GET /api/v1/permissions'
             ? { scopes: [], grants: [] }
             : key === 'POST /api/v1/privacy/purge'
-              ? { deleted: { memories: 3, notebooks: 1 } }
+              ? { deleted: { email_drafts: 3, notebooks: 1 } }
               : {};
       return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
     }),
@@ -52,21 +52,38 @@ afterEach(() => {
 });
 
 describe('Privacy Center', () => {
-  it('has no Memory switch and no separate memory or notebook erase buttons', async () => {
+  it('erases memories and files given to Neo separately, each after a confirmation', async () => {
     serve(state());
     render(<Privacy />);
     await screen.findByText('Nothing is leaving this device');
-    expect(screen.queryByText('Memory')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Delete memories' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete notebooks' })).not.toBeInTheDocument();
     expect(screen.queryByText('From features Neo no longer has')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete memories' }));
+    expect(calls.some((c) => c.startsWith('POST /api/v1/privacy/purge'))).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.startsWith('POST /api/v1/privacy/purge'))).toMatch(
+        /memories=true/,
+      ),
+    );
+    const sent = calls.find((c) => c.startsWith('POST /api/v1/privacy/purge'))!;
+    expect(sent).not.toMatch(/uploads=true|conversations=true|retired=true/);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete files given to Neo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
+    await waitFor(() =>
+      expect(calls.filter((c) => c.startsWith('POST /api/v1/privacy/purge'))[1]).toMatch(
+        /uploads=true/,
+      ),
+    );
   });
 
   it('lists data left by removed features and erases only that, after a confirmation', async () => {
-    serve(state({ retired_data: { memories: 3, notebooks: 1 } }));
+    serve(state({ retired_data: { email_drafts: 3, notebooks: 1 } }));
     render(<Privacy />);
     await screen.findByText('From features Neo no longer has');
-    expect(screen.getByText(/3 memories, 1 notebook\./)).toBeInTheDocument();
+    expect(screen.getByText(/3 email drafts, 1 notebook\./)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Erase them' }));
     expect(calls.some((c) => c.startsWith('POST /api/v1/privacy/purge'))).toBe(false);
@@ -74,7 +91,7 @@ describe('Privacy Center', () => {
 
     await waitFor(() =>
       expect(calls).toContain(
-        'POST /api/v1/privacy/purge?conversations=false&audit_log=false&retired=true',
+        'POST /api/v1/privacy/purge?conversations=false&audit_log=false&retired=true&memories=false&uploads=false',
       ),
     );
   });

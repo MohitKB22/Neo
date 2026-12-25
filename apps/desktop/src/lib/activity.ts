@@ -55,6 +55,8 @@ const ACTION_TEXT: Record<string, string> = {
   'email.sent': 'Sent an email',
   'calendar.event_created': 'Added an event',
   'calendar.event_cancelled': 'Cancelled an event',
+  'upload.added': 'Kept a copy of a file you gave Neo',
+  'upload.deleted': 'Deleted a file you gave Neo',
   'data.exported': 'Exported your data',
   'data.purged': 'Deleted local history',
   'settings.changed': 'Changed a setting',

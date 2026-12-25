@@ -41,6 +41,7 @@ export interface ShellSettings {
   startHidden: boolean;
   keepRunning: boolean;
   shortcut: string;
+  openAtLogin: boolean;
 }
 
 export type WindowAction = 'hide' | 'minimize';
@@ -52,6 +53,7 @@ export interface PriviaBridge {
   backendStatus(): Promise<BackendProcessStatus>;
   restartBackend(): Promise<void>;
   pickFolder(): Promise<string | null>;
+  pickDatabaseFile?(): Promise<string | null>;
   openExternal(url: string): Promise<void>;
   windowAction(action: WindowAction): Promise<void>;
   getShellSettings(): Promise<ShellSettings>;
@@ -125,6 +127,11 @@ export async function restartBackend(): Promise<void> {
 /** Native folder picker. Returns null in a browser or when cancelled. */
 export async function pickFolder(): Promise<string | null> {
   return bridge()?.pickFolder() ?? null;
+}
+
+/** Native picker for a SQLite file. Returns null in a browser or when cancelled. */
+export async function pickDatabaseFile(): Promise<string | null> {
+  return bridge()?.pickDatabaseFile?.() ?? null;
 }
 
 /** Open an http(s) link in the user's browser, never inside the app window. */
